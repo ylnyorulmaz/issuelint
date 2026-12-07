@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { analyzeLive, analyzeDecisionLive, ApiError, getHealth } from '../src/api.ts';
+import { analyzeLive, analyzeDecisionLive, explainScanLive, ApiError, getHealth } from '../src/api.ts';
 
 const validTask = { title:'Check sales task', description:'Contact qualified leads on Friday.', type:'General', domain:'Sales', criteria:'', context:'' };
 const analysis = { status:'ready', summary:'Clear task', findings:[], suggestedRewrite:'Contact qualified leads on Friday.', rewriteStatus:'rewritten' };
@@ -695,4 +695,30 @@ test('blog article explains exactly 11 IssueLint review dimensions and links ver
   assert.match(home,/href="\/blog\/"/);
   assert.match(source,/href="\/blog\/"/);
   assert.doesNotMatch(article,/PREVIEW_TOKEN|GEMINI_API_KEY|SAYGM_API_KEY/);
+});
+
+test('Analyze v2 refuses missing suggested fixes while preserving original Gemini marks', async () => {
+  const { REVIEW_DIMENSIONS } = await import('../worker/review-v2.ts');
+  const gates = REVIEW_DIMENSIONS.map(dimension => ({dimension, assessment: dimension === 'behavior' ? 'gap' : 'clear'}));
+  const scan = {model:'gemini-decision-1',checked:11,durationMs:1,gates};
+  const explanations = Object.fromEntries(REVIEW_DIMENSIONS.map(d => [d, 'Specific task explanation']));
+  const details = Object.fromEntries(REVIEW_DIMENSIONS.map(d => [d, {
+    evidence: '', question: 'Which rule applies?', fix: 'Rule: [confirmed rule].', priority: 'normal',
+  }]));
+  const call = () => explainScanLive(validTask, scan, 'preview-code', new AbortController().signal);
+  try {
+    for (const incomplete of [undefined, {...details, behavior:{...details.behavior, fix:''}}]) {
+      globalThis.fetch = async () => new Response(JSON.stringify({explanations, details:incomplete}), {status:200});
+      await assert.rejects(call, e => e instanceof ApiError && e.code === 'EXPLANATION_FAILED');
+    }
+    globalThis.fetch = async (_url, options) => {
+      assert.equal(options.headers['X-Scan-Assessments'], gates.map(g => g.assessment).join(','));
+      return new Response(JSON.stringify({explanations, details}), {status:200});
+    };
+    const result = await call();
+    assert.equal(result.behavior.fix, 'Rule: [confirmed rule].');
+    assert.equal(result.scope.fix, '');
+    assert.equal(result.scope.priority, 'none');
+    assert.equal(scan.gates.find(g => g.dimension === 'behavior').assessment, 'gap');
+  } finally { globalThis.fetch = originalFetch; }
 });

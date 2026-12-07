@@ -19,10 +19,13 @@ test('explanation uses the canonical preset and fixed assessments without Gemini
     assert.equal(input.task.title, 'Add dark mode');
     assert.deepEqual(input.gates.map(g => g.assessment), gates);
     assert.ok(input.gates.every(g => g.question && g.criterion));
+    assert.match(request.messages[0].content, /Gemini alone chooses/);
+    assert.equal(request.reasoning_effort, 'low');
+    assert.equal(request.max_tokens, 4500);
     assert.match(input.gates.find(g => g.dimension === 'granularity').question, /cohesive/);
     return {response: Object.fromEntries(input.gates.map(g => [g.dimension, {
       reason: g.assessment + ' – ' + notes[g.dimension], evidence: g.dimension === 'scope' ? 'invented quotation' : 'Add dark mode',
-      question: 'How should the theme activate?', fix: 'Specify the activation rule.', priority: 'normal'
+      question: 'How should the theme activate?', fix: 'Activation: [choose system preference or manual selection].', priority: 'normal', grounding: 'supported'
     }]))};
   }};
   const res = await send({AI});
@@ -32,7 +35,7 @@ test('explanation uses the canonical preset and fixed assessments without Gemini
   assert.equal(result.details.scope.evidence, '');
   assert.equal(result.details.scope.fix, '');
   assert.equal(result.details.behavior.evidence, 'Add dark mode');
-  assert.equal(result.details.behavior.fix, 'Specify the activation rule.');
+  assert.equal(result.details.behavior.fix, 'Activation: [choose system preference or manual selection].');
   assert.equal(calls, 1);
 });
 test('invalid assessments and modified public presets cannot trigger an explanation', async () => {
@@ -41,4 +44,50 @@ test('invalid assessments and modified public presets cannot trigger an explanat
   assert.equal((await send({AI}, undefined, ['clear'])).status, 422);
   assert.equal((await send({AI}, undefined, gates.map(() => 'invalid'))).status, 422);
   assert.equal((await send({AI:{run:async () => ({response:{}})}})).status, 502);
+});
+
+const makeRows = (override = {}) => Object.fromEntries(REVIEW_DIMENSIONS.map(d => [d, {
+  reason: 'A specific explanation of the submitted task.',
+  evidence: 'Add dark mode', question: 'How should the theme activate?',
+  fix: 'Activation: [select the activation rule].', priority: 'normal', grounding: 'supported',
+  ...(d === 'behavior' ? override : {}),
+}]));
+test('gap requires real evidence and a specific question and fix; invalid output is retryable', async () => {
+  for (const override of [
+    { evidence: 'invented quotation' }, { evidence: 'Software' }, { evidence: '' },
+    { question: 'Can you provide more details?' }, { fix: 'Add more details.' },
+    { fix: '' }, { question: '' }, { priority: 'none' }, { grounding: 'unknown' },
+    { assessment: 'clear' },
+  ]) {
+    const response = await send({ AI: {run: async () => ({response:makeRows(override)})} });
+    assert.equal(response.status, 502, JSON.stringify(override));
+  }
+});
+test('limited grounding is transparent and cannot change Gemini or create a high-priority issue', async () => {
+  const response = await send({ AI: {run: async () => ({response:makeRows({
+    reason: 'The text does not establish the missing activation choice.',
+    evidence: '', grounding: 'limited', priority: 'high',
+    question: 'Is the activation rule already defined elsewhere?',
+    fix: 'If needed, add activation: [confirmed rule].',
+  })})} });
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.match(data.explanations.behavior, /Source support.*limited/);
+  assert.equal(data.details.behavior.priority, 'normal');
+  assert.equal(data.details.behavior.evidence, '');
+  assert.equal(data.details.behavior.fix, 'If needed, add activation: [confirmed rule].');
+  assert.equal(data.details.scope.question, '');
+  assert.equal(data.details.scope.fix, '');
+  assert.equal(data.details.scope.priority, 'none');
+  assert.deepEqual(Object.keys(data).sort(), ['details','explanations']);
+});
+
+test('complete JSON after whitespace length stop is validated, incomplete JSON is rejected', async () => {
+  const payload = makeRows({ evidence: '“Add dark mode”' });
+  const reply = content => ({ choices: [{ finish_reason:'length', message:{content} }] });
+  const good = await send({ AI: {run: async () => reply(JSON.stringify(payload) + '\n  \n')} });
+  assert.equal(good.status, 200);
+  assert.equal((await good.json()).details.behavior.evidence, 'Add dark mode');
+  const bad = await send({ AI: {run: async () => reply(JSON.stringify(payload).slice(0,-1))} });
+  assert.equal(bad.status, 502);
 });
