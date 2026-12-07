@@ -776,3 +776,26 @@ test('all OK and N/A skips explanation fetch and does not create explanations',a
     assert.ok(Object.values(result).every(note=>note.reason===''&&note.fix===''));
   }finally{globalThis.fetch=originalFetch;}
 });
+
+test('all eleven gate hints use exactly the questions sent to Gemini', async()=>{
+  const {GATE_QUESTIONS}=await import('../src/gate-questions.ts');
+  const {buildDecisionPayload}=await import('../worker/decision.ts');
+  const {REVIEW_DIMENSIONS}=await import('../worker/review-v2.ts');
+  const payload=buildDecisionPayload(validTask);
+  assert.deepEqual(Object.keys(GATE_QUESTIONS),[...REVIEW_DIMENSIONS]);
+  for(const d of REVIEW_DIMENSIONS)
+    assert.equal(GATE_QUESTIONS[d],payload.questions[d].instructions.split('\n')[0]);
+  const {readFile}=await import('node:fs/promises');
+  const ui=await readFile(new URL('../src/components/QuickScanScorecard.tsx',import.meta.url),'utf8');
+  const css=await readFile(new URL('../src/styles.quick-scan.css',import.meta.url),'utf8');
+  assert.match(ui,/<GateHint dimension=\{gate.dimension\}/);
+  assert.match(ui,/GATE_QUESTIONS\[props.dimension\]/);
+  assert.match(ui,/role="tooltip"/);
+  assert.match(ui,/aria-describedby=\{id\}/);
+  assert.match(ui,/onPointerEnter/);
+  assert.match(ui,/onFocus/);
+  assert.match(ui,/Escape/);
+  assert.match(ui,/event.stopPropagation\(\)/);
+  assert.match(ui,/aria-controls=\{detailId\}/);
+  assert.match(css,/gate-hint-text\[hidden\]/);
+});
