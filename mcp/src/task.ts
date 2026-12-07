@@ -19,7 +19,10 @@ export const LIMITS = {
 const optionalText = (max: number, what: string) =>
   z.string().trim().max(max).optional().describe(`${what} (optional, max ${max.toLocaleString("en-US")} characters).`);
 
+const reviewMode = z.enum(["quick", "detailed"]).default("detailed").describe("quick: Gemini-only 11 gates; detailed: also explain NOT OK and NEEDS REVIEW without changing decisions. Default: detailed.");
+
 export const lintTaskShape = {
+  mode: reviewMode,
   title: z.string().trim().min(1).max(LIMITS.title).describe("Short task or ticket title (1–180 characters)."),
   description: z.string().trim().min(1).max(LIMITS.description)
     .describe("The task description exactly as written by the user (1–6,500 characters). Do not rewrite or embellish it."),
@@ -33,6 +36,7 @@ export const lintTaskShape = {
 };
 
 export const lintMarkdownShape = {
+  mode: reviewMode,
   markdown: z.string().trim().min(1).max(LIMITS.description)
     .describe("Raw Markdown of the task, GitHub issue body, PRD excerpt or copied ticket (1–6,500 characters, the IssueLint description limit). Pass it verbatim."),
   page_title: z.string().trim().max(500).optional()

@@ -16,32 +16,28 @@ const KEY_429 = "test-key-429-00000000000000";
 const KEY_SLOW = "test-key-slow-0000000000000";
 const KEY_RATE502 = "test-key-rate502-0000000000";
 
-const gate = (dimension, assessment, clear) => ({
-  dimension, assessment, confidence: 0.9, probabilities: { clear, gap: +(1 - clear).toFixed(2), not_applicable: 0 },
-});
-const DECISION = {
-  mode: "decision", analyzed: true,
-  decision: {
-    model: "gemini-decision-1", checked: 11, durationMs: 900,
-    gates: [
-      gate("contradictions", "gap", 0.1), gate("actionability", "clear", 0.95), gate("scope", "clear", 0.92),
-      gate("granularity", "clear", 0.9), gate("behavior", "clear", 0.9), gate("completion", "gap", 0.2),
-      gate("outcome", "clear", 0.88), gate("references", "clear", 0.7), gate("dependencies", "clear", 0.91),
-      gate("clarity", "clear", 0.93), { ...gate("feasibility", "not_applicable", 0.05) },
-    ],
-    audit: {
-      status: "partial", unverified: ["references"], model: "@cf/openai/gpt-oss-120b", threshold: 0.85,
-      selected: ["contradictions", "completion", "references"], durationMs: 8000, findings: [],
-      checks: [
-        { dimension: "completion", assessment: "gap", reason: "No verifiable done state.", severity: "important", kind: "missing",
-          title: "No definition of done", evidence: ["Totals are off by one cent."], question: "What should a reviewer see when this is done?" },
-        { dimension: "contradictions", assessment: "gap", reason: "USD only vs EUR check.", severity: "critical", kind: "contradiction",
-          title: "Currency scope conflicts", evidence: ["Only USD prices are affected", "Verify EUR totals"], question: "Should EUR change too?" },
-      ],
-    },
-  },
-};
-
+const gate = (dimension, assessment, confidence = .9) => ({dimension, assessment, confidence});
+const SCAN = {mode:"quick_scan",analyzed:true,scan:{model:"gemini-decision-1",checked:11,durationMs:900,gates:[
+  gate("contradictions","gap"),gate("actionability","clear"),gate("scope","clear",.69),
+  gate("granularity","clear",.70),gate("behavior","gap",.60),gate("completion","gap"),
+  gate("outcome","clear"),gate("references","clear",.51),gate("dependencies","not_applicable",.65),
+  gate("clarity","clear"),gate("feasibility","not_applicable"),
+]}};
+const CLEAN = {...SCAN,scan:{...SCAN.scan,gates:SCAN.scan.gates.map(g=>({...g,assessment:"clear",confidence:.95}))}};
+const EXPLANATIONS = {explanations:{
+  contradictions:"Currency scope conflicts.",scope:"Scope may need confirmation.",
+  behavior:"The expected behavior needs review.",completion:"No verifiable done state.",dependencies:"No explicit dependency is established.",
+},details:{
+  contradictions:{evidence:"Only USD prices are affected",question:"Should EUR change too?",fix:"",priority:"none"},
+  scope:{evidence:"",question:"",fix:"",priority:"none"},
+  behavior:{evidence:"Totals are off by one cent.",question:"Which rounding rule?",fix:"Use [confirmed rounding rule].",priority:"normal"},
+  completion:{evidence:"Totals are off by one cent.",question:"",fix:"",priority:"none"},
+  dependencies:{evidence:"",question:"",fix:"",priority:"none"},
+},unavailable:["references"]};
+const KEY_CLEAN="test-key-clean-000000000000";
+const KEY_BAD_SCAN="test-key-badscan-0000000000";
+const KEY_BAD_EXPLAIN="test-key-badexplain-00000000";
+const KEY_FAILED_EXPLAIN="test-key-failedexplain-000000";
 let mock;
 let baseUrl;
 const requests = [];
@@ -57,13 +53,20 @@ before(async () => {
         res.writeHead(status, { "Content-Type": "application/json", "X-Request-ID": req.headers["x-request-id"] ?? "" });
         res.end(JSON.stringify(obj));
       };
-      if (req.url !== "/api/analyze-v2" || req.method !== "POST") return send(404, { error: "NOT_FOUND", message: "Unknown API endpoint." });
+      if (!["/api/quick-scan","/api/explain-scan"].includes(req.url) || req.method !== "POST") return send(404, { error: "NOT_FOUND", message: "Unknown API endpoint." });
       if (auth === `Bearer ${KEY_401}`) return send(401, { error: "PREVIEW_AUTH_REQUIRED", message: "A valid preview token is required." });
       if (auth === `Bearer ${KEY_403}`) return send(403, {});
       if (auth === `Bearer ${KEY_429}`) return send(429, { error: "RATE_LIMITED", message: "Too many requests." });
       if (auth === `Bearer ${KEY_RATE502}`) return send(502, { error: "DECISION_RATE_LIMIT", message: "Gemini Decision 1 rate limit reached. Try again later." });
-      if (auth === `Bearer ${KEY_SLOW}`) return setTimeout(() => send(200, DECISION), 2_000);
-      if (auth === `Bearer ${KEY_OK}`) return send(200, DECISION);
+      if (auth === `Bearer ${KEY_SLOW}`) return setTimeout(() => send(200, SCAN), 2_000);
+      if (auth === `Bearer ${KEY_BAD_SCAN}`) return send(200,{...SCAN,scan:{...SCAN.scan,gates:SCAN.scan.gates.slice(0,10)}});
+      if (auth === `Bearer ${KEY_CLEAN}`) return send(200,CLEAN);
+      if ([KEY_OK,KEY_BAD_EXPLAIN,KEY_FAILED_EXPLAIN].some(k=>auth===`Bearer ${k}`)){
+        if(req.url==="/api/quick-scan")return send(200,SCAN);
+        if(auth===`Bearer ${KEY_FAILED_EXPLAIN}`)return send(502,{error:"EXPLANATION_FAILED"});
+        if(auth===`Bearer ${KEY_BAD_EXPLAIN}`)return send(200,{...EXPLANATIONS,details:{...EXPLANATIONS.details,scope:{...EXPLANATIONS.details.scope,fix:123}}});
+        return send(200,EXPLANATIONS);
+      }
       return send(401, { error: "PREVIEW_AUTH_REQUIRED", message: "A valid preview token is required." });
     });
   });
@@ -110,60 +113,95 @@ test("boots over stdio and lists tools and the prompt", async () => {
     assert.deepEqual(prompts.map((p) => p.name), ["preflight_check"]);
     const prompt = await client.getPrompt({ name: "preflight_check", arguments: { request: "Add dark mode" } });
     assert.match(prompt.messages[0].content.text, /lint_task.*lint_markdown/s);
-    assert.match(prompt.messages[0].content.text, /ask the user\s+the returned clarification questions first/i);
+    assert.match(prompt.messages[0].content.text, /NEEDS REVIEW is uncertainty/);
     assert.match(prompt.messages[0].content.text, /Add dark mode$/);
   } finally {
     await close();
   }
 });
 
-test("lint_task sends the exact Worker contract and returns an agent-readable summary", async () => {
-  requests.length = 0;
-  const { client, stderr, close } = await connect({ ISSUELINT_API_KEY: KEY_OK });
-  try {
-    const r = await client.callTool({ name: "lint_task", arguments: { ...TASK, type: "Bug", criteria: "  ", context: "Checkout v2" } });
-    assert.equal(r.isError, undefined);
-    assert.equal(requests.length, 1);
-    const req = requests[0];
-    assert.equal(req.url, "/api/analyze-v2");
-    assert.equal(req.headers.authorization, `Bearer ${KEY_OK}`);
-    assert.match(req.headers["content-type"], /^application\/json/);
-    assert.match(req.headers["x-request-id"], /^[a-zA-Z0-9_-]{8,64}$/);
-    assert.deepEqual(req.body, { ...TASK, type: "Bug", domain: "Software", context: "Checkout v2" }, "empty optional fields are omitted");
-
-    const out = text(r);
-    assert.match(out, /^## IssueLint pre-flight: STOP: critical gap or contradiction/);
-    assert.match(out, /2 potential gaps · 7 clear · 1 not applicable · 1 not verified/);
-    // Critical gap sorted first, with exact quotes and the question.
-    assert.match(out, /\*\*1\. Contradictions: Currency scope conflicts\*\* _\(critical, contradiction\)_/);
-    assert.match(out, /> Only USD prices are affected\n> Verify EUR totals/);
-    assert.match(out, /\*\*Ask the user:\*\* Should EUR change too\?/);
-    assert.match(out, /\*\*2\. Definition of done: No definition of done\*\*/);
-    assert.match(out, /\? References \(unverified, P\(clear\) 70%\)/);
-    assert.match(out, /Audit partial: References could not be verified/);
-
-    const s = r.structuredContent;
-    assert.equal(s.readiness, "blocked_by_critical_gap");
-    assert.deepEqual(s.counts, { gaps: 2, clear: 7, notApplicable: 1, unverified: 1 });
-    assert.equal(s.gaps[0].dimension, "contradictions");
-    assert.deepEqual(s.gaps[0].quotes, ["Only USD prices are affected", "Verify EUR totals"]);
-    assert.equal(s.requestId, req.headers["x-request-id"]);
-
-    const logs = stderr.join("");
-    assert.match(logs, /check_ok tool=lint_task/);
-    assert.doesNotMatch(logs, new RegExp(KEY_OK), "API key must never be logged");
-    assert.doesNotMatch(logs, /off by one cent|Currency scope/, "task text and model output must never be logged");
-  } finally {
-    await close();
+test("detailed mode screens once and explains only fixed selected decisions",async()=>{
+  requests.length=0;
+  const {client,stderr,close}=await connect({ISSUELINT_API_KEY:KEY_OK});
+  try{
+    const r=await client.callTool({name:"lint_task",arguments:{...TASK,type:"Bug",criteria:"  ",context:"Checkout v2"}});
+    assert.equal(r.isError,undefined);
+    assert.deepEqual(requests.map(x=>x.url),["/api/quick-scan","/api/explain-scan"]);
+    for(const req of requests){
+      assert.equal(req.headers.authorization,`Bearer ${KEY_OK}`);
+      assert.match(req.headers["x-request-id"],/^[a-zA-Z0-9_-]{8,64}$/);
+      assert.deepEqual(req.body,{...TASK,type:"Bug",domain:"Software",context:"Checkout v2"});
+    }
+    assert.equal(requests[1].headers["x-scan-assessments"],SCAN.scan.gates.map(g=>g.assessment).join(","));
+    assert.equal(requests[1].headers["x-scan-confidence"],SCAN.scan.gates.map(g=>g.confidence).join(","));
+    const out=text(r),s=r.structuredContent;
+    assert.match(out,/2 NOT OK/);
+    assert.match(out,/Scope: NEEDS REVIEW.*69.0%.*original Gemini decision: OK/);
+    assert.match(out,/Behavior: NEEDS REVIEW.*60.0%.*original Gemini decision: NOT OK/);
+    assert.match(out,/Granularity: OK.*70.0%/);
+    assert.match(out,/Dependencies: NEEDS REVIEW.*original Gemini decision: N\/A/);
+    assert.match(out,/Clarify: Should EUR change too/);
+    assert.match(out,/Explanation unavailable; Gemini decision retained/);
+    assert.deepEqual(s.counts,{ok:4,notOk:2,notApplicable:1,needsReview:4});
+    assert.equal(s.explanation.status,"partial");
+    assert.deepEqual(s.explanation.unavailable,["references"]);
+    assert.equal(s.gates[0].explanation.priority,"none");
+    assert.equal(s.gates[5].explanation.fix,"");
+    assert.equal(s.gates[0].decision,"NOT OK");
+    assert.equal(s.gates[2].decision,"OK");
+    assert.equal(s.gates[4].decision,"NOT OK");
+    assert.equal(s.requestId,requests[0].headers["x-request-id"]);
+    assert.equal(s.explanationRequestId,requests[1].headers["x-request-id"]);
+    assert.doesNotMatch(stderr.join(""),new RegExp(KEY_OK));
+    assert.doesNotMatch(stderr.join(""),/off by one cent|Currency scope/);
+  }finally{await close();}
+});
+test("quick mode sends exactly one request; clean detailed mode also skips explanations",async()=>{
+  for(const [key,mode,expected] of [[KEY_OK,"quick","not_requested"],[KEY_CLEAN,"detailed","not_needed"]]){
+    requests.length=0;
+    const {client,close}=await connect({ISSUELINT_API_KEY:key});
+    try{
+      const r=await client.callTool({name:"lint_task",arguments:{...TASK,mode}});
+      assert.equal(r.isError,undefined);
+      assert.deepEqual(requests.map(x=>x.url),["/api/quick-scan"]);
+      assert.ok(!("mode" in requests[0].body));
+      assert.equal(r.structuredContent.explanation.status,expected);
+      assert.equal(r.structuredContent.gates.length,11);
+    }finally{await close();}
   }
 });
-
+test("partial or total explanation failure cannot erase Gemini screening",async()=>{
+  for(const [key,status] of [[KEY_BAD_EXPLAIN,"partial"],[KEY_FAILED_EXPLAIN,"unavailable"]]){
+    requests.length=0;
+    const {client,close}=await connect({ISSUELINT_API_KEY:key});
+    try{
+      const r=await client.callTool({name:"lint_task",arguments:TASK});
+      assert.equal(r.isError,undefined);
+      assert.equal(r.structuredContent.explanation.status,status);
+      assert.equal(r.structuredContent.gates.length,11);
+      assert.equal(r.structuredContent.gates[0].decision,"NOT OK");
+      assert.match(text(r),/Gemini screening completed/);
+      assert.equal(requests.length,2);
+      if(status==="partial")assert.ok(r.structuredContent.gates[0].explanation);
+    }finally{await close();}
+  }
+});
+test("invalid screening fails closed and never calls explanation",async()=>{
+  requests.length=0;
+  const {client,close}=await connect({ISSUELINT_API_KEY:KEY_BAD_SCAN});
+  try{
+    const r=await client.callTool({name:"lint_task",arguments:TASK});
+    assert.equal(r.isError,true);
+    assert.match(text(r),/has NOT been checked/);
+    assert.equal(requests.length,1);
+  }finally{await close();}
+});
 test("lint_markdown maps like the Clipper extension and keeps source_url out of the request", async () => {
   requests.length = 0;
   const { client, close } = await connect({ ISSUELINT_API_KEY: KEY_OK });
   try {
     const markdown = "## Fix rounding on checkout\n\nTotals are off by one cent.";
-    const r = await client.callTool({ name: "lint_markdown", arguments: { markdown, source_url: "https://github.com/o/r/issues/1" } });
+    const r = await client.callTool({ name: "lint_markdown", arguments: { markdown, mode:"quick", source_url: "https://github.com/o/r/issues/1" } });
     assert.equal(r.isError, undefined);
     assert.deepEqual(requests[0].body, { title: "Fix rounding on checkout", description: markdown, type: "General", domain: "Software" });
     assert.match(text(r), /\*\*Source:\*\* https:\/\/github.com\/o\/r\/issues\/1/);

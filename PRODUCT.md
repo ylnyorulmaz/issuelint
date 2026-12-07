@@ -114,7 +114,7 @@ All secondary segments are **exploration hypotheses**; none has a confirmed acqu
 **Other entry points (implemented, private, unpublished):**
 
 - **Browser (IssueLint Clipper, `extension/`):** in Chrome, open the side panel on a ticket page, clip the selection, open modal or cleaned page as Markdown, edit it, and run Quick Scan or Analyze v2 without copy-pasting. It requires the same preview code and is installed unpacked by developers. There is no Chrome Web Store listing.
-- **AI coding agents (issuelint-mcp, `mcp/`):** an agent calls `lint_task` / `lint_markdown` before writing code and is instructed to ask the user the returned clarification questions when gaps or contradictions are found. It uses Analyze v2 only, requires the preview code, and runs locally from the repository (not published to npm).
+- **AI coding agents (issuelint-mcp, `mcp/`):** an agent calls `lint_task` / `lint_markdown` before writing code and is instructed to ask the user the returned clarification questions when gaps or contradictions are found. It mirrors homepage Quick Scan and optional fixed-decision explanations, requires the preview code, and runs locally from the repository (not published to npm).
 
 Both still leave the actual ticket edit to the user; neither writes back to Jira, Linear or GitHub.
 
@@ -162,7 +162,7 @@ A single root problem can surface across dimensions. Future quality work should 
 - Shared preview Bearer gate and consent-gated optional analytics.
 - Static, crawlable About page and “How to write a clear task” guide with shared header/footer, sitemap and robots rules.
 - **IssueLint Clipper** Chrome side-panel extension (`extension/`): selection / modal / full-page Markdown extraction, editable clip, Quick Scan or Analyze v2 results, Mock mode. Developer install only.
-- **issuelint-mcp** local MCP server (`mcp/`): `lint_task`, `lint_markdown` and a `preflight_check` prompt for coding agents, backed by Analyze v2. Run locally only.
+- **issuelint-mcp** local MCP server (`mcp/`): `lint_task`, `lint_markdown` and a `preflight_check` prompt for coding agents, backed by Gemini Quick Scan and optional GPT-OSS explanations. Run locally only.
 
 ### Not implemented
 
@@ -279,7 +279,7 @@ The following sections are intentionally **headings and decisions to make later*
 | Deeper analysis path | Gemini + selective GPT-OSS audit | Implemented |
 | Original AI verifier/rewrite | Retained as separate internal comparison path | Implemented |
 | Browser clipper (Chrome extension) | Private developer install calling Quick Scan / Analyze v2 | Implemented; not published, not in root CI |
-| MCP server for coding agents | Local stdio server calling Analyze v2 | Implemented; not published, not in root CI |
+| MCP server for coding agents | Local stdio server using homepage screening and optional explanations | Implemented; not published, separate MCP smoke workflow |
 | Initial ICP | Software/product delivery teams | **Hypothesis, not validated** |
 | Secondary audiences | Agencies, QA, builders, marketing, sales and operations | **Hypothesis, not validated** |
 | Public pricing/business model | **TBD** | No decision made |
