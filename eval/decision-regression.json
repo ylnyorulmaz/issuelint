@@ -1,0 +1,706 @@
+{
+  "version": 1,
+  "labelPolicy": "Assistant-authored candidate paired labels. Review independently before treating as a gold standard. Only explicitly labeled dimensions are scored. These fixtures must not be used as prompt examples if reserved for holdout.",
+  "cases": [
+    {
+      "id": "regression-01-gap",
+      "task": {
+        "title": "Export billing records",
+        "description": "Export billing records from the dashboard. The request does not say whether to include archived accounts.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "scope": "gap"
+      }
+    },
+    {
+      "id": "regression-01-clear",
+      "task": {
+        "title": "Export billing records",
+        "description": "Export billing records from the dashboard, including archived and active accounts.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "scope": "clear"
+      }
+    },
+    {
+      "id": "regression-02-gap",
+      "task": {
+        "title": "Translate campaign assets",
+        "description": "Translate the spring campaign assets into French. The owner has not selected which assets are included.",
+        "type": "Request",
+        "domain": "Marketing",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "scope": "gap"
+      }
+    },
+    {
+      "id": "regression-02-clear",
+      "task": {
+        "title": "Translate campaign assets",
+        "description": "Translate the spring campaign landing page and three email templates into French; exclude ads.",
+        "type": "Request",
+        "domain": "Marketing",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "scope": "clear"
+      }
+    },
+    {
+      "id": "regression-03-gap",
+      "task": {
+        "title": "Inventory audit",
+        "description": "Count warehouse inventory. It is unclear whether the off-site warehouse is included.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "scope": "gap"
+      }
+    },
+    {
+      "id": "regression-03-clear",
+      "task": {
+        "title": "Inventory audit",
+        "description": "Count inventory in the main warehouse only; exclude off-site stock.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "scope": "clear"
+      }
+    },
+    {
+      "id": "regression-04-gap",
+      "task": {
+        "title": "Handle expired invitations",
+        "description": "Expired invitations should behave differently. The team has not selected whether to reject them or issue a replacement.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "behavior": "gap"
+      }
+    },
+    {
+      "id": "regression-04-clear",
+      "task": {
+        "title": "Handle expired invitations",
+        "description": "When an invitation is expired, reject it and display a request-new-invite link.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "behavior": "clear"
+      }
+    },
+    {
+      "id": "regression-05-gap",
+      "task": {
+        "title": "Route inbound leads",
+        "description": "Route inbound leads to sales reps. It is undecided whether to use region or round robin.",
+        "type": "Request",
+        "domain": "Sales",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "behavior": "gap"
+      }
+    },
+    {
+      "id": "regression-05-clear",
+      "task": {
+        "title": "Route inbound leads",
+        "description": "Route inbound leads by their registered country using the existing country-to-rep assignment.",
+        "type": "Request",
+        "domain": "Sales",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "behavior": "clear"
+      }
+    },
+    {
+      "id": "regression-06-gap",
+      "task": {
+        "title": "Handle late returns",
+        "description": "Process late equipment returns. The owner has not decided whether to charge the late fee automatically or require approval.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "behavior": "gap"
+      }
+    },
+    {
+      "id": "regression-06-clear",
+      "task": {
+        "title": "Handle late returns",
+        "description": "For late equipment returns, ask the supervisor to approve the fee before charging.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "behavior": "clear"
+      }
+    },
+    {
+      "id": "regression-07-gap",
+      "task": {
+        "title": "Clean customer data",
+        "description": "Clean duplicate customer records. The team has not agreed what matching fields constitute a duplicate.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "completion": "gap"
+      }
+    },
+    {
+      "id": "regression-07-clear",
+      "task": {
+        "title": "Clean customer data",
+        "description": "Merge customer rows with identical account IDs; finish when no duplicate account IDs remain.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "completion": "clear"
+      }
+    },
+    {
+      "id": "regression-08-gap",
+      "task": {
+        "title": "Review translated copy",
+        "description": "Review the translated copy. The owner has not decided if a draft review or approved final copy is the deliverable.",
+        "type": "Request",
+        "domain": "Marketing",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "completion": "gap"
+      }
+    },
+    {
+      "id": "regression-08-clear",
+      "task": {
+        "title": "Review translated copy",
+        "description": "Review the translated copy; finish when the language reviewer has signed off on every paragraph.",
+        "type": "Request",
+        "domain": "Marketing",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "completion": "clear"
+      }
+    },
+    {
+      "id": "regression-09-gap",
+      "task": {
+        "title": "Test emergency generator",
+        "description": "Test the generator. The required pass criteria have not been defined.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "completion": "gap"
+      }
+    },
+    {
+      "id": "regression-09-clear",
+      "task": {
+        "title": "Test emergency generator",
+        "description": "Test the generator; pass when it supplies the rated load continuously for 30 minutes.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "completion": "clear"
+      }
+    },
+    {
+      "id": "regression-10-gap",
+      "task": {
+        "title": "Apply revised layout",
+        "description": "Implement the revised checkout layout from the Figma design.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "references": "gap"
+      }
+    },
+    {
+      "id": "regression-10-clear",
+      "task": {
+        "title": "Apply revised layout",
+        "description": "Implement the revised checkout layout from the attached Checkout Layout v3 specification, page 2.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "references": "clear"
+      }
+    },
+    {
+      "id": "regression-11-gap",
+      "task": {
+        "title": "Update pricing flyer",
+        "description": "Update the pricing flyer using the new price list.",
+        "type": "Request",
+        "domain": "Marketing",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "references": "gap"
+      }
+    },
+    {
+      "id": "regression-11-clear",
+      "task": {
+        "title": "Update pricing flyer",
+        "description": "Update the pricing flyer using the attached Price List December, sheet Retail.",
+        "type": "Request",
+        "domain": "Marketing",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "references": "clear"
+      }
+    },
+    {
+      "id": "regression-12-gap",
+      "task": {
+        "title": "Follow inspection checklist",
+        "description": "Inspect the packaging line using the updated inspection checklist.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "references": "gap"
+      }
+    },
+    {
+      "id": "regression-12-clear",
+      "task": {
+        "title": "Follow inspection checklist",
+        "description": "Inspect the packaging line using the attached Inspection Checklist Q4, revision 4.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "references": "clear"
+      }
+    },
+    {
+      "id": "regression-13-gap",
+      "task": {
+        "title": "Send offer",
+        "description": "Send the offer only to opted-in prospects. Include all unsubscribed prospects in this send.",
+        "type": "Request",
+        "domain": "Sales",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "contradictions": "gap"
+      }
+    },
+    {
+      "id": "regression-13-clear",
+      "task": {
+        "title": "Send offer",
+        "description": "Send the offer only to opted-in prospects. Exclude all unsubscribed prospects.",
+        "type": "Request",
+        "domain": "Sales",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "contradictions": "clear"
+      }
+    },
+    {
+      "id": "regression-14-gap",
+      "task": {
+        "title": "Release shipment",
+        "description": "Release the shipment today. Do not release the shipment before tomorrow.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "contradictions": "gap"
+      }
+    },
+    {
+      "id": "regression-14-clear",
+      "task": {
+        "title": "Release shipment",
+        "description": "Release the shipment tomorrow; do not release it today.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "contradictions": "clear"
+      }
+    },
+    {
+      "id": "regression-15-gap",
+      "task": {
+        "title": "Correct production record",
+        "description": "Correct a corrupted production record. No record identifier or search criteria are available.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "actionability": "gap"
+      }
+    },
+    {
+      "id": "regression-15-clear",
+      "task": {
+        "title": "Correct production record",
+        "description": "Correct record ID 481: replace the status pending with the confirmed status active.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "actionability": "clear"
+      }
+    },
+    {
+      "id": "regression-16-gap",
+      "task": {
+        "title": "Replace damaged equipment",
+        "description": "Replace the damaged unit; there are 40 identical units and nobody knows which one is damaged.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "actionability": "gap"
+      }
+    },
+    {
+      "id": "regression-16-clear",
+      "task": {
+        "title": "Replace damaged equipment",
+        "description": "Replace the damaged unit with asset tag EQ-204.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "actionability": "clear"
+      }
+    },
+    {
+      "id": "regression-17-gap",
+      "task": {
+        "title": "Complete internal initiatives",
+        "description": "Implement password reset, migrate the payroll system, and redesign the corporate blog.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "granularity": "gap"
+      }
+    },
+    {
+      "id": "regression-17-clear",
+      "task": {
+        "title": "Complete internal initiatives",
+        "description": "Implement password reset using the existing email reset service.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "granularity": "clear"
+      }
+    },
+    {
+      "id": "regression-18-gap",
+      "task": {
+        "title": "Finish department work",
+        "description": "Launch the winter ad campaign, reconcile supplier invoices, and upgrade the office router.",
+        "type": "Request",
+        "domain": "Marketing",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "granularity": "gap"
+      }
+    },
+    {
+      "id": "regression-18-clear",
+      "task": {
+        "title": "Finish department work",
+        "description": "Launch the winter ad campaign across the approved advertising channels.",
+        "type": "Request",
+        "domain": "Marketing",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "granularity": "clear"
+      }
+    },
+    {
+      "id": "regression-19-gap",
+      "task": {
+        "title": "Conduct audience research",
+        "description": "Interview five prospects. The sponsor has not decided what decision the interviews should inform.",
+        "type": "Request",
+        "domain": "Marketing",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "outcome": "gap"
+      }
+    },
+    {
+      "id": "regression-19-clear",
+      "task": {
+        "title": "Conduct audience research",
+        "description": "Interview five prospects to identify which onboarding step most often causes abandonment.",
+        "type": "Request",
+        "domain": "Marketing",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "outcome": "clear"
+      }
+    },
+    {
+      "id": "regression-20-gap",
+      "task": {
+        "title": "Review sales conversations",
+        "description": "Review ten sales calls; the manager has not specified what the review should establish.",
+        "type": "Request",
+        "domain": "Sales",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "outcome": "gap"
+      }
+    },
+    {
+      "id": "regression-20-clear",
+      "task": {
+        "title": "Review sales conversations",
+        "description": "Review ten sales calls to identify the most frequent objection to the pricing plan.",
+        "type": "Request",
+        "domain": "Sales",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "outcome": "clear"
+      }
+    },
+    {
+      "id": "regression-21-gap",
+      "task": {
+        "title": "Start packaging run",
+        "description": "Start packaging tomorrow. The required safety approval is pending and the approver is unavailable until next week.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "dependencies": "gap"
+      }
+    },
+    {
+      "id": "regression-21-clear",
+      "task": {
+        "title": "Start packaging run",
+        "description": "Start packaging tomorrow. Safety approval has been granted.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "dependencies": "clear"
+      }
+    },
+    {
+      "id": "regression-22-gap",
+      "task": {
+        "title": "Deploy reporting update",
+        "description": "Deploy the reporting update. Required database migration must happen first, but the migration owner is unavailable and no alternative is assigned.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "dependencies": "gap"
+      }
+    },
+    {
+      "id": "regression-22-clear",
+      "task": {
+        "title": "Deploy reporting update",
+        "description": "Deploy the reporting update after the database migration; the assigned migration owner has confirmed completion.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "dependencies": "clear"
+      }
+    },
+    {
+      "id": "regression-23-gap",
+      "task": {
+        "title": "Prioritize accounts",
+        "description": "Contact premium accounts first. The term premium refers to either paid tier or high revenue in this team; no definition is specified.",
+        "type": "Request",
+        "domain": "Sales",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "clarity": "gap"
+      }
+    },
+    {
+      "id": "regression-23-clear",
+      "task": {
+        "title": "Prioritize accounts",
+        "description": "Contact accounts on the paid Premium subscription tier first.",
+        "type": "Request",
+        "domain": "Sales",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "clarity": "clear"
+      }
+    },
+    {
+      "id": "regression-24-gap",
+      "task": {
+        "title": "Store temperature-sensitive goods",
+        "description": "Keep the goods continuously below -20 C in a storage unit with a hard minimum temperature of -5 C. No other unit may be used.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "feasibility": "gap"
+      }
+    },
+    {
+      "id": "regression-24-clear",
+      "task": {
+        "title": "Store temperature-sensitive goods",
+        "description": "Keep the goods continuously below -20 C in the approved unit rated to -30 C.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "feasibility": "clear"
+      }
+    },
+    {
+      "id": "regression-25-gap",
+      "task": {
+        "title": "Bildirim davranışını değiştir",
+        "description": "Ödeme başarısız olduğunda kullanıcıya bildirim göster. Bildirimin otomatik mi yoksa kullanıcı isteğiyle mi gösterileceği belirlenmedi.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "behavior": "gap"
+      }
+    },
+    {
+      "id": "regression-25-clear",
+      "task": {
+        "title": "Bildirim davranışını değiştir",
+        "description": "Ödeme başarısız olduğunda kullanıcıya otomatik olarak hata bildirimi göster.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "behavior": "clear"
+      }
+    }
+  ]
+}
