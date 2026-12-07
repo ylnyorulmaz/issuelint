@@ -1,3 +1,4 @@
+import { explainDecisions, readAssessments } from "./decision-explanation.ts";
 import { examples } from "../src/analyzer.ts";
 import { callSaygmVerifier, verifierMode, SaygmError } from "./saygm.ts";
 import { runAnalysis, InferenceError, type AiRunner } from "./inference.ts";
@@ -256,7 +257,7 @@ async function handleApi(request: Request, env: WorkerEnv, requestId: string): P
       });
     }
 
-    if (pathname === "/api/analyze-v2" || pathname === "/api/quick-scan") {
+    if (pathname === "/api/analyze-v2" || pathname === "/api/quick-scan" || pathname === "/api/explain-scan") {
       const quickScan = pathname === "/api/quick-scan";
       if (request.method !== "POST") return methodNotAllowed("POST");
       if (!/^application\/json(?:\s*;|\s*$)/i.test(request.headers.get("content-type") ?? ""))
@@ -285,6 +286,13 @@ async function handleApi(request: Request, env: WorkerEnv, requestId: string): P
             cause.field === "json" ? "INVALID_JSON" : "INVALID_TASK",
             cause.message, cause.field === "size" ? 413 : cause.field === "json" ? 400 : 422);
         return error("INVALID_JSON", "Unable to parse request body.", 400);
+      }
+      if (pathname === "/api/explain-scan") {
+        const gates = readAssessments(request.headers.get("X-Scan-Assessments"));
+        if (!gates) return error("INVALID_ASSESSMENTS", "Expected eleven screening decisions.", 422);
+        if (!env.AI) return error("AI_DISABLED", "Explanations are unavailable.", 503);
+        try { return json({ explanations: await explainDecisions(task, gates, env.AI, env.AI_MODEL) }); }
+        catch { return error("EXPLANATION_FAILED", "Explanations are unavailable. Retry Analyze v2.", 502); }
       }
       if (!env.GEMINI_API_KEY?.trim())
         return error("DECISION_NOT_CONFIGURED", "Gemini Decision 1 is not configured. Add GEMINI_API_KEY to Worker secrets.", 503);

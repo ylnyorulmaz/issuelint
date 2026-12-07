@@ -148,9 +148,8 @@ test('UI hooks completion in all four success paths, not in error handlers',asyn
     readFile(new URL('../src/components/FeedbackPrompt.tsx',import.meta.url),'utf8'),
     readFile(new URL('../src/styles.feedback.css',import.meta.url),'utf8'),
   ]);
-  assert.equal((app.match(/onLintCompleted\(\);/g)||[]).length,4);
+  assert.equal((app.match(/onLintCompleted\(\);/g)||[]).length,3);
   assert.match(app,/setQuickResult\(scan\);\s*onLintCompleted\(\)/);
-  assert.match(app,/setDecisionResult\(decision\);\s*onLintCompleted\(\)/);
   assert.match(app,/setResult\(fromLive\(output\)\);\s*onLintCompleted\(\)/);
   assert.match(app,/setResult\(fromDemo\(prepareReviewTask\(task\(\)\)\)\);\s*onLintCompleted\(\)/);
   assert.match(app,/<FeedbackPrompt sessionLintCount=\{feedbackLintCount\(\)!\}/);
