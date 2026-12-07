@@ -698,7 +698,7 @@ test('blog article explains exactly 11 IssueLint review dimensions and links ver
   assert.doesNotMatch(article,/PREVIEW_TOKEN|GEMINI_API_KEY|SAYGM_API_KEY/);
 });
 
-test('Analyze v2 refuses missing suggested fixes while preserving original Gemini marks', async () => {
+test('Analyze v2 accepts optional empty actions and retains original Gemini marks', async () => {
   const { REVIEW_DIMENSIONS } = await import('../worker/review-v2.ts');
   const gates = REVIEW_DIMENSIONS.map(dimension => ({dimension, assessment: dimension === 'behavior' ? 'gap' : 'clear',confidence:.91}));
   const scan = {model:'gemini-decision-1',checked:11,durationMs:1,gates};
@@ -708,9 +708,17 @@ test('Analyze v2 refuses missing suggested fixes while preserving original Gemin
   }]));
   const call = () => explainScanLive(validTask, scan, 'preview-code', new AbortController().signal);
   try {
-    for (const incomplete of [undefined, {...details, behavior:{...details.behavior, fix:''}}]) {
-      globalThis.fetch = async () => new Response(JSON.stringify({explanations, details:incomplete}), {status:200});
-      await assert.rejects(call, e => e instanceof ApiError && e.code === 'EXPLANATION_FAILED');
+    for (const invalid of [undefined, {...details, behavior:{...details.behavior, fix:123}}, {...details, behavior:{...details.behavior,priority:'unknown'}}]) {
+      globalThis.fetch = async () => new Response(JSON.stringify({explanations, details:invalid}), {status:200});
+      await assert.rejects(call, e => e instanceof ApiError && e.code === 'INVALID_RESPONSE');
+    }
+    for (const optional of [{question:'',fix:'',priority:'none'},{question:'Why?',fix:'[Link]',priority:'none'},{question:'Can you clarify?',fix:'Add acceptance criteria',priority:'normal'}]) {
+      globalThis.fetch = async () => Response.json({explanations,details:{...details,behavior:{...details.behavior,...optional}}});
+      const result=await call();
+      assert.equal(result.behavior.reason,explanations.behavior);
+      assert.equal(result.behavior.question,optional.question);
+      assert.equal(result.behavior.fix,optional.fix);
+      assert.equal(result.behavior.priority,optional.priority);
     }
     globalThis.fetch = async (_url, options) => {
       assert.equal(options.headers['X-Scan-Assessments'], gates.map(g => g.assessment).join(','));
