@@ -26,9 +26,9 @@ Two **companion clients** live in this repository as separate packages and call 
 | UI action | Backend | Models | What the user receives | Intended use |
 | --- | --- | --- | --- | --- |
 | **Quick Scan** (primary) | `POST /api/quick-scan` | Google `gemini-decision-1` | Eleven non-expandable rows with a green ✓ or red ✕. No scores, percentages, evidence, model explanations, or rewritten ticket. | Fast initial screening. |
-| **Analyze v2 · Decision** (secondary) | `POST /api/analyze-v2` | Google `gemini-decision-1`, then selectively Cloudflare Workers AI `@cf/openai/gpt-oss-120b` | Compact, expandable eleven-gate scorecard with Gemini `P(Clear)`, GPT-OSS reasoning when audited, verified source excerpts, clarification questions, and prioritized findings. | Deeper examination of possible issues. |
+| **Analyze v2 · Decision** | Reuse the current Quick Scan, then POST /api/explain-scan | Cloudflare Workers AI explains the eleven existing Gemini decisions | The same checklist with one explanation per dimension. | Understand each screening result. |
 
-Both buttons use the **same validated task input**. The full review is not the old Original AI pipeline: its first stage is Gemini, followed by a separately prompted GPT-OSS audit of selected gates.
+Both homepage buttons share one Gemini result for the current task in page memory. Either button can run first. Editing the task clears its results. If explanation generation fails, the checklist remains available and Analyze v2 retries only the explanations.
 
 **Legacy capability retained, not removed:** `POST /api/analyze` runs the **Original AI** review (GPT-OSS 120B at low reasoning with the optional independent SayGM/DeepSeek verifier and guarded rewrite logic). It is **not** the primary homepage button. It remains callable through the API and the private `/admin` test station for controlled comparisons. Do not merge these three paths conceptually or in code.
 
@@ -71,7 +71,7 @@ Quick Scan makes **one Gemini Decisions API request** containing all eleven inde
 
 Implementation: `worker/decision.ts`, `worker/index.ts`, `src/api.ts`, `src/components/QuickScanScorecard.tsx`, `src/styles.quick-scan.css`.
 
-### Analyze v2 semantics
+### Independent audit API for the admin station and companion clients
 
 The full Decision route uses the same Gemini 11-choice result, then applies the **experimental routing rule** `P(clear) < 0.85`. A gate with exactly `0.85` is not selected. **One** independent high-reasoning GPT-OSS call audits all selected gates together; no call occurs when none are selected.
 

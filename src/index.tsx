@@ -1,7 +1,7 @@
 import { createSignal, For, Show, onMount, onCleanup } from 'solid-js';
 import { render } from 'solid-js/web';
 import { analyze, blank, examples, type Task, type TaskType, type Domain } from './analyzer';
-import { analyzeLive, analyzeDecisionLive, analyzeQuickScanLive, getHealth, ApiError, type ApiAnalysis, type ApiDecisionResult, type ApiQuickScanResult, type ApiFinding } from './api';
+import { analyzeLive, explainScanLive, analyzeQuickScanLive, getHealth, ApiError, type ApiAnalysis, type ScanExplanations, type ApiQuickScanResult, type ApiFinding } from './api';
 import './style.css';
 // Archived design preserved in src/styles.neobrutalist.css; inactive during minimalist-only beta.
 import './styles.minimalist.css';
@@ -14,7 +14,6 @@ import './styles.entry.css';
 import './styles.review-loading.css';
 import { ReviewLoading } from './components/ReviewLoading';
 import { ReviewBrandAnimation, ReviewWaitGuidance } from './components/ReviewWaitGuidance';
-import { DecisionScorecard } from './components/DecisionScorecard';
 import { QuickScanScorecard } from './components/QuickScanScorecard';
 import { FeedbackPrompt } from './components/FeedbackPrompt';
 import { recordCompletedLint } from './feedback';
@@ -59,7 +58,7 @@ function fromDemo(task: Task): View {
 function App() {
   const [task, setTask] = createSignal<Task>(blank());
   const [result, setResult] = createSignal<View | null>(null);
-  const [decisionResult, setDecisionResult] = createSignal<ApiDecisionResult | null>(null);
+  const [explanations, setExplanations] = createSignal<ScanExplanations | null>(null);
   const [quickResult, setQuickResult] = createSignal<ApiQuickScanResult | null>(null);
   const [feedbackLintCount, setFeedbackLintCount] = createSignal<number | null>(null);
   const [decisionConfigured, setDecisionConfigured] = createSignal(false);
@@ -155,12 +154,12 @@ function App() {
   }
   function chooseEntryMode(mode: 'paste' | 'build') {
     if (entryMode() === mode || loading()) return;
-    cancelRequest(); setEntryMode(mode); setDetails(false); setResult(null); setDecisionResult(null); setQuickResult(null); setError(''); setCopied(false);
+    cancelRequest(); setEntryMode(mode); setDetails(false); setResult(null); setError(''); setCopied(false);
   }
   function edit<K extends keyof Task>(key: K, value: Task[K]) {
     cancelRequest();
     setTask(t => ({ ...t, [key]: value }));
-    setResult(null); setDecisionResult(null); setQuickResult(null); setError(''); setSelected(null); setCopied(false);
+    setResult(null); setExplanations(null); setQuickResult(null); setError(''); setSelected(null); setCopied(false);
   }
   function reviewInput() {
     const exampleId = selected();
@@ -170,18 +169,18 @@ function App() {
     const example = examples.find(e => e.id === id);
     if (!example) return;
     cancelRequest();
-    setTask({ ...example.task }); setEntryMode('paste'); setResult(null); setDecisionResult(null); setQuickResult(null); setError('');
+    setTask({ ...example.task }); setEntryMode('paste'); setResult(null); setExplanations(null); setQuickResult(null); setError('');
     setSelected(id); setTab('findings'); setCopied(false);
     trackAnalyticsEvent('example_loaded');
     document.getElementById('analyze')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   function reset() {
-    cancelRequest(); setTask(blank()); setResult(null); setDecisionResult(null); setQuickResult(null); setError(''); setSelected(null);
+    cancelRequest(); setTask(blank()); setResult(null); setExplanations(null); setQuickResult(null); setError(''); setSelected(null);
     setDetails(false); setCopied(false);
   }
   function reviewDemo() {
     cancelRequest();
-    setError(''); setTab('findings'); setCopied(false); setDecisionResult(null); setQuickResult(null);
+    setError(''); setTab('findings'); setCopied(false); setExplanations(null); setQuickResult(null);
     setResult(fromDemo(prepareReviewTask(task())));
     onLintCompleted();
     trackAnalyticsEvent('review_completed');
@@ -197,7 +196,7 @@ function App() {
       setError('AI is in private preview. Enter your access code or use the demo review.');
       return;
     }
-    setError(''); setResult(null); setDecisionResult(null); setQuickResult(null); setActivePipeline('ai'); setLoading(true); setCopied(false);
+    setError(''); setResult(null); setExplanations(null); setQuickResult(null); setActivePipeline('ai'); setLoading(true); setCopied(false);
     trackAnalyticsEvent('review_started');
     setTab('findings');
     revealResults();
@@ -239,59 +238,10 @@ function App() {
       }
     }
   }
-  /** Iteration 1: score-only Decision pipeline, separate from V1. */
-  async function runDecision() {
-    if (loading() || !reviewInputValid(task()) || available() !== 'private') return;
-    if (!decisionConfigured()) {
-      setError('Gemini Decision 1 needs GEMINI_API_KEY in Cloudflare Worker secrets.');
-      return;
-    }
-    if (!selected() && !accessCode().trim()) {
-      setError('Enter the private preview access code to use Decision v2.');
-      return;
-    }
-    setError(''); setResult(null); setDecisionResult(null); setQuickResult(null); setActivePipeline('decision');
-    setLoading(true); setCopied(false); setTab('findings');
-    revealResults();
-    const controller = new AbortController();
-    const requestId = newRequestId();
-    const started = Date.now();
-    requestController = controller;
-    activeRequestId = requestId;
-    logClient('info','decision_started',{requestId});
-    try {
-      const decision = await analyzeDecisionLive(
-        reviewInput(), accessCode().trim(), controller.signal, requestId);
-      if (requestController === controller) {
-        setDecisionResult(decision);
-        onLintCompleted();
-        logClient('info','decision_finished',{requestId,durationMs:Date.now()-started});
-        revealResults();
-      }
-    } catch (cause) {
-      if (requestController !== controller) return;
-      const message = cause instanceof ApiError ? cause.message :
-        'Decision review could not complete. Check your connection and retry.';
-      setError(message);
-      const category = cause instanceof ApiError ?
-        cause.status===401?'auth':cause.status?'http':'network' :
-        controller.signal.aborted?'timeout':'unknown';
-      reportClientFailure('review_failed',category,accessCode().trim(),
-        cause instanceof ApiError?cause.requestId:requestId,
-        cause instanceof ApiError?cause.status:0,Date.now()-started);
-      revealResults();
-    } finally {
-      if (requestController === controller) {
-        requestController = undefined;
-        activeRequestId = undefined;
-        setLoading(false);
-      }
-    }
-  }
+  function runDecision() { return showScan('decision'); }
+  function runQuickScan() { return showScan('quick'); }
 
-
-  /** Short homepage scan. Existing Original AI and audited v2 remain untouched. */
-  async function runQuickScan() {
+  async function showScan(view: 'quick' | 'decision') {
     if(loading()||!reviewInputValid(task()))return;
     if(available()!=='private'||!decisionConfigured()) {
       setError('Quick Scan requires Gemini Decision 1 to be enabled.');
@@ -301,27 +251,39 @@ function App() {
       setError('Enter your private preview access code to run Quick Scan.');
       return;
     }
-    setError('');setResult(null);setDecisionResult(null);setQuickResult(null);
-    setActivePipeline('quick');setLoading(true);setCopied(false);setTab('findings');
+    setError('');setResult(null);setActivePipeline(view);
+    if (quickResult() && (view === 'quick' || explanations())) {
+      revealResults();
+      return;
+    }
+    setLoading(true);setCopied(false);setTab('findings');
     trackAnalyticsEvent('review_started');revealResults();
     const controller=new AbortController();
     const requestId=newRequestId();
     const started=Date.now();
     requestController=controller;activeRequestId=requestId;
-    requestTimeout=setTimeout(()=>controller.abort(),60000);
+    requestTimeout=setTimeout(()=>controller.abort(),view === 'quick' ? 60000 : 180000);
     logClient('info','quick_scan_started',{requestId});
     try {
-      const scan=await analyzeQuickScanLive(reviewInput(),accessCode().trim(),controller.signal,requestId);
-      if(requestController===controller) {
+      const input = reviewInput();
+      let scan = quickResult();
+      if (!scan) {
+        scan = await analyzeQuickScanLive(input, accessCode().trim(), controller.signal, requestId);
+        if (requestController !== controller) return;
         setQuickResult(scan);
         onLintCompleted();
-        logClient('info','quick_scan_finished',{requestId,durationMs:Date.now()-started});
-        trackAnalyticsEvent('review_completed');revealResults();
+        trackAnalyticsEvent('review_completed');
       }
+      if (view === 'decision') {
+        const notes = await explainScanLive(input, scan, accessCode().trim(), controller.signal);
+        if (requestController !== controller) return;
+        setExplanations(notes);
+      }
+      revealResults();
     } catch(cause) {
       if(requestController!==controller)return;
       const message=cause instanceof ApiError?cause.message:
-        controller.signal.aborted?'Quick Scan timed out. Retry.':'Quick Scan could not complete. Retry.';
+        controller.signal.aborted?'Request timed out. Retry.':'Request failed. Please retry.';
       setError(message);
       const category=cause instanceof ApiError?
         cause.status===401?'auth':cause.status?'http':cause.code==='CANCELLED'?'timeout':'network':
@@ -454,25 +416,23 @@ function App() {
               {loading() ? 'Scanning…' : 'Quick Scan →'}
             </button>
           </div></Show>
-          <p class="privacy-note">Quick Scan sends task fields to Google Gemini Decision 1 only. Analyze v2 also uses Cloudflare Workers AI for independent GPT-OSS auditing. The original AI + verifier remains available to internal tests.</p>
+          <p class="privacy-note">Gemini Decision 1 screens the task once. Analyze v2 sends the task and those decisions to Cloudflare Workers AI for explanations. The original AI + verifier remains available to internal tests.</p>
         </form>
       </div>
 
       <div class="card result-card" id="results" data-clarity-mask="true" aria-live="polite" aria-busy={loading()}>
         <div class="result-section-head"><ScreenLabel index="03">REVIEW / FINDINGS</ScreenLabel><span class="result-section-line" aria-hidden="true"/></div>
         <Show when={!loading()} fallback={activePipeline()==='decision'
-          ? <div class="decision-loading" role="status"><ReviewBrandAnimation/><h2>Checking 11 quality dimensions…</h2><p>Gemini screens the task; GPT-OSS independently audits selected dimensions in one request.</p><ReviewWaitGuidance/><button type="button" onClick={cancelRequest}>Cancel review</button></div>
+          ? <div class="decision-loading" role="status"><ReviewBrandAnimation/><h2>Checking 11 quality dimensions…</h2><p>Preparing explanations for the same 11 Gemini decisions.</p><ReviewWaitGuidance/><button type="button" onClick={cancelRequest}>Cancel review</button></div>
           : activePipeline()==='quick'
           ? <div class="decision-loading" role="status"><ReviewBrandAnimation/><h2>Quick Scan in progress…</h2><p>Gemini is screening 11 dimensions. Usually a few seconds, depending on provider load. Keep this page open.</p><button type="button" onClick={cancelRequest}>Cancel scan</button></div>
           : <ReviewLoading onCancel={cancelRequest}/>}>
-          <Show when={quickResult()}>{q => <QuickScanScorecard data={q()}/>}</Show>
+          <Show when={quickResult()}>{q => <QuickScanScorecard data={q()} detailed={activePipeline()==='decision'} explanations={explanations()}/>}</Show>
           <Show when={!quickResult()}>
-          <Show when={decisionResult()}>{d => <DecisionScorecard data={d()}/>}</Show>
-          <Show when={!decisionResult()}>
           <Show when={result()} fallback={
             <Show when={error()} fallback={<div class="empty">
               <div class="empty-icon">↗</div><h2>AWAITING INPUT.</h2>
-              <p>{available() === 'private' ? 'Run Quick Scan on an example or enter your access code for a custom task. Select Analyze v2 for the full independent review.' : 'The AI preview is currently unavailable.'}</p>
+              <p>{available() === 'private' ? 'Run Quick Scan on an example or enter your access code for a custom task. Select Analyze v2 to explain the same results.' : 'The AI preview is currently unavailable.'}</p>
               <button class="result-start" type="button" disabled={!inputValid() || loading() || available()!=='private' || !decisionConfigured()} onClick={() => void runQuickScan()}>
                 Quick Scan →
               </button>
@@ -539,9 +499,8 @@ function App() {
             </>}
           </Show>
           </Show>
-          </Show>
         </Show>
-        <Show when={!loading() && (quickResult() || decisionResult() || result()) && feedbackLintCount() !== null}>
+        <Show when={!loading() && (quickResult() || result()) && feedbackLintCount() !== null}>
           <FeedbackPrompt sessionLintCount={feedbackLintCount()!} onDone={() => setFeedbackLintCount(null)}/>
         </Show>
       </div>
