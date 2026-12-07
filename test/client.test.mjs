@@ -799,3 +799,16 @@ test('all eleven gate hints use exactly the questions sent to Gemini', async()=>
   assert.match(ui,/aria-controls=\{detailId\}/);
   assert.match(css,/gate-hint-text\[hidden\]/);
 });
+
+test('gate hint uses a fixed-size SVG circle and each row reserves the disclosure column', async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const ui=await readFile(new URL('../src/components/QuickScanScorecard.tsx',import.meta.url),'utf8');
+  const css=await readFile(new URL('../src/styles.quick-scan.css',import.meta.url),'utf8');
+  assert.match(ui,/class="gate-hint-icon" width="16" height="16"/);
+  assert.match(ui,/<circle cx="12" cy="12" r="9.5"/);
+  assert.match(ui,/!canExpand\(\) && <span class="scan-toggle-spacer" aria-hidden="true"/);
+  assert.doesNotMatch(css,/\.gate-hint-button::before/);
+  assert.match(css,/min-width:26px;max-width:26px;height:26px;min-height:26px;max-height:26px/);
+  assert.match(css,/\.gate-hint-icon\{display:block;width:16px;height:16px/);
+  assert.doesNotMatch(css,/\.quick-scan-row\.has-details\s*\{[^}]*grid-template-columns/);
+});

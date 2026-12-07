@@ -41,7 +41,13 @@ function GateHint(props: {dimension: DecisionDimension}) {
       onFocus={()=>{setFocused(true);setDismissed(false);}}
       onBlur={()=>{setFocused(false);setPinned(false);}}
       onClick={event=>{event.stopPropagation();if(pinned()&&!dismissed())close();else{setPinned(true);setDismissed(false);}}}
-      onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close();}}}>i</button>
+      onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close();}}}>
+      <svg class="gate-hint-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="9.5"/>
+        <path d="M12 11v5"/>
+        <circle cx="12" cy="7.5" r=".9" fill="currentColor" stroke="none"/>
+      </svg>
+    </button>
     <span class="gate-hint-text" role="tooltip" id={id} hidden={!visible()}>{GATE_QUESTIONS[props.dimension]}</span>
   </span>;
 }
@@ -97,7 +103,8 @@ export function QuickScanScorecard(props: {data:ApiQuickScanResult; detailed?: b
             {heading()}
             {canExpand() && <button type="button" class="scan-chevron scan-toggle" classList={{'is-expanded':expanded()}}
               aria-label={'Details for '+LABELS[gate.dimension]} aria-expanded={expanded()} aria-controls={detailId}
-              onClick={event=>{event.stopPropagation();setExpanded(v=>!v);}}>⌄</button>}
+              onClick={event=>{event.stopPropagation();setExpanded(v=>!v);}}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>}
+            {!canExpand() && <span class="scan-toggle-spacer" aria-hidden="true"/>}
           </div>
           {canExpand() && <div class="scan-detail" id={detailId} hidden={!expanded()}>
             <p>{note()?.reason ?? 'Explanation unavailable. Select Analyze v2 to retry.'}</p>
