@@ -13,7 +13,7 @@ const SAFE_CATEGORIES = new Set<string>(["http","network","timeout","cancelled",
 export function failureCategory(error: unknown, signal?: AbortSignal): ClientCategory {
   const e = error as {code?: unknown;status?: unknown} | null;
   if (signal?.aborted) return signal.reason?.name === "TimeoutError" ? "timeout" : "cancelled";
-  if (e?.code === "TIMEOUT") return "timeout";
+  if (e?.code === "TIMEOUT" || e?.status === 504) return "timeout";
   if (e?.code === "CANCELLED") return "cancelled";
   if (e?.code === "INVALID_RESPONSE") return "invalid_response";
   if (e?.code === "NETWORK_ERROR") return "network";
