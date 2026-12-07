@@ -162,6 +162,10 @@ function App() {
     setTask(t => ({ ...t, [key]: value }));
     setResult(null); setDecisionResult(null); setQuickResult(null); setError(''); setSelected(null); setCopied(false);
   }
+  function reviewInput() {
+    const exampleId = selected();
+    return exampleId ? { exampleId } : prepareReviewTask(task());
+  }
   function load(id: string) {
     const example = examples.find(e => e.id === id);
     if (!example) return;
@@ -242,7 +246,7 @@ function App() {
       setError('Gemini Decision 1 needs GEMINI_API_KEY in Cloudflare Worker secrets.');
       return;
     }
-    if (!accessCode().trim()) {
+    if (!selected() && !accessCode().trim()) {
       setError('Enter the private preview access code to use Decision v2.');
       return;
     }
@@ -257,7 +261,7 @@ function App() {
     logClient('info','decision_started',{requestId});
     try {
       const decision = await analyzeDecisionLive(
-        prepareReviewTask(task()), accessCode().trim(), controller.signal, requestId);
+        reviewInput(), accessCode().trim(), controller.signal, requestId);
       if (requestController === controller) {
         setDecisionResult(decision);
         onLintCompleted();
@@ -293,7 +297,7 @@ function App() {
       setError('Quick Scan requires Gemini Decision 1 to be enabled.');
       return;
     }
-    if(!accessCode().trim()) {
+    if(!selected() && !accessCode().trim()) {
       setError('Enter your private preview access code to run Quick Scan.');
       return;
     }
@@ -307,7 +311,7 @@ function App() {
     requestTimeout=setTimeout(()=>controller.abort(),60000);
     logClient('info','quick_scan_started',{requestId});
     try {
-      const scan=await analyzeQuickScanLive(prepareReviewTask(task()),accessCode().trim(),controller.signal,requestId);
+      const scan=await analyzeQuickScanLive(reviewInput(),accessCode().trim(),controller.signal,requestId);
       if(requestController===controller) {
         setQuickResult(scan);
         onLintCompleted();
@@ -405,7 +409,7 @@ function App() {
             <div class="paste-helper"><span>Any team. Any tool. Plain text is enough.</span><span>Ctrl / ⌘ + V</span></div>
           </Show>
           <div class="counter" classList={{ 'over-budget': totalLength() > 8000 }}>{totalLength().toLocaleString()} / 8,000 characters</div>
-          <Show when={available() === 'private'}>
+          <Show when={available() === 'private' && !selected()}>
             <div class="preview-code"><label for="preview-code">Private AI access code</label>
               <input id="preview-code" type="password" autocomplete="off" value={accessCode()} placeholder="Enter once — remembered on this browser" onInput={e => { const code = e.currentTarget.value; setAccessCode(code); rememberPreviewCode(code); setError(''); }}/>
               <div class="preview-code-footer">
@@ -430,9 +434,6 @@ function App() {
           <Show when={available() === 'private' && !decisionConfigured()}>
             <p class="decision-setup-note">Decision v2 is awaiting GEMINI_API_KEY in Cloudflare Worker secrets; the original AI review remains available.</p>
           </Show>
-          <Show when={available() === 'private'}>
-            <button class="secondary-action" type="button" disabled={!inputValid() || loading()} onClick={reviewDemo}>Run a demo review instead</button>
-          </Show>
           <button type="button" class="disclosure details-disclosure" aria-expanded={details()} onClick={() => setDetails(!details())}>
             <span><b>{details() ? 'Hide additional fields' : entryMode() === 'paste' ? 'Add type, area or context (optional)' : 'Add acceptance criteria or constraints (optional)'}</b><small>Add known details only. Missing fields are not automatically failures.</small></span><span class="plus">{details() ? '−' : '+'}</span>
           </button>
@@ -453,7 +454,7 @@ function App() {
               {loading() ? 'Scanning…' : 'Quick Scan →'}
             </button>
           </div></Show>
-          <p class="privacy-note">Quick Scan sends task fields to Google Gemini Decision 1 only. Analyze v2 also uses Cloudflare Workers AI for independent GPT-OSS auditing. The original AI + verifier remains available to internal tests. Demo review runs in your browser.</p>
+          <p class="privacy-note">Quick Scan sends task fields to Google Gemini Decision 1 only. Analyze v2 also uses Cloudflare Workers AI for independent GPT-OSS auditing. The original AI + verifier remains available to internal tests.</p>
         </form>
       </div>
 
@@ -471,7 +472,7 @@ function App() {
           <Show when={result()} fallback={
             <Show when={error()} fallback={<div class="empty">
               <div class="empty-icon">↗</div><h2>AWAITING INPUT.</h2>
-              <p>{available() === 'private' ? 'Enter your access code and run Quick Scan to see 11 checks. Select Analyze v2 for the full independent review.' : 'The AI preview is unavailable. You can still run a demo review.'}</p>
+              <p>{available() === 'private' ? 'Run Quick Scan on an example or enter your access code for a custom task. Select Analyze v2 for the full independent review.' : 'The AI preview is currently unavailable.'}</p>
               <button class="result-start" type="button" disabled={!inputValid() || loading() || available()!=='private' || !decisionConfigured()} onClick={() => void runQuickScan()}>
                 Quick Scan →
               </button>
@@ -481,7 +482,7 @@ function App() {
               <div class="result-failure" role="alert">
                 <span class="failure-icon">!</span><h2>Review not completed</h2><p>{error()}</p>
                 <button class="result-start" type="button" disabled={!inputValid() || loading()} onClick={() => void (activePipeline()==='decision'?runDecision():activePipeline()==='quick'?runQuickScan():runAI())}>Try again →</button>
-                <span>Nothing was analyzed successfully. Check the code and retry, or use demo review.</span>
+                <span>Nothing was analyzed successfully. Check the error message and retry.</span>
               </div>
             </Show>
           }>
@@ -552,7 +553,7 @@ function App() {
       <button type="button" onClick={() => load(ex.id)} class={'example ' + (selected() === ex.id ? 'selected' : '')}><span class="example-number">0{i() + 1}</span><strong>{ex.label}</strong><p>{ex.task.description}</p><span class="example-link">Load example →</span></button>
     }</For></div></section>
 
-    <section id="guide" class="guide"><SectionIndex number="05" label="The method"/><h2>FROM NOISE TO ACTION.</h2><div class="steps"><div><span>01</span><h3>Describe</h3><p>Enter a title, description, and type. Add context if it matters.</p></div><div><span>02</span><h3>Inspect</h3><p>Review questions, missing details, and possible conflicts.</p></div><div><span>03</span><h3>Refine</h3><p>Copy your improved task into whatever tool your team uses.</p></div></div><p class="disclaimer">AI preview access is restricted. Demo reviews use examples or simple checks; they are not semantic AI analysis.</p></section>
+    <section id="guide" class="guide"><SectionIndex number="05" label="The method"/><h2>FROM NOISE TO ACTION.</h2><div class="steps"><div><span>01</span><h3>Describe</h3><p>Enter a title, description, and type. Add context if it matters.</p></div><div><span>02</span><h3>Inspect</h3><p>Review questions, missing details, and possible conflicts.</p></div><div><span>03</span><h3>Refine</h3><p>Copy your improved task into whatever tool your team uses.</p></div></div><p class="disclaimer">Try a preset example without an access code. Custom tasks require private preview access.</p></section>
     </main>
     <footer class="site-footer" aria-label="IssueLint site footer">
       <div class="site-footer-inner">
