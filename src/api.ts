@@ -359,7 +359,7 @@ export async function analyzeQuickScanLive(
   return {model:'gemini-decision-1',checked:11,durationMs:scan.durationMs as number,gates};
 }
 
-export type ScanNote = { reason: string; evidence: string; question: string; fix: string; priority: string };
+export type ScanNote = { reason: string; evidence: string; question: string; fix: string; priority: string; unavailable?: boolean };
 export type ScanExplanations = Record<DecisionDimension, ScanNote>;
 
 export async function explainScanLive(input: Task | {exampleId: string}, scan: ApiQuickScanResult,
@@ -374,9 +374,15 @@ export async function explainScanLive(input: Task | {exampleId: string}, scan: A
     'Your screening results are available. Retry Analyze v2 for explanations.', response.status, newRequestId());
   const data = await response.json();
   const notes = data?.explanations;
-  if (!object(notes) || !DECISION_DIMENSIONS.every(d => typeof notes[d] === 'string' && (notes[d] as string).trim()))
+  const missing = data?.unavailable ?? [];
+  if (!Array.isArray(missing) || missing.some(d => !DECISION_DIMENSIONS.includes(d)) ||
+      new Set(missing).size !== missing.length || missing.length === DECISION_DIMENSIONS.length ||
+      !object(notes) || !DECISION_DIMENSIONS.every(d => missing.includes(d) ||
+        (typeof notes[d] === 'string' && (notes[d] as string).trim())))
     throw new Error('Invalid explanations');
   return Object.fromEntries(DECISION_DIMENSIONS.map(d => {
+    if (missing.includes(d)) return [d, {reason: 'Explanation unavailable. Select Analyze v2 to retry.',
+      evidence: '', question: '', fix: '', priority: 'none', unavailable: true}];
     const detail = data.details?.[d];
     if (detail && (!object(detail) || !['evidence','question','fix','priority'].every(k => typeof detail[k] === 'string')))
       throw new Error('Invalid explanation details');

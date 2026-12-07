@@ -56,7 +56,7 @@ const makeRows = (override = {}) => Object.fromEntries(REVIEW_DIMENSIONS.map(d =
   fix: 'Activation: [select the activation rule].', priority: 'normal', grounding: 'supported',
   ...(d === 'behavior' ? override : {}),
 }]));
-test('gap requires real evidence and a specific question and fix; invalid output is retryable', async () => {
+test('invalid gap output is quarantined and valid gates are retained', async () => {
   for (const override of [
     { evidence: 'invented quotation' }, { evidence: 'Software' }, { evidence: '' },
     { evidence: 'Add dark mo' }, { evidence: 'dd dark mode' },
@@ -65,7 +65,12 @@ test('gap requires real evidence and a specific question and fix; invalid output
     { assessment: 'clear' },
   ]) {
     const response = await send({ AI: {run: async () => ({response:makeRows(override)})} });
-    assert.equal(response.status, 502, JSON.stringify(override));
+    assert.equal(response.status, 200, JSON.stringify(override));
+    const data = await response.json();
+    assert.deepEqual(data.unavailable, ['behavior']);
+    assert.equal(data.explanations.behavior, undefined);
+    assert.equal(data.details.behavior, undefined);
+    assert.ok(data.explanations.scope);
   }
 });
 test('limited grounding is transparent and cannot change Gemini or create a high-priority issue', async () => {
@@ -109,8 +114,12 @@ test('word boundaries are enforced in multilingual source fields and later compl
     priority: 'normal',grounding: 'supported',
   }]));
   const run = evidence => explainDecisions(task,fixed,{run:async()=>({response:rows(evidence)})});
-  for (const quote of ['işleyiş bozu','zulabiliyor','“işleyiş bozu”'])
-    await assert.rejects(()=>run(quote),/Missing source evidence/);
+  for (const quote of ['işleyiş bozu','zulabiliyor','“işleyiş bozu”']) {
+    const result = await run(quote);
+    assert.deepEqual(result.unavailable, ['scope']);
+    assert.equal(result.details.scope, undefined);
+    assert.ok(result.explanations.behavior);
+  }
   assert.equal((await run('işleyiş bozulabiliyor')).details.scope.evidence,'işleyiş bozulabiliyor');
   assert.equal((await run('kontrol')).details.scope.evidence,'kontrol');
   const limited = rows('');
@@ -119,4 +128,11 @@ test('word boundaries are enforced in multilingual source fields and later compl
   const result=await explainDecisions(task,fixed,{run:async()=>({response:limited})});
   assert.equal(result.explanations.scope,'⚠ Kaynak metin bu kararı doğrulamak için yeterli değil.');
   assert.equal(result.details.scope.fix,'Kapsam: [kontrol edilecek iş akışları].');
+});
+
+test('provider error and all invalid rows still fail closed', async () => {
+  const provider = await send({AI:{run:async()=>{throw Error('provider failure');}}});
+  assert.equal(provider.status, 502);
+  const empty = await send({AI:{run:async()=>({response:{}})}});
+  assert.equal(empty.status, 502);
 });

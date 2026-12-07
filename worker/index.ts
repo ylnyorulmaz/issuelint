@@ -1,4 +1,4 @@
-import { explainDecisions, readAssessments } from "./decision-explanation.ts";
+import { explainDecisions, readAssessments, ExplanationError } from "./decision-explanation.ts";
 import { examples } from "../src/analyzer.ts";
 import { callSaygmVerifier, verifierMode, SaygmError } from "./saygm.ts";
 import { runAnalysis, InferenceError, type AiRunner } from "./inference.ts";
@@ -291,8 +291,18 @@ async function handleApi(request: Request, env: WorkerEnv, requestId: string): P
         const gates = readAssessments(request.headers.get("X-Scan-Assessments"));
         if (!gates) return error("INVALID_ASSESSMENTS", "Expected eleven screening decisions.", 422);
         if (!env.AI) return error("AI_DISABLED", "Explanations are unavailable.", 503);
-        try { return json(await explainDecisions(task, gates, env.AI, env.AI_MODEL)); }
-        catch { return error("EXPLANATION_FAILED", "Explanations are unavailable. Retry Analyze v2.", 502); }
+        const started = Date.now();
+        try {
+          const result = await explainDecisions(task, gates, env.AI, env.AI_MODEL, ({dimension, code}) =>
+            logApi("warn", "issuelint.explanation_gate_rejected", {requestId, dimension, category: code}));
+          logApi("info", "issuelint.explanation_result", {requestId, durationMs: Date.now()-started,
+            unavailable: result.unavailable?.length ?? 0});
+          return json(result);
+        } catch (cause) {
+          logApi("warn", "issuelint.explanation_failed", {requestId, durationMs: Date.now()-started,
+            category: cause instanceof ExplanationError ? cause.code : "unknown"});
+          return error("EXPLANATION_FAILED", "Explanations are unavailable. Retry Analyze v2.", 502);
+        }
       }
       if (!env.GEMINI_API_KEY?.trim())
         return error("DECISION_NOT_CONFIGURED", "Gemini Decision 1 is not configured. Add GEMINI_API_KEY to Worker secrets.", 503);

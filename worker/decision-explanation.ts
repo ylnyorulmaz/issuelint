@@ -81,7 +81,16 @@ function literalEvidence(quote: string, source: ReturnType<typeof evidenceSource
   return matches(unwrapped) ? unwrapped : "";
 }
 
-export async function explainDecisions(task: Task, gates: NonNullable<ReturnType<typeof readAssessments>>, ai: AiRunner, model?: string) {
+export class ExplanationError extends Error {
+  constructor(readonly code: "provider" | "invalid_json" | "invalid_shape" | "all_unavailable") {
+    super(code);
+    this.name = "ExplanationError";
+  }
+}
+type RejectedGate = {dimension: typeof REVIEW_DIMENSIONS[number]; code: string};
+
+export async function explainDecisions(task: Task, gates: NonNullable<ReturnType<typeof readAssessments>>, ai: AiRunner, model?: string,
+  onRejected?: (event: RejectedGate) => void) {
   const criteria = gates.map(g => ({
     ...g, question: DECISION_RUBRICS[g.dimension].question, criterion: DECISION_RUBRICS[g.dimension][g.assessment],
   }));
@@ -92,44 +101,50 @@ export async function explainDecisions(task: Task, gates: NonNullable<ReturnType
       grounding: {type: "string", enum: [...GROUNDING]} } };
   const schema = {type: "object", additionalProperties: false, required: REVIEW_DIMENSIONS,
     properties: Object.fromEntries(REVIEW_DIMENSIONS.map(dimension => [dimension, itemSchema]))};
-  const raw = await ai.run(selectModel(model), {
+  let raw: unknown;
+  try { raw = await ai.run(selectModel(model), {
     messages: [
       {role: "system", content: EXPLANATION_INSTRUCTIONS},
       {role: "user", content: JSON.stringify({task, gates: criteria})},
     ],
     response_format: {type: "json_schema", json_schema: schema},
     temperature: 0, max_tokens: 4500, reasoning_effort: "low", stream: false,
-  });
-  const response = extractExplanationResponse(raw);
-  if (!record(response) || Object.keys(response).length !== gates.length) throw Error("Invalid explanations");
+  }); } catch { throw new ExplanationError("provider"); }
+  let response: unknown;
+  try { response = extractExplanationResponse(raw); }
+  catch { throw new ExplanationError("invalid_json"); }
+  if (!record(response) || Object.keys(response).some(k => !REVIEW_DIMENSIONS.includes(k as typeof REVIEW_DIMENSIONS[number])))
+    throw new ExplanationError("invalid_shape");
   const explanations: Record<string, string> = {};
   const details: Record<string, { evidence:string; question:string; fix:string; priority:string }> = {};
   const source = evidenceSource([task.title, task.description, task.criteria, task.context, task.scope, task.outcome, task.references]
     .filter((v): v is string => typeof v === "string"));
+  const unavailable: typeof REVIEW_DIMENSIONS[number][] = [];
   for (const {dimension, assessment} of gates) {
+    try {
     const item = response[dimension];
     if (!record(item) || Object.keys(item).length !== fields.length ||
-      Object.keys(item).some(key => !fields.includes(key as typeof fields[number]))) throw Error("Invalid explanation fields");
+      Object.keys(item).some(key => !fields.includes(key as typeof fields[number]))) throw Error("invalid_fields");
     const read = (key: string) => {
       const value = item[key];
-      if (typeof value !== "string" || value.length > 800) throw Error("Invalid detail");
+      if (typeof value !== "string" || value.length > 800) throw Error("invalid_detail");
       return value.trim();
     };
     const reason = read("reason").replace(/^(?:clear|gap|not_applicable)\s*[-–—:]\s*/i, "").trim();
-    if (reason.length < 8) throw Error("Empty reason");
+    if (reason.length < 8) throw Error("empty_reason");
     const grounding = read("grounding");
-    if (grounding !== "supported" && grounding !== "limited") throw Error("Invalid grounding");
+    if (grounding !== "supported" && grounding !== "limited") throw Error("invalid_grounding");
     const quote = read("evidence");
     const evidence = literalEvidence(quote, source);
     const gap = assessment === "gap";
-    if (gap && grounding === "supported" && !evidence) throw Error("Missing source evidence for supported gap");
+    if (gap && grounding === "supported" && !evidence) throw Error("invalid_evidence");
     const question = read("question");
     const fix = read("fix");
     const priority = read("priority");
-    if (!PRIORITIES.includes(priority as typeof PRIORITIES[number])) throw Error("Invalid priority");
+    if (!PRIORITIES.includes(priority as typeof PRIORITIES[number])) throw Error("invalid_priority");
     if (gap && (question.length < 8 || genericQuestions.has(normalize(question)) ||
       fix.length < 8 || genericFixes.has(normalize(fix)) || priority === "none"))
-      throw Error("Missing specific suggested action");
+      throw Error("invalid_action");
     // Keep fixed assessments untouched. A limited explanation must not masquerade as verified evidence.
     explanations[dimension] = grounding === "limited"
       ? "⚠ " + reason
@@ -138,6 +153,13 @@ export async function explainDecisions(task: Task, gates: NonNullable<ReturnType
       evidence, question: gap ? question : "", fix: gap ? fix : "",
       priority: gap ? (grounding === "supported" && priority === "high" ? "high" : "normal") : "none",
     };
+    } catch (cause) {
+      unavailable.push(dimension);
+      const code = cause instanceof Error && /^(invalid_fields|invalid_detail|empty_reason|invalid_grounding|invalid_evidence|invalid_priority|invalid_action)$/.test(cause.message)
+        ? cause.message : "invalid_detail";
+      onRejected?.({dimension, code});
+    }
   }
-  return { explanations, details };
+  if (unavailable.length === gates.length) throw new ExplanationError("all_unavailable");
+  return { explanations, details, ...(unavailable.length ? {unavailable} : {}) };
 }
