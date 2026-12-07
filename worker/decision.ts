@@ -37,70 +37,70 @@ type Rubric = { question: string; clear: string; gap: string; not_applicable: st
 /** Domain-agnostic rubrics; missing optional bureaucracy is never automatically a gap. */
 export const DECISION_RUBRICS: Record<ReviewDimension, Rubric> = {
   contradictions: {
-    question: "Is there a material conflict between explicit task requirements?",
-    clear: "The stated requirements can be satisfied together; compatible constraints are not contradictions.",
-    gap: "Two explicit requirements cannot both be satisfied, including incompatible instructions, deadlines, approvals or audiences. Do not infer a conflict from missing information.",
-    not_applicable: "No distinct requirements exist to compare.",
+    question: "Are any requirements contradictory?",
+    clear: "Requirements are compatible.",
+    gap: "Explicit requirements conflict.",
+    not_applicable: "No requirements to compare.",
   },
   actionability: {
-    question: "Is there a material unresolved decision that prevents meaningful work from starting?",
-    clear: "The assignee can take a meaningful first step with the supplied facts. Missing implementation details alone do not block a start.",
-    gap: "The assignee cannot identify the work item or take a meaningful first step without an unresolved decision, prerequisite or indispensable artifact. Do not flag merely because later decisions remain.",
-    not_applicable: "No execution is requested; the request is purely informational.",
+    question: "Can the assignee start the work?",
+    clear: "A meaningful first step is possible.",
+    gap: "A missing decision or prerequisite prevents a meaningful start.",
+    not_applicable: "No execution is requested.",
   },
   scope: {
-    question: "Is there a material unresolved choice about what is included or excluded?",
-    clear: "The affected items, audiences or deliverables are identifiable from task facts, or the owner delegates the boundary. A precise atomic task needs no extra scope list.",
-    gap: "Different reasonable boundaries would materially change the work: for example, all versus selected pages, screens, components or recipients. Naming a platform, channel or feature does not by itself establish which parts are included. Do not assume an unseen reference defines the boundary.",
-    not_applicable: "No meaningful scope boundary exists to assess.",
+    question: "Is it clear what is included and excluded?",
+    clear: "Included work is identifiable or explicitly delegated.",
+    gap: "Different plausible boundaries materially change the work.",
+    not_applicable: "No scope boundary is relevant.",
   },
   granularity: {
-    question: "Is there a material lack of a cohesive work unit because unrelated objectives are bundled together?",
-    clear: "The task has one coherent objective or tightly coupled deliverables, even across multiple platforms.",
-    gap: "The task bundles distinct, independently deliverable objectives whose separation would materially improve execution or planning. Do not infer excessive size from multiple steps or platforms alone.",
+    question: "Is this a single, cohesive unit of work?",
+    clear: "One cohesive objective or tightly related deliverables.",
+    gap: "Unrelated objectives should be separate work units.",
     not_applicable: "No work unit is requested.",
   },
   behavior: {
-    question: "Is there a material unresolved choice about observable behavior or a process rule?",
-    clear: "The required response to an event, interaction or process is specified, has one reasonable interpretation, or is explicitly delegated. Internal implementation details may remain open.",
-    gap: "Two reasonable choices produce different observable behavior for the same event or user, and neither is selected nor delegated. Examples include activation, eligibility, timing or persistence. A feature name or an unseen design is not a behavior rule.",
-    not_applicable: "No behavior, interaction or process change is involved.",
+    question: "Is it clear how the requested change should behave?",
+    clear: "Observable behavior is specified or explicitly delegated; internal implementation choices may remain open.",
+    gap: "Different plausible observable behaviors satisfy the request, but a material choice is unresolved. A feature name alone does not specify behavior.",
+    not_applicable: "No behavior or process change is relevant.",
   },
   completion: {
-    question: "Is there a material unresolved acceptance condition for deciding when the work is done?",
-    clear: "A concrete deliverable or observable completion condition follows from the task. Extra metrics and detailed acceptance criteria are unnecessary for precise atomic tasks.",
-    gap: "Materially different delivered results could both be accepted as done because a necessary acceptance condition remains unspecified. A deadline is not an acceptance condition. Use acceptance facts anywhere in the task; do not require a separate criteria field.",
-    not_applicable: "No deliverable or completion decision is requested.",
+    question: "Is it clear how to determine whether the work is done?",
+    clear: "A concrete deliverable or acceptance condition identifies done; atomic tasks need no extra criteria.",
+    gap: "Different materially incomplete outcomes could be accepted as done. A deadline alone is not an acceptance condition.",
+    not_applicable: "No completion decision is relevant.",
   },
   outcome: {
-    question: "Is there a material ambiguity about the result the task is intended to achieve?",
-    clear: "The desired output, changed state or user/business outcome is stated or follows directly from the objective.",
-    gap: "The activity is stated but materially different intended results remain plausible, and no result is selected or delegated. Do not require a business metric or rationale when the requested output is clear.",
-    not_applicable: "No outcome is relevant to the request.",
+    question: "Is the intended result clear?",
+    clear: "The intended result or deliverable is identifiable.",
+    gap: "The intended result is materially ambiguous or missing.",
+    not_applicable: "No outcome is relevant.",
   },
   references: {
-    question: "Is there a material missing locator for an external artifact required by this task?",
-    clear: "Every required artifact is supplied or identifiable from a usable locator in the task, such as a named attachment, specific document identifier or link. No external fetch is implied.",
-    gap: "Implementation depends on a specific Figma design, document, attachment or other external artifact but the task provides no usable locator for it. A tool name alone is not an artifact locator.",
-    not_applicable: "No external artifact is needed; a descriptive mention that requires no artifact does not count.",
+    question: "Are all required references identifiable?",
+    clear: "Required artifacts are supplied or identifiable by a usable locator.",
+    gap: "A required artifact is mentioned but cannot be identified from the supplied text.",
+    not_applicable: "No external artifact is required.",
   },
   dependencies: {
-    question: "Is there a material unresolved prerequisite, approval, access or sequencing constraint?",
-    clear: "The indicated prerequisites and sequence are workable or their resolution is specified.",
-    gap: "The task indicates an unresolved prerequisite, access restriction, approval or ordering constraint that materially affects execution. Do not invent a dependency or infer denied access from a missing artifact locator alone.",
-    not_applicable: "No prerequisite, approval, access or sequencing dependency is indicated.",
+    question: "Are there unresolved dependencies?",
+    clear: "Stated prerequisites are resolved or workable.",
+    gap: "A stated prerequisite, approval, access or sequence remains materially unresolved.",
+    not_applicable: "No dependency is indicated.",
   },
   clarity: {
-    question: "Is there a material ambiguity in the wording or meaning of the task?",
-    clear: "The words have one reasonable meaning in context, including brief and precise instructions. Missing details in other dimensions do not automatically make the language ambiguous.",
-    gap: "An ambiguous term, unclear referent or unclear instruction has multiple reasonable meanings that materially alter the work. Do not flag merely because scope, behavior or references have gaps.",
-    not_applicable: "There is no interpretable task instruction to evaluate.",
+    question: "Is the task unambiguous?",
+    clear: "Wording has one reasonable meaning.",
+    gap: "Ambiguous wording materially changes interpretation; missing details alone are not unclear wording.",
+    not_applicable: "No interpretable instruction exists.",
   },
   feasibility: {
-    question: "Is there a material feasibility obstacle explicitly supported by the task?",
-    clear: "The task contains no evidence of an impossible requirement or hard implementation obstacle; proof of feasibility is not required.",
-    gap: "Explicit task facts establish an impossible constraint, unsupported capability or hard blocker relevant to implementation. Do not speculate about limitations or unknown access.",
-    not_applicable: "The request contains no implementation or feasibility decision to assess.",
+    question: "Is there an explicit feasibility problem?",
+    clear: "No explicit hard obstacle is established.",
+    gap: "The supplied facts establish a material implementation obstacle.",
+    not_applicable: "No feasibility assessment is relevant.",
   },
 };
 
@@ -111,17 +111,9 @@ function probability(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1;
 }
 const MAX_RESPONSE_BYTES = 128 * 1024;
-const GATE_INSTRUCTIONS = `Judge this dimension independently using all supplied task fields.
-Identify the specific words that support your choice. Do not assume
-what an unseen design, document, or implementation would contain.
-
-Choose gap when the text shows a material problem in this dimension,
-or leaves a necessary choice unresolved whose answer would change the
-work or the observable result. A choice explicitly delegated to the
-assignee is resolved for this purpose.
-
-Use clear or not_applicable according to this dimension’s rubric.
-Return only the existing choice: clear, gap, or not_applicable.`;
+export const PROVIDER_OPTIONS = ["ok", "not_ok", "not_applicable"] as const;
+const PROVIDER_TO_INTERNAL = {ok:"clear", not_ok:"gap", not_applicable:"not_applicable"} as const;
+const GATE_INSTRUCTIONS = "Assess only this dimension using all task fields. OK means no material issue, NOT OK means a material issue, N/A means the dimension does not apply. Match the criteria, not yes/no polarity. Do not assume unseen artifacts resolve missing decisions. Respect explicit delegation.";
 
 export function buildDecisionPayload(task: Task) {
   const questions = Object.fromEntries(REVIEW_DIMENSIONS.map(dimension => {
@@ -130,8 +122,8 @@ export function buildDecisionPayload(task: Task) {
       type: "choice",
       instructions: [rubric.question, GATE_INSTRUCTIONS].join("\n\n"),
       criteria: {
-        clear: rubric.clear,
-        gap: rubric.gap,
+        ok: rubric.clear,
+        not_ok: rubric.gap,
         not_applicable: rubric.not_applicable,
       },
     }];
@@ -154,21 +146,21 @@ export function parseDecisionResponse(raw: unknown, durationMs = 0): DecisionRes
   const gates: DecisionGate[] = [];
   for (const dimension of REVIEW_DIMENSIONS) {
     const answer = raw.answers[dimension];
-    if (!isObject(answer) || !DECISION_OPTIONS.includes(answer.choice as DecisionAssessment) ||
+    if (!isObject(answer) || !PROVIDER_OPTIONS.includes(answer.choice as typeof PROVIDER_OPTIONS[number]) ||
         !probability(answer.confidence) || !isObject(answer.probabilities))
       throw new DecisionError("invalid_response");
     const probabilities = answer.probabilities;
-    if (Object.keys(probabilities).length !== DECISION_OPTIONS.length ||
-        !DECISION_OPTIONS.every(option => probability(probabilities[option])))
+    if (Object.keys(probabilities).length !== PROVIDER_OPTIONS.length ||
+        !PROVIDER_OPTIONS.every(option => probability(probabilities[option])))
       throw new DecisionError("invalid_response");
-    const total = DECISION_OPTIONS.reduce((n, option) => n + (probabilities[option] as number), 0);
+    const total = PROVIDER_OPTIONS.reduce((n, option) => n + (probabilities[option] as number), 0);
     if (Math.abs(total - 1) > 0.02) throw new DecisionError("invalid_response");
     gates.push({
-      dimension, assessment: answer.choice as DecisionAssessment,
+      dimension, assessment: PROVIDER_TO_INTERNAL[answer.choice as typeof PROVIDER_OPTIONS[number]],
       confidence: answer.confidence as number,
       probabilities: {
-        clear: probabilities.clear as number,
-        gap: probabilities.gap as number,
+        clear: probabilities.ok as number,
+        gap: probabilities.not_ok as number,
         not_applicable: probabilities.not_applicable as number,
       },
     });
