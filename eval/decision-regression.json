@@ -1,0 +1,1182 @@
+{
+  "version": 3,
+  "labelPolicy": "Provider decision IDs: ok, not_ok, not_applicable. A two-element [ok, not_applicable] expectation preserves intentionally coarse legacy non-defect labels. Omitted dimensions are unscored. All labels are assistant-reviewed candidates. full-* controls cover all 11 dimensions; never use fixtures as production prompt examples.",
+  "cases": [
+    {
+      "id": "regression-01-gap",
+      "task": {
+        "title": "Export billing records",
+        "description": "Export billing records from the dashboard. The request does not say whether to include archived accounts.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "scope": "not_ok"
+      }
+    },
+    {
+      "id": "regression-01-clear",
+      "task": {
+        "title": "Export billing records",
+        "description": "Export billing records from the dashboard, including archived and active accounts.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "scope": "ok"
+      }
+    },
+    {
+      "id": "regression-02-gap",
+      "task": {
+        "title": "Translate campaign assets",
+        "description": "Translate the spring campaign assets into French. The owner has not selected which assets are included.",
+        "type": "Request",
+        "domain": "Marketing",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "scope": "not_ok"
+      }
+    },
+    {
+      "id": "regression-02-clear",
+      "task": {
+        "title": "Translate campaign assets",
+        "description": "Translate the spring campaign landing page and three email templates into French; exclude ads.",
+        "type": "Request",
+        "domain": "Marketing",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "scope": "ok"
+      }
+    },
+    {
+      "id": "regression-03-gap",
+      "task": {
+        "title": "Inventory audit",
+        "description": "Count warehouse inventory. It is unclear whether the off-site warehouse is included.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "scope": "not_ok"
+      }
+    },
+    {
+      "id": "regression-03-clear",
+      "task": {
+        "title": "Inventory audit",
+        "description": "Count inventory in the main warehouse only; exclude off-site stock.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "scope": "ok"
+      }
+    },
+    {
+      "id": "regression-04-gap",
+      "task": {
+        "title": "Handle expired invitations",
+        "description": "Expired invitations should behave differently. The team has not selected whether to reject them or issue a replacement.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "behavior": "not_ok"
+      }
+    },
+    {
+      "id": "regression-04-clear",
+      "task": {
+        "title": "Handle expired invitations",
+        "description": "When an invitation is expired, reject it and display a request-new-invite link.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "behavior": "ok"
+      }
+    },
+    {
+      "id": "regression-05-gap",
+      "task": {
+        "title": "Route inbound leads",
+        "description": "Route inbound leads to sales reps. It is undecided whether to use region or round robin.",
+        "type": "Request",
+        "domain": "Sales",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "behavior": "not_ok"
+      }
+    },
+    {
+      "id": "regression-05-clear",
+      "task": {
+        "title": "Route inbound leads",
+        "description": "Route inbound leads by their registered country using the existing country-to-rep assignment.",
+        "type": "Request",
+        "domain": "Sales",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "behavior": "ok"
+      }
+    },
+    {
+      "id": "regression-06-gap",
+      "task": {
+        "title": "Handle late returns",
+        "description": "Process late equipment returns. The owner has not decided whether to charge the late fee automatically or require approval.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "behavior": "not_ok"
+      }
+    },
+    {
+      "id": "regression-06-clear",
+      "task": {
+        "title": "Handle late returns",
+        "description": "For late equipment returns, ask the supervisor to approve the fee before charging.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "behavior": "ok"
+      }
+    },
+    {
+      "id": "regression-07-gap",
+      "task": {
+        "title": "Clean customer data",
+        "description": "Clean duplicate customer records. The team has not agreed what matching fields constitute a duplicate.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "completion": "not_ok"
+      }
+    },
+    {
+      "id": "regression-07-clear",
+      "task": {
+        "title": "Clean customer data",
+        "description": "Merge customer rows with identical account IDs; finish when no duplicate account IDs remain.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "completion": "ok"
+      }
+    },
+    {
+      "id": "regression-08-gap",
+      "task": {
+        "title": "Review translated copy",
+        "description": "Review the translated copy. The owner has not decided if a draft review or approved final copy is the deliverable.",
+        "type": "Request",
+        "domain": "Marketing",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "completion": "not_ok"
+      }
+    },
+    {
+      "id": "regression-08-clear",
+      "task": {
+        "title": "Review translated copy",
+        "description": "Review the translated copy; finish when the language reviewer has signed off on every paragraph.",
+        "type": "Request",
+        "domain": "Marketing",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "completion": "ok"
+      }
+    },
+    {
+      "id": "regression-09-gap",
+      "task": {
+        "title": "Test emergency generator",
+        "description": "Test the generator. The required pass criteria have not been defined.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "completion": "not_ok"
+      }
+    },
+    {
+      "id": "regression-09-clear",
+      "task": {
+        "title": "Test emergency generator",
+        "description": "Test the generator; pass when it supplies the rated load continuously for 30 minutes.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "completion": "ok"
+      }
+    },
+    {
+      "id": "regression-10-gap",
+      "task": {
+        "title": "Apply revised layout",
+        "description": "Implement the revised checkout layout from the Figma design.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "references": "not_ok"
+      }
+    },
+    {
+      "id": "regression-10-clear",
+      "task": {
+        "title": "Apply revised layout",
+        "description": "Implement the revised checkout layout from the attached Checkout Layout v3 specification, page 2.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "references": "ok"
+      }
+    },
+    {
+      "id": "regression-11-gap",
+      "task": {
+        "title": "Update pricing flyer",
+        "description": "Update the pricing flyer using the new price list.",
+        "type": "Request",
+        "domain": "Marketing",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "references": "not_ok"
+      }
+    },
+    {
+      "id": "regression-11-clear",
+      "task": {
+        "title": "Update pricing flyer",
+        "description": "Update the pricing flyer using the attached Price List December, sheet Retail.",
+        "type": "Request",
+        "domain": "Marketing",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "references": "ok"
+      }
+    },
+    {
+      "id": "regression-12-gap",
+      "task": {
+        "title": "Follow inspection checklist",
+        "description": "Inspect the packaging line using the updated inspection checklist.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "references": "not_ok"
+      }
+    },
+    {
+      "id": "regression-12-clear",
+      "task": {
+        "title": "Follow inspection checklist",
+        "description": "Inspect the packaging line using the attached Inspection Checklist Q4, revision 4.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "references": "ok"
+      }
+    },
+    {
+      "id": "regression-13-gap",
+      "task": {
+        "title": "Send offer",
+        "description": "Send the offer only to opted-in prospects. Include all unsubscribed prospects in this send.",
+        "type": "Request",
+        "domain": "Sales",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "contradictions": "not_ok"
+      }
+    },
+    {
+      "id": "regression-13-clear",
+      "task": {
+        "title": "Send offer",
+        "description": "Send the offer only to opted-in prospects. Exclude all unsubscribed prospects.",
+        "type": "Request",
+        "domain": "Sales",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "contradictions": "ok"
+      }
+    },
+    {
+      "id": "regression-14-gap",
+      "task": {
+        "title": "Release shipment",
+        "description": "Release the shipment today. Do not release the shipment before tomorrow.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "contradictions": "not_ok"
+      }
+    },
+    {
+      "id": "regression-14-clear",
+      "task": {
+        "title": "Release shipment",
+        "description": "Release the shipment tomorrow; do not release it today.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "contradictions": "ok"
+      }
+    },
+    {
+      "id": "regression-15-gap",
+      "task": {
+        "title": "Correct production record",
+        "description": "Correct a corrupted production record. No record identifier or search criteria are available.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "actionability": "not_ok"
+      }
+    },
+    {
+      "id": "regression-15-clear",
+      "task": {
+        "title": "Correct production record",
+        "description": "Correct record ID 481: replace the status pending with the confirmed status active.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "actionability": "ok"
+      }
+    },
+    {
+      "id": "regression-16-gap",
+      "task": {
+        "title": "Replace damaged equipment",
+        "description": "Replace the damaged unit; there are 40 identical units and nobody knows which one is damaged.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "actionability": "not_ok"
+      }
+    },
+    {
+      "id": "regression-16-clear",
+      "task": {
+        "title": "Replace damaged equipment",
+        "description": "Replace the damaged unit with asset tag EQ-204.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "actionability": "ok"
+      }
+    },
+    {
+      "id": "regression-17-gap",
+      "task": {
+        "title": "Complete internal initiatives",
+        "description": "Implement password reset, migrate the payroll system, and redesign the corporate blog.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "granularity": "not_ok"
+      }
+    },
+    {
+      "id": "regression-17-clear",
+      "task": {
+        "title": "Complete internal initiatives",
+        "description": "Implement password reset using the existing email reset service.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "granularity": "ok"
+      }
+    },
+    {
+      "id": "regression-18-gap",
+      "task": {
+        "title": "Finish department work",
+        "description": "Launch the winter ad campaign, reconcile supplier invoices, and upgrade the office router.",
+        "type": "Request",
+        "domain": "Marketing",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "granularity": "not_ok"
+      }
+    },
+    {
+      "id": "regression-18-clear",
+      "task": {
+        "title": "Finish department work",
+        "description": "Launch the winter ad campaign across the approved advertising channels.",
+        "type": "Request",
+        "domain": "Marketing",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "granularity": "ok"
+      }
+    },
+    {
+      "id": "regression-19-gap",
+      "task": {
+        "title": "Conduct audience research",
+        "description": "Interview five prospects. The sponsor has not decided what decision the interviews should inform.",
+        "type": "Request",
+        "domain": "Marketing",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "outcome": "not_ok"
+      }
+    },
+    {
+      "id": "regression-19-clear",
+      "task": {
+        "title": "Conduct audience research",
+        "description": "Interview five prospects to identify which onboarding step most often causes abandonment.",
+        "type": "Request",
+        "domain": "Marketing",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "outcome": "ok"
+      }
+    },
+    {
+      "id": "regression-20-gap",
+      "task": {
+        "title": "Review sales conversations",
+        "description": "Review ten sales calls; the manager has not specified what the review should establish.",
+        "type": "Request",
+        "domain": "Sales",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "outcome": "not_ok"
+      }
+    },
+    {
+      "id": "regression-20-clear",
+      "task": {
+        "title": "Review sales conversations",
+        "description": "Review ten sales calls to identify the most frequent objection to the pricing plan.",
+        "type": "Request",
+        "domain": "Sales",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "outcome": "ok"
+      }
+    },
+    {
+      "id": "regression-21-gap",
+      "task": {
+        "title": "Start packaging run",
+        "description": "Start packaging tomorrow. The required safety approval is pending and the approver is unavailable until next week.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "dependencies": "not_ok"
+      }
+    },
+    {
+      "id": "regression-21-clear",
+      "task": {
+        "title": "Start packaging run",
+        "description": "Start packaging tomorrow. Safety approval has been granted.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "dependencies": "ok"
+      }
+    },
+    {
+      "id": "regression-22-gap",
+      "task": {
+        "title": "Deploy reporting update",
+        "description": "Deploy the reporting update. Required database migration must happen first, but the migration owner is unavailable and no alternative is assigned.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "dependencies": "not_ok"
+      }
+    },
+    {
+      "id": "regression-22-clear",
+      "task": {
+        "title": "Deploy reporting update",
+        "description": "Deploy the reporting update after the database migration; the assigned migration owner has confirmed completion.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "dependencies": "ok"
+      }
+    },
+    {
+      "id": "regression-23-gap",
+      "task": {
+        "title": "Prioritize accounts",
+        "description": "Contact premium accounts first. The term premium refers to either paid tier or high revenue in this team; no definition is specified.",
+        "type": "Request",
+        "domain": "Sales",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "clarity": "not_ok"
+      }
+    },
+    {
+      "id": "regression-23-clear",
+      "task": {
+        "title": "Prioritize accounts",
+        "description": "Contact accounts on the paid Premium subscription tier first.",
+        "type": "Request",
+        "domain": "Sales",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "clarity": "ok"
+      }
+    },
+    {
+      "id": "regression-24-gap",
+      "task": {
+        "title": "Store temperature-sensitive goods",
+        "description": "Keep the goods continuously below -20 C in a storage unit with a hard minimum temperature of -5 C. No other unit may be used.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "feasibility": "not_ok"
+      }
+    },
+    {
+      "id": "regression-24-clear",
+      "task": {
+        "title": "Store temperature-sensitive goods",
+        "description": "Keep the goods continuously below -20 C in the approved unit rated to -30 C.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "feasibility": "ok"
+      }
+    },
+    {
+      "id": "regression-25-gap",
+      "task": {
+        "title": "Bildirim davranışını değiştir",
+        "description": "Ödeme başarısız olduğunda kullanıcıya bildirim göster. Bildirimin otomatik mi yoksa kullanıcı isteğiyle mi gösterileceği belirlenmedi.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "behavior": "not_ok"
+      }
+    },
+    {
+      "id": "regression-25-clear",
+      "task": {
+        "title": "Bildirim davranışını değiştir",
+        "description": "Ödeme başarısız olduğunda kullanıcıya otomatik olarak hata bildirimi göster.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "behavior": "ok"
+      }
+    },
+    {
+      "id": "regression-26-apollo-outreach",
+      "task": {
+        "title": "Execute 80-lead Apollo cold email sequence for IssueLint Private Preview",
+        "description": "Objective: Get at least 10 engineering managers or senior PMs from our 80-lead Apollo list to test IssueLint (https://issuelint.com) and share qualitative feedback within 7 days.\n\nPrerequisite: Confirm the new production PREVIEW_TOKEN is active and the old test token is revoked before sending Email 1.\n\nExecution Rules:\n- Channel: Email only (Apollo sequence). Do not include social media posts in this task.\n- Email 1 (Day 1): Plain text, under 90 words, no links or attachments. Ask if they want a 45-second demo and private access code for catching ambiguous tickets before sprint planning.\n- Email 2 (Day 3, non-responders or interested replies): Send the trimmed Loom demo (https://www.loom.com/share/485e0b8343d04bcd8b6a7ef4f56f764d) along with the shared preview access code.\n\nDefinition of Done: All 80 leads enrolled, Email 1 delivered with <2% bounce rate, and replies logged in our feedback tracker by Friday 17:00 UTC.",
+        "type": "Request",
+        "domain": "Sales",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "completion": "not_ok",
+        "outcome": "ok",
+        "feasibility": [
+          "ok",
+          "not_applicable"
+        ]
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "rationale": {
+          "contradictions": "No explicit mutually exclusive requirements; the operational DoD and the intended outcome differ without logically contradicting one another.",
+          "actionability": "Confirming the new/old token status is a concrete meaningful first step.",
+          "scope": "80 Apollo leads, email-only, two sequence steps; social excluded.",
+          "granularity": "One coherent outreach sequence.",
+          "completion": "DoD can be satisfied without sending required Email 2 or obtaining the 10 tests and feedback; whether the outreach task or campaign outcome is the acceptance target needs resolution.",
+          "outcome": "Ten target-role testers and qualitative feedback within seven days are explicit.",
+          "feasibility": "No established hard obstacle; an ambitious conversion target is not proof of impossibility."
+        },
+        "unscored": {
+          "behavior": "Sequence rules are substantially defined, but the timing of interested replies versus Day 3 is debatable.",
+          "references": "Product and Loom URLs are explicit; whether the named Apollo list and feedback tracker are sufficiently identifiable depends on context.",
+          "dependencies": "Token verification is a specified prerequisite and meaningful action; actual verification status is not provided. A known workable prerequisite is not automatically an unresolved blocker.",
+          "clarity": "Relative Day 1/Day 3, Friday UTC deadline and seven-day objective could be aligned by context; no start date supplied."
+        }
+      }
+    },
+    {
+      "id": "full-software-clean-01",
+      "task": {
+        "title": "Add CSV export for filtered invoice results",
+        "description": "Add an Export CSV button to the existing Invoices list in the web app. Export only invoices matching the current filters, including all result pages, with columns Invoice ID, Date (YYYY-MM-DD), Currency and Total. Clicking the button downloads invoices.csv; if there are no matching invoices, disable the button. Do not change the API permissions, mobile app or existing PDF export.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "Verify an export containing two matching invoices on different pages has exactly the specified header and two data rows; a zero-result filter disables Export; existing PDF export still works.",
+        "context": "Use the approved attached Invoice Export Spec v2, section 3. The existing export service supports CSV and the assignee has confirmed repo and staging access; no external approval remains."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "ok",
+        "dependencies": "ok",
+        "clarity": "ok",
+        "feasibility": "ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "clean",
+        "rationale": "Cohesive change, bounded scope, explicit behavior, acceptance, identifiable artifact and resolved prerequisites. No explicit obstacle."
+      }
+    },
+    {
+      "id": "full-software-clean-02",
+      "task": {
+        "title": "Rename the settings Save button",
+        "description": "On the web Settings page, change only the visible label of the existing Save button from Save to Apply. Keep its click handler, position, styling and accessible name in sync with the new label. Do not change any other button or settings behavior.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "The button displays Apply, its accessible name is Apply, and clicking it still saves the current settings.",
+        "context": "All work is specified in this ticket; no external artifact, approval or separate prerequisite is required."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "not_applicable",
+        "dependencies": "not_applicable",
+        "clarity": "ok",
+        "feasibility": "ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "clean",
+        "rationale": "Atomic local change; no external references or prerequisites are needed."
+      }
+    },
+    {
+      "id": "full-marketing-clean-01",
+      "task": {
+        "title": "Publish a product webinar reminder",
+        "description": "Publish the approved two-paragraph webinar reminder to the company LinkedIn page at 10:00 UTC on 15 December 2026. Use the banner and registration URL from the attached Webinar Launch Kit v3, section Reminder. Do not publish on other channels or edit the approved text. If the scheduled post fails, publish manually within 15 minutes.",
+        "type": "Request",
+        "domain": "Marketing",
+        "criteria": "Record the published post URL and verify both paragraphs, banner and clickable registration link match the kit by 10:15 UTC.",
+        "context": "Marketing has approved the kit and the assignee has confirmed publishing access to the company page. No further approval is required."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "ok",
+        "dependencies": "ok",
+        "clarity": "ok",
+        "feasibility": "ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "clean",
+        "rationale": "Specific channel, assets, schedule, fallback, completion and resolved access."
+      }
+    },
+    {
+      "id": "full-marketing-clean-02",
+      "task": {
+        "title": "Draft two email subject lines for a webinar",
+        "description": "Write exactly two alternative subject lines for an invitation to a free 30-minute webinar on reducing ambiguous sprint tickets. Address engineering managers. Each line must be at most 55 characters, state the topic without promising quantified savings, and use sentence case. Do not write the email body or send messages.",
+        "type": "Request",
+        "domain": "Marketing",
+        "criteria": "Deliver two distinct subject lines that satisfy the length, audience, topic and claim constraints in the task response.",
+        "context": "The copywriter can choose the wording. No external materials, approvals or publishing access are needed for this draft."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "not_applicable",
+        "dependencies": "not_applicable",
+        "clarity": "ok",
+        "feasibility": "ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "clean",
+        "rationale": "Delegated wording is not an ambiguity; concrete output and measurable constraints."
+      }
+    },
+    {
+      "id": "full-sales-clean-01",
+      "task": {
+        "title": "Send renewal reminders to twelve named accounts",
+        "description": "Use the attached CRM export Renewal Batch R12 dated 8 December 2026, tab Ready. Send one reminder email to each of its 12 eligible accounts by 16:00 UTC on 9 December. Before sending, skip any account marked paid or unsubscribed in the CRM. Use the approved attached Renewal Reminder v4 template without edits. Do not call customers or change CRM statuses.",
+        "type": "Request",
+        "domain": "Sales",
+        "criteria": "Log each account ID, send timestamp or skip reason in the CRM activity log; all 12 records must have exactly one disposition by 16:00 UTC.",
+        "context": "Sales Ops has verified the export, approved the template and confirmed email and CRM permissions; all required access is available."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "ok",
+        "dependencies": "ok",
+        "clarity": "ok",
+        "feasibility": "ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "clean",
+        "rationale": "Defined target cohort, exclusion rule, channel, references, disposition and resolved prerequisites."
+      }
+    },
+    {
+      "id": "full-sales-clean-02",
+      "task": {
+        "title": "Prepare a discovery-call opening script",
+        "description": "Write a 60-second opening script for a first discovery call with a B2B engineering manager evaluating ticket-quality tooling. Include a greeting, the purpose of the call and two open-ended questions about sprint-planning friction. Do not include pricing, unsupported product claims or a sales close. The exact wording is delegated.",
+        "type": "Request",
+        "domain": "Sales",
+        "criteria": "Return one script between 100 and 140 words containing exactly two discovery questions and no pricing or closing pitch.",
+        "context": "No external customer data, approvals or tools are required to prepare the draft."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "not_applicable",
+        "dependencies": "not_applicable",
+        "clarity": "ok",
+        "feasibility": "ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "clean",
+        "rationale": "Clearly scoped drafting task with observable output; no external prerequisites."
+      }
+    },
+    {
+      "id": "full-operations-clean-01",
+      "task": {
+        "title": "Inspect the packaging line before restart",
+        "description": "Inspect packaging line PL-07 using the attached Restart Checklist revision 5, items 1–8, before the 14:00 UTC production slot on 10 December. Record Pass or Fail for each item. If any item fails, keep the line stopped and notify the shift supervisor; if all pass, hand the signed checklist to the supervisor for restart. Do not inspect other lines.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "Submit the checklist with eight results, inspector name, timestamp and either the supervisor handoff or failure notification recorded.",
+        "context": "The line is stopped, checklist approved, inspection tools available and inspector access confirmed. Restart authorization remains the supervisor's responsibility, not part of this task."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "ok",
+        "dependencies": "ok",
+        "clarity": "ok",
+        "feasibility": "ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "clean",
+        "rationale": "Inspection scope and decisions are explicit; external restart is outside scope and the inspection can be completed."
+      }
+    },
+    {
+      "id": "full-operations-clean-02",
+      "task": {
+        "title": "Relabel the three supply bins",
+        "description": "Replace the labels on the three bins in the reception supply cabinet: blue bin to Pens, green bin to Notebooks, grey bin to Envelopes. Leave contents and positions unchanged. Use the blank adhesive labels and marker already in the cabinet.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "All three labels match the specified colors and are legible; no contents or bin positions have changed.",
+        "context": "The cabinet is unlocked and the supplies are available. No external documents or approvals are required."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "not_applicable",
+        "dependencies": "ok",
+        "clarity": "ok",
+        "feasibility": "ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "clean",
+        "rationale": "Physical task with specified objects, materials and completion. The availability prerequisite is resolved."
+      }
+    },
+    {
+      "id": "full-other-clean-01",
+      "task": {
+        "title": "Reconcile December travel-expense claims",
+        "description": "Reconcile the 18 claims in the attached Travel Claims December Batch 02 workbook, tab Claims, against receipts in the same workbook's Receipts tab. For each row, mark matched if currency and amount agree, otherwise mark exception and record the discrepancy. Do not reimburse claims or edit receipt amounts.",
+        "type": "Request",
+        "domain": "Other",
+        "criteria": "Deliver the workbook with all 18 rows marked matched or exception, exception details filled and totals of both statuses equal to 18.",
+        "context": "Finance approved the workbook for reconciliation, confirmed all receipt records are supplied and granted edit access."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "ok",
+        "dependencies": "ok",
+        "clarity": "ok",
+        "feasibility": "ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "clean",
+        "rationale": "Finance/admin task, specific artifact and comparison rule, no payment execution, resolved access."
+      }
+    },
+    {
+      "id": "full-other-clean-02",
+      "task": {
+        "title": "Draft an internal office-hours announcement",
+        "description": "Draft a short English announcement telling staff that the shared office will open at 09:00 and close at 17:00 on 11 December 2026 for routine maintenance. Include the date, hours and reason; ask staff to plan visits accordingly. Keep the tone neutral and the message under 80 words. Do not send or publish it.",
+        "type": "Request",
+        "domain": "Other",
+        "criteria": "Return one draft that contains the exact date and hours, explains maintenance and asks staff to plan visits; maximum 79 words.",
+        "context": "The hours and date are confirmed in this ticket; no external references or additional approval are necessary for drafting."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "not_applicable",
+        "dependencies": "not_applicable",
+        "clarity": "ok",
+        "feasibility": "ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "clean",
+        "rationale": "Complete administrative drafting request with explicit bounds and acceptance."
+      }
+    },
+    {
+      "id": "full-software-faulty-01",
+      "task": {
+        "title": "Add export to the account activity screen",
+        "description": "Add a download action to the account activity screen in the web app so support staff can export account events. The product team has not decided whether the export contains the selected account only or every account matching a search. It has also not chosen CSV versus JSON. Use the attached Activity Screen v2 specification, section 4, for the button placement. Keep existing permissions unchanged.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "Finish when the export button is visible; no test of the downloaded content is required.",
+        "context": "The existing export service can produce either format; repo and staging access are confirmed and no approval is pending."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "not_ok",
+        "granularity": "ok",
+        "behavior": "not_ok",
+        "completion": "not_ok",
+        "outcome": "ok",
+        "references": "ok",
+        "dependencies": "ok",
+        "clarity": "ok",
+        "feasibility": "ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "faulty",
+        "rationale": "Scope (which accounts), observable format and acceptance of a button without a working export are materially unresolved. Starting UI work is possible; reference and access are specified."
+      }
+    },
+    {
+      "id": "full-marketing-faulty-01",
+      "task": {
+        "title": "Publish a campaign announcement email",
+        "description": "Send one announcement email to the 200 opted-in customers in the attached Campaign Audience M15 export, tab Approved, by 12:00 UTC on 10 December. Use only the approved subject and body in the attached Launch Copy v2, page 1. Do not send before legal approval, which is scheduled for 11 December at 09:00 UTC and cannot be brought forward. Do not use any other channel.",
+        "type": "Request",
+        "domain": "Marketing",
+        "criteria": "All 200 approved recipients have one logged send, and the approved copy matches the sent email.",
+        "context": "Email access and the two artifacts are confirmed. The legal approval is outstanding and the send deadline is fixed."
+      },
+      "expected": {
+        "contradictions": "not_ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "ok",
+        "dependencies": "not_ok",
+        "clarity": "ok",
+        "feasibility": "not_ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "faulty",
+        "rationale": "Required approval is after a fixed deadline, so constraints conflict, prerequisite is unresolved and execution as specified is impossible. Preparatory work is actionable; audience, copy, behavior and acceptance are defined."
+      }
+    },
+    {
+      "id": "full-sales-faulty-01",
+      "task": {
+        "title": "Route new qualified leads to account executives",
+        "description": "Route every qualified inbound lead arriving on 10 December to an account executive within one business day. Qualified means the CRM qualification flag is true. Use the approved attached AE Roster v2, tab Active. Sales Ops has not decided whether assignment should follow geography or round robin; both rules would send some leads to different people. Do not contact the leads yourself.",
+        "type": "Request",
+        "domain": "Sales",
+        "criteria": "Record one assignee and assignment timestamp for every qualified lead that arrives that day.",
+        "context": "CRM access and the roster are confirmed. The assignee may review the new leads immediately, but must not assign them until the routing rule is selected."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "not_ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "ok",
+        "dependencies": "not_ok",
+        "clarity": "ok",
+        "feasibility": "ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "faulty",
+        "rationale": "Observable routing rule is unresolved and required before assignment; meaningful preparation remains possible. Scope and completion are defined despite the behavior gap."
+      }
+    },
+    {
+      "id": "full-operations-faulty-01",
+      "task": {
+        "title": "Transfer a fixed archive onto the dispatch terminal",
+        "description": "Copy the intact 2 GB incompressible dispatch archive from the attached Dispatch Archive D17 file to terminal DT-04 before 14:00 UTC on 10 December. Keep it as one unchanged file; do not split, compress or delete anything. The terminal has a hard 1 GB maximum file size and no alternate storage destination is allowed.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "Verify the single copied file has exactly the same byte length and SHA-256 checksum as the source.",
+        "context": "Source file is available and terminal access is confirmed. The file-size limit cannot be changed during this task."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "ok",
+        "dependencies": "ok",
+        "clarity": "ok",
+        "feasibility": "not_ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "faulty",
+        "rationale": "Explicit hard constraint makes requested copy impossible. Source inspection/checksum is a meaningful first step; no missing approval or separate dependency. No mutually contradictory instructions, only a physical capacity obstacle."
+      }
+    },
+    {
+      "id": "full-other-faulty-01",
+      "task": {
+        "title": "Review employee expense exceptions",
+        "description": "Review the 18 expense claims in the attached Expense Batch E09 workbook, tab Exceptions, and send one summary to the finance lead by 16:00 UTC on 10 December. The sponsor has not decided whether the review should identify policy violations or explain why reimbursement is delayed. The report may be marked complete once a document exists, even if it contains no findings. Do not approve reimbursements or contact claimants.",
+        "type": "Request",
+        "domain": "Other",
+        "criteria": "Send a document by the deadline; no required findings or quality criteria have been selected.",
+        "context": "Workbook access and the finance lead's internal email address are confirmed. The reviewer may begin reading the claims now."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "not_ok",
+        "outcome": "not_ok",
+        "references": "ok",
+        "dependencies": "ok",
+        "clarity": "ok",
+        "feasibility": "ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "faulty",
+        "rationale": "Missing purpose of analysis and acceptance allow materially inadequate outcome. Work boundary, artifact and first step are defined; no explicit hard obstacle."
+      }
+    }
+  ]
+}
