@@ -27,9 +27,6 @@ export const EXPLANATION_INSTRUCTIONS = [
 
 const PRIORITIES = ["high", "normal", "none"] as const;
 const GROUNDING = ["supported", "limited"] as const;
-const normalize = (value: string) => value.toLocaleLowerCase().replace(/[^\p{L}\p{N}\s]/gu, "").replace(/\s+/g, " ").trim();
-const genericQuestions = new Set(["can you provide more details", "can you clarify", "what is missing", "could you clarify", "can you be more specific"]);
-const genericFixes = new Set(["add more details", "provide more information", "clarify the requirements", "make the task clearer", "add acceptance criteria", "clarify the task"]);
 
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -146,7 +143,7 @@ export async function explainDecisions(task: Task, gates: NonNullable<ReturnType
       return value.trim();
     };
     const reason = read("reason").replace(/^(?:clear|gap|not_applicable)\s*[-–—:]\s*/i, "").trim();
-    if (reason.length < 8) throw Error("empty_reason");
+    if (!reason) throw Error("empty_reason");
     const grounding = read("grounding");
     if (grounding !== "supported" && grounding !== "limited") throw Error("invalid_grounding");
     const quote = read("evidence");
@@ -158,22 +155,17 @@ export async function explainDecisions(task: Task, gates: NonNullable<ReturnType
     const fix = read("fix");
     const priority = read("priority");
     if (!PRIORITIES.includes(priority as typeof PRIORITIES[number])) throw Error("invalid_priority");
-    if (gap && (question.length < 8 || genericQuestions.has(normalize(question)) ||
-      fix.length < 8 || genericFixes.has(normalize(fix)) || priority === "none"))
-      throw Error("invalid_action");
-    if (!gap && ((question && (question.length < 8 || genericQuestions.has(normalize(question)))) ||
-      (fix && (fix.length < 8 || genericFixes.has(normalize(fix)))))) throw Error("invalid_action");
     // Keep fixed assessments untouched. A limited explanation must not masquerade as verified evidence.
     explanations[dimension] = grounding === "limited"
       ? "⚠ " + reason
       : reason;
     details[dimension] = {
       evidence, question, fix,
-      priority: gap ? (grounding === "supported" && priority === "high" ? "high" : "normal") : "none",
+      priority: gap ? (grounding === "limited" && priority === "high" ? "normal" : priority) : "none",
     };
     } catch (cause) {
       unavailable.push(dimension);
-      const code = cause instanceof Error && /^(invalid_fields|invalid_detail|empty_reason|invalid_grounding|invalid_evidence|invalid_priority|invalid_action)$/.test(cause.message)
+      const code = cause instanceof Error && /^(invalid_fields|invalid_detail|empty_reason|invalid_grounding|invalid_evidence|invalid_priority)$/.test(cause.message)
         ? cause.message : "invalid_detail";
       onRejected?.({dimension, code});
     }
