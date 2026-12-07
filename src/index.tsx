@@ -252,7 +252,7 @@ function App() {
       return;
     }
     setError('');setResult(null);setActivePipeline(view);
-    if (quickResult() && (view === 'quick' || explanations())) {
+    if (quickResult() && (view === 'quick' || (explanations() && !Object.values(explanations()!).some(note=>note.unavailable)))) {
       revealResults();
       return;
     }
@@ -277,7 +277,14 @@ function App() {
       if (view === 'decision') {
         const notes = await explainScanLive(input, scan, accessCode().trim(), controller.signal);
         if (requestController !== controller) return;
-        setExplanations(notes);
+        const previous = explanations();
+        const merged = Object.fromEntries(Object.entries(notes).map(([dimension, note]) => {
+          const old = previous?.[dimension as keyof ScanExplanations];
+          return [dimension, note.unavailable && old && !old.unavailable ? old : note];
+        })) as ScanExplanations;
+        setExplanations(merged);
+        if (Object.values(merged).some(note=>note.unavailable))
+          setError('Some explanations are unavailable. Valid explanations are retained. Retry Analyze v2 for the missing details.');
       }
       revealResults();
     } catch(cause) {
