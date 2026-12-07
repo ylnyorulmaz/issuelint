@@ -1,3 +1,4 @@
+import { needsGateExplanation } from "../src/gate-status.ts";
 import { explainDecisions, readAssessments, ExplanationError } from "./decision-explanation.ts";
 import { examples } from "../src/analyzer.ts";
 import { callSaygmVerifier, verifierMode, SaygmError } from "./saygm.ts";
@@ -298,10 +299,10 @@ async function handleApi(request: Request, env: WorkerEnv, requestId: string): P
         const confidences = confidenceHeader === null ? undefined : confidenceHeader.split(",").map(v=>v.trim()===""?NaN:Number(v));
         if (confidences && (confidences.length !== 11 || confidences.some(v=>!Number.isFinite(v)||v<0||v>1)))
           return error("INVALID_CONFIDENCE", "Expected eleven confidence values from screening.",422);
-        if (!gates.some(g=>g.assessment==="gap")) return json({explanations:{},details:{}});
+        if (!gates.some((g,i)=>needsGateExplanation(g.assessment,confidences?.[i]))) return json({explanations:{},details:{}});
         if (!env.AI) return error("AI_DISABLED", "Explanations are unavailable.", 503);
         const started = Date.now();
-        logApi("info", "issuelint.explanation_started", {requestId, checked:gates.length});
+        logApi("info", "issuelint.explanation_started", {requestId, checked:gates.length, selected:gates.filter((g,i)=>needsGateExplanation(g.assessment,confidences?.[i])).length});
         try {
           const result = await explainDecisions(task, gates, env.AI, env.AI_MODEL, ({dimension, code}) =>
             logApi("warn", "issuelint.explanation_gate_rejected", {requestId, dimension, category: code}), 120_000, confidences);
