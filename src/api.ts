@@ -380,7 +380,11 @@ export async function explainScanLive(input: Task | {exampleId: string}, scan: A
     const detail = data.details?.[d];
     if (detail && (!object(detail) || !['evidence','question','fix','priority'].every(k => typeof detail[k] === 'string')))
       throw new Error('Invalid explanation details');
-    return [d, {reason: notes[d], evidence: detail?.evidence ?? '', question: detail?.question ?? '',
-      fix: detail?.fix ?? '', priority: detail?.priority ?? 'none'}];
+    const gap = scan.gates.some(gate => gate.dimension === d && gate.assessment === 'gap');
+    if (gap && (!detail || !detail.question.trim() || !detail.fix.trim() ||
+      !['high','normal'].includes(detail.priority)))
+      throw new ApiError('EXPLANATION_FAILED', 'A suggested fix or clarification is missing. Retry Analyze v2 for complete explanations.', 502, newRequestId());
+    return [d, {reason: notes[d], evidence: detail?.evidence ?? '', question: gap ? detail.question : '',
+      fix: gap ? detail.fix : '', priority: gap ? detail.priority : 'none'}];
   })) as ScanExplanations;
 }
