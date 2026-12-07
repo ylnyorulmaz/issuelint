@@ -1,4 +1,5 @@
 import { For, createSignal, createUniqueId, onMount, onCleanup } from 'solid-js';
+import { gateDisplayStatus, needsGateExplanation, originalGateLabel, GATE_STATUS_LABELS } from '../gate-status';
 import { GATE_QUESTIONS } from '../gate-questions';
 import type { ApiQuickScanResult, DecisionDimension, ScanExplanations } from '../api';
 
@@ -54,11 +55,12 @@ function GateHint(props: {dimension: DecisionDimension}) {
 
 /** Short Gemini-only screen. Not an independently audited full review. */
 export function QuickScanScorecard(props: {data:ApiQuickScanResult; detailed?: boolean; explanations?: ScanExplanations | null}) {
-  const flagged=()=>props.data.gates.filter(g=>g.assessment==='gap').length;
+  const flagged=()=>props.data.gates.filter(g=>gateDisplayStatus(g.assessment,g.confidence)==='issue').length;
+  const reviewCount=()=>props.data.gates.filter(g=>gateDisplayStatus(g.assessment,g.confidence)==='review').length;
   // Collapse only identical suggested edits; distinct gate decisions remain visible.
   const prioritized = () => {
     const groups = new Map<string, { labels: string[]; fix: string; priority: string }>();
-    for (const gate of props.data.gates.filter(g => g.assessment === 'gap')) {
+    for (const gate of props.data.gates.filter(g => gateDisplayStatus(g.assessment,g.confidence) === 'issue')) {
       const note = props.explanations?.[gate.dimension];
       if (!note?.fix) continue;
       const key = note.fix.trim().replace(/\s+/g, ' ');
@@ -77,8 +79,8 @@ export function QuickScanScorecard(props: {data:ApiQuickScanResult; detailed?: b
       <div>
         <span class="kicker">{props.detailed ? 'ANALYZE V2 · GEMINI' : 'QUICK SCAN · GEMINI'}</span>
         <h2>11 quality checks</h2>
-        <p>{flagged()===0 ? 'No issues flagged in this quick screen.' :
-          flagged()+' dimension'+(flagged()===1?'':'s')+' flagged for attention.'}</p>
+        <p>{flagged()===0 && reviewCount()===0 ? 'No issues flagged in this quick screen.' :
+          `${flagged()} ${flagged()===1?'issue':'issues'} · ${reviewCount()} need review`}</p>
       </div>
       <span class="pill">{props.detailed ? 'Analyze v2' : 'Quick Scan'}</span>
     </div>
@@ -87,13 +89,14 @@ export function QuickScanScorecard(props: {data:ApiQuickScanResult; detailed?: b
         const note = () => props.explanations?.[gate.dimension];
         const [expanded,setExpanded] = createSignal(false);
         const detailId = createUniqueId();
-        const canExpand = () => !!props.detailed && gate.assessment==='gap';
+        const status = () => gateDisplayStatus(gate.assessment,gate.confidence);
+        const canExpand = () => !!props.detailed && needsGateExplanation(gate.assessment,gate.confidence);
         const heading = () => <>
           <span class="quick-scan-index">{String(index()+1).padStart(2,'0')}</span>
           <span class="gate-name"><strong>{LABELS[gate.dimension]}</strong><GateHint dimension={gate.dimension}/></span>
-          <span class={'quick-scan-mark '+(gate.assessment==='gap'?'issue':gate.assessment==='not_applicable'?'na':'pass')}
-            aria-label={gate.assessment==='gap'?'Not OK':gate.assessment==='not_applicable'?'Not applicable':'OK'}>
-            {gate.assessment==='gap'?'NOT OK':gate.assessment==='not_applicable'?'N/A':'OK'}
+          <span class={'quick-scan-mark '+status()}
+            title={status()==='review'?'Gemini: '+originalGateLabel(gate.assessment)+' · confidence below 70%':undefined}>
+            {GATE_STATUS_LABELS[status()]}
           </span>
           <span class="quick-scan-confidence" title="Gemini confidence in its selected label, not a guarantee of correctness">{(gate.confidence*100).toFixed(1)}%</span>
         </>;
@@ -107,6 +110,7 @@ export function QuickScanScorecard(props: {data:ApiQuickScanResult; detailed?: b
             {!canExpand() && <span class="scan-toggle-spacer" aria-hidden="true"/>}
           </div>
           {canExpand() && <div class="scan-detail" id={detailId} hidden={!expanded()}>
+            {status()==='review' && <p class="scan-review-context">Gemini: {originalGateLabel(gate.assessment)} · {(gate.confidence*100).toFixed(1)}% confidence. A review is recommended, not a confirmed defect.</p>}
             <p>{note()?.reason ?? 'Explanation unavailable. Select Analyze v2 to retry.'}</p>
             {note()?.evidence && <p><strong>Source evidence</strong> <q>{note()?.evidence}</q></p>}
             {note()?.question && <p><strong>Clarify</strong> {note()?.question}</p>}
@@ -122,6 +126,6 @@ export function QuickScanScorecard(props: {data:ApiQuickScanResult; detailed?: b
           <p><strong>Suggested fix</strong> {issue.fix}</p></div>}
       </For>
     </details>}
-    <p class="quick-scan-note">OK = no material issue. NOT OK = potential issue. N/A = not applicable. Percentages show Gemini's confidence in each decision. Analyze v2 explains only NOT OK results.</p>
+    <p class="quick-scan-note">OK = no material issue. NOT OK = potential issue. N/A = not applicable. Percentages show Gemini's confidence in each decision. NEEDS REVIEW = confidence below 70%; the original decision is preserved. Analyze v2 explains NOT OK and NEEDS REVIEW.</p>
   </section>;
 }
