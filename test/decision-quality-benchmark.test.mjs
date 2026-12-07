@@ -7,13 +7,29 @@ import { assertGates, scoreDecision, summarizeDecisions, scoreExplanation, human
   compareDecisions, compareFixtureErrors, releaseChecks, summarizeConfidence } from '../scripts/decision-quality-metrics.mjs';
 
 const gates = (marks={},confidence={}) => REVIEW_DIMENSIONS.map(dimension=>({dimension,assessment:marks[dimension]??'clear',confidence:confidence[dimension]??.95}));
-test('100 curated fixture IDs; every gate has positive and negative regression controls',async()=>{
+test('101 curated fixture IDs; every gate has positive and negative regression controls',async()=>{
   const load=async name=>JSON.parse(await readFile(new URL('../eval/'+name,import.meta.url),'utf8'));
   const regression=(await load('decision-regression.json')).cases;
   const golden=(await load('golden.json')).cases;
-  assert.equal(sensitivityCases.length+regression.length+golden.length,100);
+  assert.equal(sensitivityCases.length+regression.length+golden.length,101);
+  const reviewed=(await load('decision-golden-labels.json')).cases;
+  assert.equal(Object.keys(reviewed).length,golden.length);
+  for(const c of golden){
+    assert.ok(reviewed[c.id]?.note);
+    assert.ok(Object.keys(reviewed[c.id].expected).length>0);
+    assert.ok(Object.keys(reviewed[c.id].expected).every(d=>REVIEW_DIMENSIONS.includes(d)));
+    scoreDecision({expected:reviewed[c.id].expected},gates());
+  }
+  const apollo=regression.find(c=>c.id==='regression-26-apollo-outreach');
+  assert.equal(apollo.task.title,'Execute 80-lead Apollo cold email sequence for IssueLint Private Preview');
+  assert.match(apollo.task.description,/All 80 leads enrolled, Email 1 delivered with <2% bounce rate/);
+  assert.match(apollo.task.description,/https:\/\/www\.loom\.com\/share\/485e0b8343d04bcd8b6a7ef4f56f764d/);
+  assert.equal(apollo.expected.scope,'clear');
+  assert.equal(apollo.expected.outcome,'clear');
+  assert.equal(apollo.expected.completion,'gap');
+  assert.equal(apollo.expected.dependencies,undefined);
   const ids=[...sensitivityCases.map(c=>c.id),...regression.map(c=>c.id),...golden.map(c=>'gold-'+c.id)];
-  assert.equal(new Set(ids).size,100);
+  assert.equal(new Set(ids).size,101);
   for(const d of REVIEW_DIMENSIONS){
     assert.ok(regression.some(c=>c.expected[d]==='gap'),d);
     assert.ok(regression.some(c=>c.expected[d]==='clear'),d);
@@ -44,7 +60,7 @@ test('baseline comparison surfaces per-gate new false negatives',()=>{
   assert.deepEqual(compareDecisions(summary(gates({scope:'gap'})),summary(gates())).perGateRegressions,
     [{dimension:'scope',additionalFN:1,additionalFP:0}]);
 });
-test('explanation validation rejects fabricated evidence, missing fixes, non-gap actions and changed marks',()=>{
+test('explanation validation rejects fabricated evidence, extraneous rows and changed marks; omissions are quality warnings',()=>{
   const task={title:'Change label',description:'Rename Save to Apply.',type:'Request',domain:'Software'};
   const marks=gates({scope:'gap'});
   const output={explanations:{scope:'Specific reason'},details:{}};
@@ -57,7 +73,7 @@ test('explanation validation rejects fabricated evidence, missing fixes, non-gap
   const score=scoreExplanation(task,marks,output);
   assert.equal(score.valid,false);
   assert.ok(score.errors.includes('scope:fabricated evidence'));
-  assert.ok(score.errors.includes('scope:missing fix'));
+  assert.ok(score.qualityWarnings.includes('scope:missing fix'));
   assert.ok(score.errors.includes('scope:unexpected fields'));
   assert.ok(score.errors.includes('behavior:unexpected explanation'));
 });
@@ -81,7 +97,7 @@ test('confidence diagnostics do not credit uncertainty as a correct raw decision
   assert.equal(s.firmAccuracy,2/3);assert.equal(s.exactCalibration.n,4);
   assert.equal(summarizeConfidence([]).errorCaptureRate,null);
 });
-test('sparse explanations: low-confidence OK and N/A allow omission, low-confidence gaps require fix',()=>{
+test('sparse explanations: all selected gates allow optional actions; raw gaps record omissions',()=>{
   const task={title:'Change label',description:'Rename Save to Apply.'};
   const marks=gates({references:'not_applicable',behavior:'gap'},{scope:.51,references:.69,behavior:.60,completion:.70});
   const output={explanations:{scope:'Scope may need confirmation.',references:'No artifact is required.',behavior:'Confirm behavior.'},details:{
@@ -91,7 +107,11 @@ test('sparse explanations: low-confidence OK and N/A allow omission, low-confide
   assert.equal(scoreExplanation(task,marks,output,1).valid,true);
   assert.equal(scoreExplanation(task,marks,output,0).valid,false);
   output.details.behavior.fix='';
-  assert.ok(scoreExplanation(task,marks,output,1).errors.includes('behavior:missing fix'));
+  output.details.behavior.question='';
+  output.details.behavior.priority='none';
+  const incomplete=scoreExplanation(task,marks,output,1);
+  assert.equal(incomplete.valid,true);
+  assert.deepEqual(incomplete.qualityWarnings,['behavior:missing question','behavior:missing fix','behavior:priority none']);
   output.details.behavior.evidence='Rename Sa';
   assert.ok(scoreExplanation(task,marks,output,1).errors.includes('behavior:clipped evidence'));
   assert.equal(scoreExplanation(task,gates(),{explanations:{},details:{}},0).valid,true);
