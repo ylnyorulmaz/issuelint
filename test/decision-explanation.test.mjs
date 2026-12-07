@@ -20,8 +20,8 @@ test('explanation uses the canonical preset and fixed assessments without Gemini
     assert.deepEqual(input.gates.map(g => g.assessment), gates);
     assert.ok(input.gates.every(g => g.question && g.criterion));
     assert.match(request.messages[0].content, /Gemini alone chooses/);
-    assert.equal(request.reasoning_effort, 'medium');
-    assert.equal(request.max_tokens, 6000);
+    assert.equal(request.reasoning_effort, 'low');
+    assert.equal(request.max_tokens, 4500);
     assert.match(input.gates.find(g => g.dimension === 'granularity').question, /cohesive/);
     return {response: Object.fromEntries(input.gates.map(g => [g.dimension, {
       reason: g.assessment + ' – ' + notes[g.dimension], evidence: g.dimension === 'scope' ? 'invented quotation' : 'Add dark mode',
@@ -80,4 +80,14 @@ test('limited grounding is transparent and cannot change Gemini or create a high
   assert.equal(data.details.scope.fix, '');
   assert.equal(data.details.scope.priority, 'none');
   assert.deepEqual(Object.keys(data).sort(), ['details','explanations']);
+});
+
+test('complete JSON after whitespace length stop is validated, incomplete JSON is rejected', async () => {
+  const payload = makeRows({ evidence: '“Add dark mode”' });
+  const reply = content => ({ choices: [{ finish_reason:'length', message:{content} }] });
+  const good = await send({ AI: {run: async () => reply(JSON.stringify(payload) + '\n  \n')} });
+  assert.equal(good.status, 200);
+  assert.equal((await good.json()).details.behavior.evidence, 'Add dark mode');
+  const bad = await send({ AI: {run: async () => reply(JSON.stringify(payload).slice(0,-1))} });
+  assert.equal(bad.status, 502);
 });
