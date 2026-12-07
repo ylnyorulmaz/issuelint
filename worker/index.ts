@@ -294,12 +294,17 @@ async function handleApi(request: Request, env: WorkerEnv, requestId: string): P
       if (pathname === "/api/explain-scan") {
         const gates = readAssessments(request.headers.get("X-Scan-Assessments"));
         if (!gates) return error("INVALID_ASSESSMENTS", "Expected eleven screening decisions.", 422);
+        const confidenceHeader = request.headers.get("X-Scan-Confidence");
+        const confidences = confidenceHeader === null ? undefined : confidenceHeader.split(",").map(v=>v.trim()===""?NaN:Number(v));
+        if (confidences && (confidences.length !== 11 || confidences.some(v=>!Number.isFinite(v)||v<0||v>1)))
+          return error("INVALID_CONFIDENCE", "Expected eleven confidence values from screening.",422);
+        if (!gates.some(g=>g.assessment==="gap")) return json({explanations:{},details:{}});
         if (!env.AI) return error("AI_DISABLED", "Explanations are unavailable.", 503);
         const started = Date.now();
         logApi("info", "issuelint.explanation_started", {requestId, checked:gates.length});
         try {
           const result = await explainDecisions(task, gates, env.AI, env.AI_MODEL, ({dimension, code}) =>
-            logApi("warn", "issuelint.explanation_gate_rejected", {requestId, dimension, category: code}));
+            logApi("warn", "issuelint.explanation_gate_rejected", {requestId, dimension, category: code}), 120_000, confidences);
           logApi(result.unavailable?.length ? "warn" : "info", "issuelint.explanation_result", {requestId, durationMs: Date.now()-started,
             unavailable: result.unavailable?.length ?? 0, outcome: result.unavailable?.length ? "partial" : "complete"});
           return json(result);
@@ -341,7 +346,7 @@ async function handleApi(request: Request, env: WorkerEnv, requestId: string): P
               model: result.model,
               checked: result.checked,
               durationMs: result.durationMs,
-              gates: result.gates.map(g => ({dimension:g.dimension,assessment:g.assessment})),
+              gates: result.gates.map(g => ({dimension:g.dimension,assessment:g.assessment,confidence:g.confidence})),
             },
           });
         }
