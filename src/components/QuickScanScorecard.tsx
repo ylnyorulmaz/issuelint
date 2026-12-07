@@ -18,6 +18,23 @@ const LABELS: Record<DecisionDimension,string> = {
 /** Short Gemini-only screen. Not an independently audited full review. */
 export function QuickScanScorecard(props: {data:ApiQuickScanResult; detailed?: boolean; explanations?: ScanExplanations | null}) {
   const flagged=()=>props.data.gates.filter(g=>g.assessment==='gap').length;
+  // Collapse only identical suggested edits; distinct gate decisions remain visible.
+  const prioritized = () => {
+    const groups = new Map<string, { labels: string[]; fix: string; priority: string }>();
+    for (const gate of props.data.gates.filter(g => g.assessment === 'gap')) {
+      const note = props.explanations?.[gate.dimension];
+      if (!note?.fix) continue;
+      const key = note.fix.trim().replace(/\s+/g, ' ');
+      const existing = groups.get(key);
+      if (existing) {
+        existing.labels.push(LABELS[gate.dimension]);
+        if (note.priority === 'high') existing.priority = 'high';
+      } else {
+        groups.set(key, { labels: [LABELS[gate.dimension]], fix: note.fix, priority: note.priority });
+      }
+    }
+    return [...groups.values()].sort((a,b) => Number(b.priority === 'high') - Number(a.priority === 'high'));
+  };
   return <section class="quick-scorecard" aria-label={props.detailed ? 'Analyze v2 result' : 'Quick Scan result'}>
     <div class="result-top">
       <div>
@@ -53,12 +70,11 @@ export function QuickScanScorecard(props: {data:ApiQuickScanResult; detailed?: b
           : <div class="quick-scan-row">{heading()}</div>}</li>;
       }}</For>
     </ol>
-    {props.detailed && props.explanations && flagged() > 0 && <details class="decision-compact-prioritized">
-      <summary>Prioritized issues ({flagged()})</summary>
-      <For each={props.data.gates.filter(g => g.assessment === 'gap').sort((a,b) =>
-        Number(props.explanations?.[b.dimension].priority === 'high') - Number(props.explanations?.[a.dimension].priority === 'high'))}>
-        {gate => <div class="decision-prioritized-item"><strong>{LABELS[gate.dimension]}</strong>
-          <p>{props.explanations?.[gate.dimension].fix || props.explanations?.[gate.dimension].reason}</p></div>}
+    {props.detailed && props.explanations && prioritized().length > 0 && <details class="decision-compact-prioritized">
+      <summary>Prioritized issues ({prioritized().length})</summary>
+      <For each={prioritized()}>
+        {issue => <div class="decision-prioritized-item"><strong>{issue.labels.join(' / ')}</strong>
+          <p><strong>Suggested fix</strong> {issue.fix}</p></div>}
       </For>
     </details>}
     <p class="quick-scan-note">✓ means no issue flagged or not applicable. ✕ means a potential issue. Analyze v2 explains these same decisions.</p>
