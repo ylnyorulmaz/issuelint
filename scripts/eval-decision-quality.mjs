@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { sensitivityCases } from '../eval/decision-sensitivity.mjs';
 import { REVIEW_DIMENSIONS } from '../worker/review-v2.ts';
 import { assertGates, scoreDecision, summarizeDecisions, scoreExplanation, latency,
-  compareDecisions, compareFixtureErrors, releaseChecks } from './decision-quality-metrics.mjs';
+  compareDecisions, compareFixtureErrors, releaseChecks, toProviderGate, toInternalGate } from './decision-quality-metrics.mjs';
 
 const opts=process.argv.slice(2);
 const option=(key,fallback)=>{const i=opts.indexOf(key);return i<0?fallback:opts[i+1];};
@@ -36,7 +36,7 @@ const fixtures=(suite==='development'?development:suite==='regression'?regressio
 if(!fixtures.length && mode!=='explanation') throw Error('No matching fixture');
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const engine=async path=>import(pathToFileURL(resolve(root,path)).href);
-const report={version:2,label,mode,suite,repeat,fixtureHash:hash(fixtures),decisionRuns:[],explanationRuns:[],errors:[]};
+const report={version:3,label,mode,suite,repeat,fixtureHash:hash(fixtures),decisionRuns:[],explanationRuns:[],errors:[]};
 const geminiKey=process.env.GEMINI_API_KEY;
 const cfToken=process.env.CLOUDFLARE_API_TOKEN;
 const account=process.env.CLOUDFLARE_ACCOUNT_ID;
@@ -56,7 +56,7 @@ if(mode==='gemini'||mode==='both'){
       const started=Date.now();
       const result=await callGeminiDecisions(c.task,geminiKey,
         (url,init)=>fetch(url,{...init,signal:AbortSignal.timeout(45000)}));
-      const gates=assertGates(result.gates).map(({dimension,assessment,confidence,probabilities})=>({dimension,assessment,confidence,probabilities}));
+      const gates=assertGates(result.gates.map(toProviderGate));
       if(gates.some(g=>!Number.isFinite(g.confidence)))throw Error('missing confidence');
       report.decisionRuns.push({id:c.id,run,gates,scored:scoreDecision(c,gates),latencyMs:Date.now()-started});
     }catch(error){failure('gemini',c.id,run,error);}
@@ -91,7 +91,7 @@ if(mode==='explanation'||mode==='both'){
         return data.result;
       }};
       const started=Date.now();
-      const output=await explainDecisions(c.task,gates,ai,undefined,undefined,120_000,gates.map(g=>g.confidence));
+      const output=await explainDecisions(c.task,gates.map(toInternalGate),ai,undefined,undefined,120_000,gates.map(g=>g.confidence));
       const score=scoreExplanation(c.task,gates,output,modelCalls);
       report.explanationRuns.push({id:c.id,run,gates,modelCalls,requestHash:requestHash??null,latencyMs:Date.now()-started,usage,score,output});
     }catch(error){failure('explanation',c.id,run,error);}
