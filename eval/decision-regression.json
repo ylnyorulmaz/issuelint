@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "labelPolicy": "Assistant-authored candidate paired labels. Review independently before treating as a gold standard. Only explicitly labeled dimensions are scored. These fixtures must not be used as prompt examples if reserved for holdout.",
+  "version": 2,
+  "labelPolicy": "Assistant-reviewed candidate labels. Only explicitly labeled dimensions are scored; non_gap allows OK or N/A. Unscored dimensions are not implicit negatives. The new Apollo task is user-supplied; its labels are assistant-authored and require user confirmation. Keep fixtures out of production prompts.",
   "cases": [
     {
       "id": "regression-01-gap",
@@ -700,6 +700,44 @@
       },
       "expected": {
         "behavior": "clear"
+      }
+    },
+    {
+      "id": "regression-26-apollo-outreach",
+      "task": {
+        "title": "Execute 80-lead Apollo cold email sequence for IssueLint Private Preview",
+        "description": "Objective: Get at least 10 engineering managers or senior PMs from our 80-lead Apollo list to test IssueLint (https://issuelint.com) and share qualitative feedback within 7 days.\n\nPrerequisite: Confirm the new production PREVIEW_TOKEN is active and the old test token is revoked before sending Email 1.\n\nExecution Rules:\n- Channel: Email only (Apollo sequence). Do not include social media posts in this task.\n- Email 1 (Day 1): Plain text, under 90 words, no links or attachments. Ask if they want a 45-second demo and private access code for catching ambiguous tickets before sprint planning.\n- Email 2 (Day 3, non-responders or interested replies): Send the trimmed Loom demo (https://www.loom.com/share/485e0b8343d04bcd8b6a7ef4f56f764d) along with the shared preview access code.\n\nDefinition of Done: All 80 leads enrolled, Email 1 delivered with <2% bounce rate, and replies logged in our feedback tracker by Friday 17:00 UTC.",
+        "type": "Request",
+        "domain": "Sales",
+        "criteria": "",
+        "context": ""
+      },
+      "expected": {
+        "contradictions": "clear",
+        "actionability": "clear",
+        "scope": "clear",
+        "granularity": "clear",
+        "completion": "gap",
+        "outcome": "clear",
+        "feasibility": "non_gap"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "rationale": {
+          "contradictions": "No explicit mutually exclusive requirements; the operational DoD and the intended outcome differ without logically contradicting one another.",
+          "actionability": "Confirming the new/old token status is a concrete meaningful first step.",
+          "scope": "80 Apollo leads, email-only, two sequence steps; social excluded.",
+          "granularity": "One coherent outreach sequence.",
+          "completion": "DoD can be satisfied without sending required Email 2 or obtaining the 10 tests and feedback; whether the outreach task or campaign outcome is the acceptance target needs resolution.",
+          "outcome": "Ten target-role testers and qualitative feedback within seven days are explicit.",
+          "feasibility": "No established hard obstacle; an ambitious conversion target is not proof of impossibility."
+        },
+        "unscored": {
+          "behavior": "Sequence rules are substantially defined, but the timing of interested replies versus Day 3 is debatable.",
+          "references": "Product and Loom URLs are explicit; whether the named Apollo list and feedback tracker are sufficiently identifiable depends on context.",
+          "dependencies": "Token verification is a specified prerequisite and meaningful action; actual verification status is not provided. A known workable prerequisite is not automatically an unresolved blocker.",
+          "clarity": "Relative Day 1/Day 3, Friday UTC deadline and seven-day objective could be aligned by context; no start date supplied."
+        }
       }
     }
   ]
