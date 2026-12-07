@@ -4,7 +4,7 @@
 .app[data-design="minimalist"] .quick-scorecard .result-top p{font-size:14px;line-height:1.6}
 .app[data-design="minimalist"] .quick-scan-list{list-style:none;margin:0;padding:0}
 .app[data-design="minimalist"] .quick-scan-row{
-  display:grid;grid-template-columns:28px minmax(0,1fr) 63px 58px 20px;align-items:center;
+  display:grid;grid-template-columns:28px minmax(0,1fr) 104px 58px 20px;align-items:center;
   gap:12px;min-height:51px;border-bottom:1px solid var(--line);padding:9px 3px;color:var(--ink)
 }
 .app[data-design="minimalist"] .quick-scan-index{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -19,7 +19,7 @@
 .app[data-design="minimalist"][data-theme="dark"] .quick-scan-mark.issue{color:#ffb7b9;background:#442b2d;border-color:#986364}
 .app[data-design="minimalist"] .quick-scan-note{margin:15px 0 0;font-size:12px;line-height:1.6;color:var(--muted)}
 @media(max-width:460px){
- .app[data-design="minimalist"] .quick-scan-row{min-height:47px;grid-template-columns:21px minmax(0,1fr) 57px 49px 18px;gap:6px}
+ .app[data-design="minimalist"] .quick-scan-row{min-height:47px;grid-template-columns:21px minmax(0,1fr) 88px 49px 18px;gap:6px}
  .app[data-design="minimalist"] .quick-scan-row strong{font-size:14px}
 }
 
@@ -45,4 +45,9 @@
 .gate-hint-text{position:absolute;top:100%;left:0;z-index:10;width:max-content;max-width:min(240px,calc(100vw - 100px));padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;color:#202020;box-shadow:0 3px 12px #0002;white-space:normal;font-size:12px;line-height:1.45;font-weight:400;cursor:default;overflow-wrap:anywhere}
 .app[data-theme="dark"] .gate-hint-text{background:#262626;color:#f2f2f2;box-shadow:0 3px 12px #0006}
 .gate-hint-text[hidden],.scan-detail[hidden]{display:none}
-@media(max-width:360px){.app[data-design="minimalist"] .quick-scan-row{grid-template-columns:17px minmax(0,1fr) 52px 43px 16px;gap:4px}.gate-name{gap:2px}}
+@media(max-width:360px){.app[data-design="minimalist"] .quick-scan-row{grid-template-columns:17px minmax(0,1fr) 82px 43px 16px;gap:4px}.gate-name{gap:2px}}
+
+.app[data-design="minimalist"] .quick-scan-mark.review{color:#80570b;background:#fff4d5;border-color:#d5b56a;font-size:10px}
+.app[data-design="minimalist"][data-theme="dark"] .quick-scan-mark.review{color:#f1d18b;background:#463719;border-color:#90733b}
+.scan-review-context{font-size:12px;color:var(--muted);margin-bottom:8px}
+@media(max-width:460px){.app[data-design="minimalist"] .quick-scan-mark.review{font-size:9px;padding:3px 2px}}

@@ -7,9 +7,9 @@ import { REVIEW_DIMENSIONS } from '../worker/review-v2.ts';
 const gates = REVIEW_DIMENSIONS.map(d => ['behavior','references'].includes(d) ? 'gap' : 'clear');
 const issueKeys = ['behavior','references'];
 const notes = Object.fromEntries(issueKeys.map(d => [d, 'Test explanation for ' + d]));
-function send(env, body = { exampleId: 'software' }, choices = gates) {
+function send(env, body = { exampleId: 'software' }, choices = gates, confidence = Array(11).fill(.91)) {
   return worker.fetch(new Request('https://example.org/api/explain-scan', {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Scan-Assessments': choices.join(','), 'X-Scan-Confidence': Array(11).fill(.91).join(',') },
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Scan-Assessments': choices.join(','), 'X-Scan-Confidence': confidence.join(',') },
     body: JSON.stringify(body),
   }), { ANALYZE_ENABLED: 'true', PREVIEW_TOKEN: 'private-test-secret-at-least-24-characters', ...env });
 }
@@ -149,4 +149,47 @@ test('all OK / N/A returns an empty explanation result without an AI binding',as
   const res=await send({},undefined,REVIEW_DIMENSIONS.map((_,i)=>i===0?'not_applicable':'clear'));
   assert.equal(res.status,200);
   assert.deepEqual(await res.json(),{explanations:{},details:{}});
+});
+
+test('only red and low-confidence gates are explained; original OK/N/A need no forced fix',async()=>{
+  const assessments=REVIEW_DIMENSIONS.map(d=>d==='references'||d==='completion'?'gap':d==='dependencies'?'not_applicable':'clear');
+  const confidence=REVIEW_DIMENSIONS.map(d=>d==='completion'?.6:d==='scope'?.51:d==='dependencies'?.69:d==='outcome'?.7:.9);
+  const selected=REVIEW_DIMENSIONS.filter(d=>['scope','completion','references','dependencies'].includes(d));
+  let calls=0;
+  const AI={async run(_model,request){
+    calls++;
+    const input=JSON.parse(request.messages[1].content);
+    assert.deepEqual(input.issues.map(g=>g.dimension),selected);
+    assert.deepEqual(request.response_format.json_schema.required,selected);
+    assert.equal(input.issues.find(g=>g.dimension==='scope').assessment,'OK');
+    assert.equal(input.issues.find(g=>g.dimension==='scope').status,'NEEDS REVIEW');
+    assert.equal(input.issues.find(g=>g.dimension==='completion').assessment,'NOT OK');
+    assert.equal(input.issues.find(g=>g.dimension==='completion').status,'NEEDS REVIEW');
+    assert.equal(input.issues.find(g=>g.dimension==='dependencies').assessment,'N/A');
+    assert.equal(input.issues.find(g=>g.dimension==='references').status,'NOT OK');
+    assert.match(request.messages[0].content,/not a confirmed defect/);
+    return {response:Object.fromEntries(input.issues.map(g=>[g.dimension,{
+      reason:'The supplied text warrants consideration of this dimension.',
+      evidence:'Add dark mode',question:g.assessment==='NOT OK'?'What is the required condition?':'',
+      fix:g.assessment==='NOT OK'?'Requirement: [confirmed condition].':'',
+      priority:g.assessment==='NOT OK'?'normal':'none',grounding:'supported'
+    }]))};
+  }};
+  const res=await send({AI},undefined,assessments,confidence);
+  assert.equal(res.status,200);
+  const result=await res.json();
+  assert.deepEqual(Object.keys(result.explanations),selected);
+  assert.equal(result.details.scope.fix,'');
+  assert.equal(result.details.dependencies.priority,'none');
+  assert.equal(result.details.completion.priority,'normal');
+  assert.equal(calls,1);
+});
+test('low-confidence OK alone triggers explanation even with no raw gaps',async()=>{
+  const assessments=REVIEW_DIMENSIONS.map(()=> 'clear');
+  const confidence=REVIEW_DIMENSIONS.map((_,i)=>i===0?.51:.9);
+  const res=await send({AI:{run:async()=>({response:{contradictions:{
+    reason:'No explicit conflict is established by the text.',evidence:'',question:'',fix:'',priority:'none',grounding:'supported'
+  }}})}},undefined,assessments,confidence);
+  assert.equal(res.status,200);
+  assert.deepEqual(Object.keys((await res.json()).explanations),['contradictions']);
 });
