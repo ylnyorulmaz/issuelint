@@ -198,7 +198,7 @@ test('preview storage handles disabled storage, blank and oversized inputs witho
 });
 
 
-import { reportClientFailure, safeRequestId, newRequestId } from '../src/diagnostics.ts';
+import { reportClientFailure, safeRequestId, newRequestId, failureCategory } from '../src/diagnostics.ts';
 
 test('browser diagnostics send only allowlisted metadata with the current correlation id', async () => {
   const previousFetch=globalThis.fetch;
@@ -740,5 +740,27 @@ test('partial explanations preserve successful notes and expose unavailable gate
     assert.equal(scan.gates.find(g=>g.dimension==='behavior').assessment,'gap');
     globalThis.fetch=async()=>new Response(JSON.stringify({explanations,details,unavailable:['bogus']}),{status:200});
     await assert.rejects(()=>explainScanLive(validTask,scan,'preview-code',new AbortController().signal),/Invalid explanations/);
+  } finally {globalThis.fetch=originalFetch;}
+});
+
+test('explanation transport correlates failure IDs and distinguishes malformed JSON, network and timeout',async()=>{
+  const scan={gates:[]};
+  const id='explanation-request-001';
+  const signal=new AbortController().signal;
+  const call=(sig=signal)=>explainScanLive(validTask,scan,'secret',sig,id);
+  try {
+    globalThis.fetch=async(_url,options)=>{
+      assert.equal(options.headers['X-Request-ID'],id);
+      return new Response('not-json',{status:200,headers:{'X-Request-ID':'worker-request-001'}});
+    };
+    await assert.rejects(()=>call(),e=>e instanceof ApiError&&e.code==='INVALID_RESPONSE'&&e.requestId==='worker-request-001'&&failureCategory(e)==='invalid_response');
+    globalThis.fetch=async()=>new Response('{}',{status:504,headers:{'X-Request-ID':'worker-request-002'}});
+    await assert.rejects(()=>call(),e=>e.code==='TIMEOUT'&&e.requestId==='worker-request-002'&&failureCategory(e)==='timeout');
+    globalThis.fetch=async()=>{throw Error('private raw error');};
+    await assert.rejects(()=>call(),e=>e.code==='NETWORK_ERROR'&&e.requestId===id&&!e.message.includes('private raw error'));
+    const timed=new AbortController(); timed.abort(new DOMException('deadline','TimeoutError'));
+    await assert.rejects(()=>call(timed.signal),e=>e.code==='TIMEOUT'&&failureCategory(e,timed.signal)==='timeout');
+    const cancelled=new AbortController(); cancelled.abort();
+    await assert.rejects(()=>call(cancelled.signal),e=>e.code==='CANCELLED'&&failureCategory(e,cancelled.signal)==='cancelled');
   } finally {globalThis.fetch=originalFetch;}
 });
