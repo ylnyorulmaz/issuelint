@@ -24,11 +24,12 @@ if (!['gemini','explanation','both'].includes(mode)||!['all','development','regr
     !Number.isInteger(repeat)||repeat<1||repeat>3) throw Error('Invalid mode, suite or repeat');
 const readJson=async path=>JSON.parse(await readFile(new URL(path,import.meta.url),'utf8'));
 const gold=await readJson('../eval/golden.json');
+const reviewedGold=await readJson('../eval/decision-golden-labels.json');
+if (Object.keys(reviewedGold.cases).length!==gold.cases.length || gold.cases.some(c=>!reviewedGold.cases[c.id]?.expected)) throw Error('Incomplete reviewed golden labels');
 const regression=await readJson('../eval/decision-regression.json');
 const development=[
   ...sensitivityCases,
-  ...gold.cases.map(c=>({id:'gold-'+c.id,task:c.task,expected:Object.fromEntries(REVIEW_DIMENSIONS.flatMap(d=>
-    c.expected.includes(d)?[[d,'gap']]:c.allowed.includes(d)?[]:[[d,'non_gap']]))})),
+  ...gold.cases.map(c=>({id:'gold-'+c.id,task:c.task,expected:reviewedGold.cases[c.id].expected})),
 ];
 const fixtures=(suite==='development'?development:suite==='regression'?regression.cases:[...development,...regression.cases])
   .filter(c=>!only||c.id===only);
@@ -99,7 +100,9 @@ if(mode==='explanation'||mode==='both'){
   report.explanationSummary={valid:rows.filter(r=>r.score.valid).length,returned:rows.length,
     expected:report.expectedExplanationRuns,latency:latency(rows.map(r=>r.latencyMs)),
     fabricatedEvidence:rows.reduce((n,r)=>n+r.score.errors.filter(e=>e.endsWith('fabricated evidence')).length,0),
-    missingFixes:rows.reduce((n,r)=>n+r.score.errors.filter(e=>e.endsWith('missing fix')).length,0),
+    missingFixes:rows.reduce((n,r)=>n+(r.score.qualityWarnings??[]).filter(e=>e.endsWith('missing fix')).length,0),
+    missingQuestions:rows.reduce((n,r)=>n+(r.score.qualityWarnings??[]).filter(e=>e.endsWith('missing question')).length,0),
+    unprioritizedGaps:rows.reduce((n,r)=>n+(r.score.qualityWarnings??[]).filter(e=>e.endsWith('priority none')).length,0),
     clippedEvidence:rows.reduce((n,r)=>n+r.score.errors.filter(e=>e.endsWith('clipped evidence')).length,0),
     selectedGates:rows.reduce((n,r)=>n+r.score.selected,0),
     reviewGates:rows.reduce((n,r)=>n+r.score.review,0),
