@@ -894,11 +894,15 @@ test("private frontend diagnostics endpoint accepts only bounded, authenticated,
   const captured=[];
   console.warn=(...args)=>captured.push(args);
   try {
-    const ok=await send(payload);
+    const ok=await send({...payload,stage:"explanation"});
     assert.equal(ok.status,200);
     assert.equal(ok.headers.get("X-Request-ID"),"browser-trace-001");
     assert.equal((await ok.json()).ok,true);
     assert.match(JSON.stringify(captured),/issuelint.client_event/);
+    assert.match(JSON.stringify(captured),/"stage":"explanation"/);
+    const invalidStage=await send({...payload,stage:"private task content"});
+    assert.equal(invalidStage.status,422);
+    assert.doesNotMatch(JSON.stringify(captured),/private task content/);
     assert.doesNotMatch(JSON.stringify(captured),/test-preview-secret-with-24-plus-characters/);
     const noAuth=await send(payload,{Authorization:""});
     assert.equal(noAuth.status,401);
@@ -1030,4 +1034,22 @@ test('public examples use the server task on both homepage routes', async () => 
     }
     assert.equal(calls, examples.length * 2);
   } finally { globalThis.fetch = savedFetch; }
+});
+
+test('explanation failure is correlated and logs only typed diagnostics', async()=>{
+  const old={info:console.info,warn:console.warn,error:console.error};
+  const logs=[]; for(const level of Object.keys(old))console[level]=(...args)=>logs.push(args);
+  try {
+    const {env}=makeEnv({AI:{async run(){throw Error('PRIVATE_RAW_MODEL_ERROR');}}});
+    const request=new Request(url+'/api/explain-scan',{method:'POST',headers:{
+      'content-type':'application/json','X-Request-ID':'explanation-trace-123',
+      'X-Scan-Assessments':Array(11).fill('clear').join(',')
+    },body:JSON.stringify({exampleId:'software'})});
+    const res=await worker.fetch(request,env);
+    assert.equal(res.status,502);
+    assert.equal(res.headers.get('X-Request-ID'),'explanation-trace-123');
+    assert.ok(logs.some(([event,fields])=>event==='issuelint.explanation_failed'&&fields.category==='provider'&&fields.requestId==='explanation-trace-123'));
+    assert.ok(logs.some(([event,fields])=>event==='issuelint.request_finished'&&fields.endpoint==='explain-scan'&&fields.status===502));
+    assert.doesNotMatch(JSON.stringify(logs),/PRIVATE_RAW_MODEL_ERROR|Users want dark mode/);
+  } finally {Object.assign(console,old);}
 });
