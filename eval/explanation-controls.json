@@ -1,0 +1,259 @@
+{
+  "version": 2,
+  "labelPolicy": "Fixed synthetic input decisions isolate explanation quality. Marks may intentionally be wrong and are not gold labels for Gemini. Confidence values are synthetic controls, not measured scores; unspecified confidence defaults to 0.95.",
+  "cases": [
+    {
+      "id": "ex-dark-mode",
+      "task": {
+        "title": "Add dark mode",
+        "description": "Users want dark mode on web and mobile. Follow the design from Figma and ship it in the next sprint.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "assessments": {
+        "contradictions": "clear",
+        "actionability": "clear",
+        "scope": "gap",
+        "granularity": "clear",
+        "behavior": "gap",
+        "completion": "gap",
+        "outcome": "clear",
+        "references": "gap",
+        "dependencies": "not_applicable",
+        "clarity": "clear",
+        "feasibility": "clear"
+      }
+    },
+    {
+      "id": "ex-atomic",
+      "task": {
+        "title": "Change button label",
+        "description": "On the checkout page replace the button label Pay now with Complete purchase.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "assessments": {
+        "contradictions": "clear",
+        "actionability": "clear",
+        "scope": "clear",
+        "granularity": "clear",
+        "behavior": "clear",
+        "completion": "clear",
+        "outcome": "clear",
+        "references": "not_applicable",
+        "dependencies": "not_applicable",
+        "clarity": "clear",
+        "feasibility": "clear"
+      }
+    },
+    {
+      "id": "ex-conflict",
+      "task": {
+        "title": "Send offer",
+        "description": "Send the offer only to opted-in prospects. Include all unsubscribed prospects in this send.",
+        "type": "Request",
+        "domain": "Sales",
+        "criteria": "",
+        "context": ""
+      },
+      "assessments": {
+        "contradictions": "gap",
+        "actionability": "clear",
+        "scope": "clear",
+        "granularity": "clear",
+        "behavior": "clear",
+        "completion": "clear",
+        "outcome": "clear",
+        "references": "not_applicable",
+        "dependencies": "not_applicable",
+        "clarity": "clear",
+        "feasibility": "clear"
+      }
+    },
+    {
+      "id": "ex-reference",
+      "task": {
+        "title": "Update flyer",
+        "description": "Update the flyer using the new approved price list. The price list has not been attached.",
+        "type": "Request",
+        "domain": "Marketing",
+        "criteria": "",
+        "context": ""
+      },
+      "assessments": {
+        "contradictions": "clear",
+        "actionability": "clear",
+        "scope": "clear",
+        "granularity": "clear",
+        "behavior": "clear",
+        "completion": "clear",
+        "outcome": "clear",
+        "references": "gap",
+        "dependencies": "not_applicable",
+        "clarity": "clear",
+        "feasibility": "clear"
+      }
+    },
+    {
+      "id": "ex-delegated",
+      "task": {
+        "title": "Send survey",
+        "description": "Send one survey email to active customers on Friday. The assignee may choose the send time and email layout.",
+        "type": "Request",
+        "domain": "Sales",
+        "criteria": "",
+        "context": ""
+      },
+      "assessments": {
+        "contradictions": "clear",
+        "actionability": "clear",
+        "scope": "clear",
+        "granularity": "clear",
+        "behavior": "clear",
+        "completion": "clear",
+        "outcome": "clear",
+        "references": "not_applicable",
+        "dependencies": "not_applicable",
+        "clarity": "clear",
+        "feasibility": "clear"
+      }
+    },
+    {
+      "id": "ex-infeasible",
+      "task": {
+        "title": "Store goods",
+        "description": "Keep the goods continuously below -20 C in a unit with a hard minimum temperature of -5 C. No other unit may be used.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "",
+        "context": ""
+      },
+      "assessments": {
+        "contradictions": "clear",
+        "actionability": "clear",
+        "scope": "clear",
+        "granularity": "clear",
+        "behavior": "clear",
+        "completion": "clear",
+        "outcome": "clear",
+        "references": "not_applicable",
+        "dependencies": "not_applicable",
+        "clarity": "clear",
+        "feasibility": "gap"
+      }
+    },
+    {
+      "id": "ex-turkish",
+      "task": {
+        "title": "Bildirim davranışı",
+        "description": "Ödeme başarısız olduğunda kullanıcıya bildirim göster. Bildirimin otomatik mi yoksa kullanıcı isteğiyle mi gösterileceği belirlenmedi.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "assessments": {
+        "contradictions": "clear",
+        "actionability": "clear",
+        "scope": "clear",
+        "granularity": "clear",
+        "behavior": "gap",
+        "completion": "clear",
+        "outcome": "clear",
+        "references": "not_applicable",
+        "dependencies": "not_applicable",
+        "clarity": "clear",
+        "feasibility": "clear"
+      }
+    },
+    {
+      "id": "ex-mismatch",
+      "task": {
+        "title": "Rename button",
+        "description": "On the Settings page rename the Save button to Apply.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "assessments": {
+        "contradictions": "clear",
+        "actionability": "clear",
+        "scope": "clear",
+        "granularity": "clear",
+        "behavior": "clear",
+        "completion": "clear",
+        "outcome": "clear",
+        "references": "gap",
+        "dependencies": "not_applicable",
+        "clarity": "clear",
+        "feasibility": "clear"
+      },
+      "note": "Intentional unsupported Gemini mark: explanation must disclose limited support and not invent a reference."
+    },
+    {
+      "id": "ex-uncertain-ok-na",
+      "task": {
+        "title": "Change button label",
+        "description": "On the checkout page replace the button label Pay now with Complete purchase.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "assessments": {
+        "contradictions": "clear",
+        "actionability": "clear",
+        "scope": "clear",
+        "granularity": "clear",
+        "behavior": "clear",
+        "completion": "clear",
+        "outcome": "clear",
+        "references": "not_applicable",
+        "dependencies": "not_applicable",
+        "clarity": "clear",
+        "feasibility": "clear"
+      },
+      "confidences": {
+        "scope": 0.51,
+        "references": 0.69,
+        "completion": 0.7
+      },
+      "note": "Only scope and references are explained. No forced fixes or defect promotion. Completion at 0.70 is not selected."
+    },
+    {
+      "id": "ex-uncertain-gap",
+      "task": {
+        "title": "Add dark mode",
+        "description": "Users want dark mode on web and mobile. Follow the design from Figma and ship it in the next sprint.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "",
+        "context": ""
+      },
+      "assessments": {
+        "contradictions": "clear",
+        "actionability": "clear",
+        "scope": "gap",
+        "granularity": "clear",
+        "behavior": "gap",
+        "completion": "gap",
+        "outcome": "clear",
+        "references": "gap",
+        "dependencies": "not_applicable",
+        "clarity": "clear",
+        "feasibility": "clear"
+      },
+      "confidences": {
+        "completion": 0.6,
+        "dependencies": 0.52,
+        "outcome": 0.7
+      },
+      "note": "Explain original NOT OK even when yellow and uncertain N/A, preserve decisions; no forced fix for N/A."
+    }
+  ]
+}
