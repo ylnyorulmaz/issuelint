@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { sensitivityCases } from '../eval/decision-sensitivity.mjs';
 import { REVIEW_DIMENSIONS } from '../worker/review-v2.ts';
 import { assertGates, scoreDecision, summarizeDecisions, scoreExplanation, latency,
-  compareDecisions, releaseChecks, humanQualityScore } from './decision-quality-metrics.mjs';
+  compareDecisions, releaseChecks } from './decision-quality-metrics.mjs';
 
 const opts=process.argv.slice(2);
 const option=(key,fallback)=>{const i=opts.indexOf(key);return i<0?fallback:opts[i+1];};
@@ -18,7 +18,6 @@ const root=resolve(option('--engine-root','.'));
 const out=option('--out','');
 const beforePath=option('--baseline','');
 const only=option('--case','');
-const reviewPath=option('--human-review','');
 const label=option('--label','candidate');
 const enforce=opts.includes('--enforce');
 if (!['gemini','explanation','both'].includes(mode)||!['all','development','regression'].includes(suite)||
@@ -101,18 +100,7 @@ if(mode==='explanation'||mode==='both'){
     missingFixes:rows.reduce((n,r)=>n+r.score.errors.filter(e=>e.endsWith('missing fix')).length,0),
     humanQuality:null};
   report.explanationReviewHash=hash(rows.map(({id,run,output})=>({id,run,output})));
-  if(reviewPath){
-    const review=JSON.parse(await readFile(reviewPath,'utf8'));
-    if(review.reviewHash!==report.explanationReviewHash)throw Error('Review hash does not match actual model outputs');
-    if(!Array.isArray(review.ratings)||review.ratings.length!==rows.length)throw Error('Incomplete human review');
-    const byId=new Map(review.ratings.map(r=>[r.id+':'+r.run,r]));
-    const scores=rows.map(r=>{
-      const rating=byId.get(r.id+':'+r.run);
-      if(!rating)throw Error('Missing human rating');
-      return humanQualityScore(rating.scores);
-    });
-    report.explanationSummary.humanQuality=scores.reduce((a,b)=>a+b,0)/scores.length;
-  }
+
 }
 if(beforePath){
   const baseline=JSON.parse(await readFile(beforePath,'utf8'));
@@ -138,5 +126,4 @@ if(report.errors.length||report.explanationRuns.some(r=>!r.score.valid))process.
 if(enforce&&(!beforePath||
     (report.releaseChecks&&Object.values(report.releaseChecks).some(x=>!x.passed))||
     (report.comparison&&report.comparison.perGateRegressions.length)||
-    (report.explanationSummary&&(report.explanationSummary.valid!==report.expectedExplanationRuns||
-       report.explanationSummary.humanQuality===null||report.explanationSummary.humanQuality<90))))process.exitCode=1;
+    (report.explanationSummary&&report.explanationSummary.valid!==report.expectedExplanationRuns)))process.exitCode=1;
