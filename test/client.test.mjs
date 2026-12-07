@@ -722,3 +722,23 @@ test('Analyze v2 refuses missing suggested fixes while preserving original Gemin
     assert.equal(scan.gates.find(g => g.dimension === 'behavior').assessment, 'gap');
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test('partial explanations preserve successful notes and expose unavailable gates', async () => {
+  const { REVIEW_DIMENSIONS } = await import('../worker/review-v2.ts');
+  const gates = REVIEW_DIMENSIONS.map(dimension => ({dimension, assessment: dimension === 'scope' || dimension === 'behavior' ? 'gap' : 'clear'}));
+  const scan = {model:'gemini-decision-1',checked:11,durationMs:1,gates};
+  const explanations = Object.fromEntries(REVIEW_DIMENSIONS.filter(d=>d!=='behavior').map(d=>[d,'Specific task explanation']));
+  const details = Object.fromEntries(REVIEW_DIMENSIONS.filter(d=>d!=='behavior').map(d=>[d,{
+    evidence:'',question:'Which rule applies?',fix:'Rule: [confirmed rule].',priority:'normal'
+  }]));
+  try {
+    globalThis.fetch=async()=>new Response(JSON.stringify({explanations,details,unavailable:['behavior']}),{status:200});
+    const result=await explainScanLive(validTask,scan,'preview-code',new AbortController().signal);
+    assert.equal(result.behavior.unavailable,true);
+    assert.equal(result.behavior.fix,'');
+    assert.equal(result.scope.fix,'Rule: [confirmed rule].');
+    assert.equal(scan.gates.find(g=>g.dimension==='behavior').assessment,'gap');
+    globalThis.fetch=async()=>new Response(JSON.stringify({explanations,details,unavailable:['bogus']}),{status:200});
+    await assert.rejects(()=>explainScanLive(validTask,scan,'preview-code',new AbortController().signal),/Invalid explanations/);
+  } finally {globalThis.fetch=originalFetch;}
+});
