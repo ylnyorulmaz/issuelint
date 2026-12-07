@@ -22,3 +22,13 @@
  .app[data-design="minimalist"] .quick-scan-row{min-height:47px;grid-template-columns:21px minmax(0,1fr) 27px;gap:9px}
  .app[data-design="minimalist"] .quick-scan-row strong{font-size:14px}
 }
+
+.app[data-design="minimalist"] .scan-disclosure > summary {
+  grid-template-columns: 2ch minmax(0,1fr) 30px 1em;
+  cursor: pointer;
+  list-style: none;
+}
+.scan-disclosure > summary::-webkit-details-marker { display: none; }
+.scan-disclosure > summary:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.scan-disclosure[open] .scan-chevron { transform: rotate(180deg); }
+.scan-detail { margin: 10px 1em 16px 3em; line-height: 1.5; overflow-wrap: anywhere; }

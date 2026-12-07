@@ -18,11 +18,21 @@ test('explanation uses the canonical preset and fixed assessments without Gemini
     const input = JSON.parse(request.messages[1].content);
     assert.equal(input.task.title, 'Add dark mode');
     assert.deepEqual(input.gates.map(g => g.assessment), gates);
-    return {response: {...notes, assessments: []}};
+    assert.ok(input.gates.every(g => g.question && g.criterion));
+    assert.match(input.gates.find(g => g.dimension === 'granularity').question, /cohesive/);
+    return {response: Object.fromEntries(input.gates.map(g => [g.dimension, {
+      reason: g.assessment + ' – ' + notes[g.dimension], evidence: g.dimension === 'scope' ? 'invented quotation' : 'Add dark mode',
+      question: 'How should the theme activate?', fix: 'Specify the activation rule.', priority: 'normal'
+    }]))};
   }};
   const res = await send({AI});
   assert.equal(res.status, 200);
-  assert.deepEqual(await res.json(), {explanations: notes});
+  const result = await res.json();
+  assert.deepEqual(result.explanations, notes);
+  assert.equal(result.details.scope.evidence, '');
+  assert.equal(result.details.scope.fix, '');
+  assert.equal(result.details.behavior.evidence, 'Add dark mode');
+  assert.equal(result.details.behavior.fix, 'Specify the activation rule.');
   assert.equal(calls, 1);
 });
 test('invalid assessments and modified public presets cannot trigger an explanation', async () => {
