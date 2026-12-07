@@ -63,8 +63,8 @@ test('invalid gap output is quarantined and valid gates are retained', async () 
   for (const override of [
     { evidence: 'invented quotation' }, { evidence: 'Software' }, { evidence: '' },
     { evidence: 'Add dark mo' }, { evidence: 'dd dark mode' },
-    { question: 'Can you provide more details?' }, { fix: 'Add more details.' },
-    { fix: '' }, { question: '' }, { priority: 'none' }, { grounding: 'unknown' },
+    { reason: '' }, { reason: '   ' }, { question: 123 }, { fix: null },
+    { priority: 'unknown' }, { grounding: 'unknown' },
     { assessment: 'clear' },
   ]) {
     const response = await send({ AI: {run: async () => ({response:makeRows(override)})} });
@@ -192,4 +192,36 @@ test('low-confidence OK alone triggers explanation even with no raw gaps',async(
   }}})}},undefined,assessments,confidence);
   assert.equal(res.status,200);
   assert.deepEqual(Object.keys((await res.json()).explanations),['contradictions']);
+});
+
+test('optional action content never discards a grounded NOT OK explanation', async()=>{
+  for(const override of [
+    {question:'',fix:'',priority:'none'},
+    {question:'Which?',fix:'[Link]',priority:'normal'},
+    {question:'Can you clarify?',fix:'Add acceptance criteria',priority:'none'},
+    {reason:'Missing',question:'Kim?',fix:'Ekle'},
+  ]){
+    const response=await send({AI:{run:async()=>({response:makeRows(override)})}});
+    assert.equal(response.status,200);
+    const result=await response.json();
+    assert.equal(result.unavailable,undefined);
+    assert.equal(result.explanations.behavior,override.reason??'A specific explanation of the submitted task.');
+    assert.equal(result.details.behavior.question,override.question);
+    assert.equal(result.details.behavior.fix,override.fix);
+    assert.equal(result.details.behavior.priority,override.priority??'normal');
+    assert.ok(result.explanations.references);
+  }
+});
+test('low-confidence OK and N/A explanations are retained even with short or generic optional text',async()=>{
+  const choices=REVIEW_DIMENSIONS.map(d=>d==='references'?'not_applicable':'clear');
+  const confidence=REVIEW_DIMENSIONS.map(d=>issueKeys.includes(d)?.51:.91);
+  const rows=makeRows({question:'Why?',fix:'Add more details.',priority:'none'});
+  rows.references.question='';rows.references.fix='';rows.references.priority='none';
+  const res=await send({AI:{run:async()=>({response:rows})}},undefined,choices,confidence);
+  assert.equal(res.status,200);
+  const data=await res.json();
+  assert.equal(data.unavailable,undefined);
+  assert.equal(data.details.behavior.question,'Why?');
+  assert.equal(data.details.references.priority,'none');
+  assert.ok(data.explanations.references);
 });
