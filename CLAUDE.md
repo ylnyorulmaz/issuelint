@@ -14,7 +14,7 @@ IssueLint is a **private-preview, platform-independent task-quality reviewer** i
 **Companion clients** (separate npm packages, not built by root CI, not deployed by Cloudflare):
 
 - `extension/` — **IssueLint Clipper**, a Chrome MV3 side panel that clips page Markdown and calls `/api/quick-scan` (default) or `/api/analyze-v2`.
-- `mcp/` — **issuelint-mcp**, a local stdio MCP server whose `lint_task` / `lint_markdown` tools call `/api/analyze-v2` for coding agents.
+- `mcp/` — **issuelint-mcp**, a local stdio MCP server whose `lint_task` / `lint_markdown` tools mirror `/api/quick-scan` plus optional `/api/explain-scan` for coding agents.
 
 They mirror the Worker contract by copy, not import. See AGENTS.md §5 before touching them.
 
@@ -65,7 +65,7 @@ The first priority for a coding task is to identify **which route and result con
 - Mirror `presentDecisionGate`: unverified is never clear. No invented readiness score; Quick Scan ✓ = “nothing flagged”.
 - Reject over-limit text (6,500 description / 8,000 total) instead of truncating; never inject the source URL into task text.
 - Extension: minimal MV3 permissions (optional per-origin host access only), on-demand content script with no network calls and no change to page content (the Pick card picker's temporary shadow-root overlay and listeners must be torn down on pick/Esc/cancel/tab switch/navigation/panel close), key in `chrome.storage.local`, `textContent` rendering, request-free Mock mode.
-- MCP: nothing on stdout but JSON-RPC (`src/stdout-guard.ts` stays the first import), stderr logs with fixed fields only, one call per tool invocation, error results must say the task was **not** checked.
+- MCP: nothing on stdout but JSON-RPC (`src/stdout-guard.ts` stays the first import), stderr logs with fixed fields only, one Gemini screen plus at most one optional fixed-decision explanation, no retries. Screening errors say the task was not checked; explanation errors retain screening. MCP has separate path-scoped smoke CI.
 
 ### Original AI / SayGM
 
