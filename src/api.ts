@@ -359,7 +359,8 @@ export async function analyzeQuickScanLive(
   return {model:'gemini-decision-1',checked:11,durationMs:scan.durationMs as number,gates};
 }
 
-export type ScanExplanations = Record<DecisionDimension, string>;
+export type ScanNote = { reason: string; evidence: string; question: string; fix: string; priority: string };
+export type ScanExplanations = Record<DecisionDimension, ScanNote>;
 
 export async function explainScanLive(input: Task | {exampleId: string}, scan: ApiQuickScanResult,
   token: string, signal: AbortSignal): Promise<ScanExplanations> {
@@ -375,5 +376,11 @@ export async function explainScanLive(input: Task | {exampleId: string}, scan: A
   const notes = data?.explanations;
   if (!object(notes) || !DECISION_DIMENSIONS.every(d => typeof notes[d] === 'string' && (notes[d] as string).trim()))
     throw new Error('Invalid explanations');
-  return notes as ScanExplanations;
+  return Object.fromEntries(DECISION_DIMENSIONS.map(d => {
+    const detail = data.details?.[d];
+    if (detail && (!object(detail) || !['evidence','question','fix','priority'].every(k => typeof detail[k] === 'string')))
+      throw new Error('Invalid explanation details');
+    return [d, {reason: notes[d], evidence: detail?.evidence ?? '', question: detail?.question ?? '',
+      fix: detail?.fix ?? '', priority: detail?.priority ?? 'none'}];
+  })) as ScanExplanations;
 }

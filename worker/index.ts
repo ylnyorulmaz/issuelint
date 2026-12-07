@@ -291,7 +291,7 @@ async function handleApi(request: Request, env: WorkerEnv, requestId: string): P
         const gates = readAssessments(request.headers.get("X-Scan-Assessments"));
         if (!gates) return error("INVALID_ASSESSMENTS", "Expected eleven screening decisions.", 422);
         if (!env.AI) return error("AI_DISABLED", "Explanations are unavailable.", 503);
-        try { return json({ explanations: await explainDecisions(task, gates, env.AI, env.AI_MODEL) }); }
+        try { return json(await explainDecisions(task, gates, env.AI, env.AI_MODEL)); }
         catch { return error("EXPLANATION_FAILED", "Explanations are unavailable. Retry Analyze v2.", 502); }
       }
       if (!env.GEMINI_API_KEY?.trim())

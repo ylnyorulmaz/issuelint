@@ -494,7 +494,9 @@ test('Quick Scan homepage stays compact and full/original engines remain accessi
   assert.match(worker,/\/api\/quick-scan/);
   assert.match(admin,/Send to Original AI/);
   assert.match(admin,/Send to Decision Model/);
-  assert.doesNotMatch(quick,/<details|<summary|probabilities|\.reason|\.question|\.evidence|percent\(/);
+  assert.match(quick,/props\.detailed\s*\? <details/);
+  assert.match(quick,/Suggested fix/);
+  assert.match(quick,/Prioritized issues/);
   assert.match(quick,/class="quick-scan-row"/);
 });
 
