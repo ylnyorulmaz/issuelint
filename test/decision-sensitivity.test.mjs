@@ -25,6 +25,32 @@ const cases = [
     references: 'Use the attached, approved Theme Specification, section 3.',
     expected: { scope: 'clear', behavior: 'clear', references: 'clear' },
   },
+  // Paired controls: resolve only one dimension at a time.
+  {
+    ...darkMode,
+    scope: 'Include every screen on web and mobile.',
+    expected: { scope: 'clear', behavior: 'gap', references: 'gap' },
+  },
+  {
+    title: 'Publish the product guide',
+    description: 'Publish the approved product guide on the website by Friday. The owner has not chosen whether it should be public or restricted to signed-in users.',
+    expected: { scope: 'gap', completion: 'gap' },
+  },
+  {
+    title: 'Publish the product guide',
+    description: 'Publish the approved product guide on the website by Friday. Make it accessible to the public without signing in.',
+    expected: { scope: 'clear', completion: 'clear' },
+  },
+  {
+    title: 'Change the button label',
+    description: 'On the checkout page replace the button label Pay now with Complete purchase.',
+    expected: { scope: 'clear', actionability: 'clear', completion: 'clear', references: 'not_applicable' },
+  },
+  {
+    title: 'Send the customer survey',
+    description: 'Send one survey email to active customers. The assignee may choose the send time and email layout.',
+    expected: { scope: 'clear', behavior: 'clear' },
+  },
   {
     title: 'Send renewal reminders',
     description: 'Email a reminder to subscribers scheduled to renew next month. Both paid and unpaid subscribers appear on the renewal list.',
@@ -53,6 +79,15 @@ for (const [dimension, title, ambiguous, resolved] of pairs) {
   cases.push({ title, description: ambiguous, expected: { [dimension]: 'gap' } });
   cases.push({ title, description: resolved, expected: { [dimension]: 'clear' } });
 }
+
+test('all eleven questions use the same material-gap polarity', () => {
+  const payload = buildDecisionPayload(darkMode);
+  for (const dimension of REVIEW_DIMENSIONS) {
+    const q = payload.questions[dimension];
+    assert.match(q.instructions.split('\n')[0], /^Is there a material /);
+    assert.deepEqual(Object.keys(q.criteria), ['clear', 'gap', 'not_applicable']);
+  }
+});
 
 test('every gate has both a material gap and a sufficient control', () => {
   for (const dimension of REVIEW_DIMENSIONS) {
