@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "labelPolicy": "Assistant-reviewed candidate labels. Only explicitly labeled dimensions are scored; non_gap allows OK or N/A. Unscored dimensions are not implicit negatives. The new Apollo task is user-supplied; its labels are assistant-authored and require user confirmation. Keep fixtures out of production prompts.",
+  "version": 3,
+  "labelPolicy": "Provider decision IDs: ok, not_ok, not_applicable. A two-element [ok, not_applicable] expectation preserves intentionally coarse legacy non-defect labels. Omitted dimensions are unscored. All labels are assistant-reviewed candidates. full-* controls cover all 11 dimensions; never use fixtures as production prompt examples.",
   "cases": [
     {
       "id": "regression-01-gap",
@@ -13,7 +13,7 @@
         "context": ""
       },
       "expected": {
-        "scope": "gap"
+        "scope": "not_ok"
       }
     },
     {
@@ -27,7 +27,7 @@
         "context": ""
       },
       "expected": {
-        "scope": "clear"
+        "scope": "ok"
       }
     },
     {
@@ -41,7 +41,7 @@
         "context": ""
       },
       "expected": {
-        "scope": "gap"
+        "scope": "not_ok"
       }
     },
     {
@@ -55,7 +55,7 @@
         "context": ""
       },
       "expected": {
-        "scope": "clear"
+        "scope": "ok"
       }
     },
     {
@@ -69,7 +69,7 @@
         "context": ""
       },
       "expected": {
-        "scope": "gap"
+        "scope": "not_ok"
       }
     },
     {
@@ -83,7 +83,7 @@
         "context": ""
       },
       "expected": {
-        "scope": "clear"
+        "scope": "ok"
       }
     },
     {
@@ -97,7 +97,7 @@
         "context": ""
       },
       "expected": {
-        "behavior": "gap"
+        "behavior": "not_ok"
       }
     },
     {
@@ -111,7 +111,7 @@
         "context": ""
       },
       "expected": {
-        "behavior": "clear"
+        "behavior": "ok"
       }
     },
     {
@@ -125,7 +125,7 @@
         "context": ""
       },
       "expected": {
-        "behavior": "gap"
+        "behavior": "not_ok"
       }
     },
     {
@@ -139,7 +139,7 @@
         "context": ""
       },
       "expected": {
-        "behavior": "clear"
+        "behavior": "ok"
       }
     },
     {
@@ -153,7 +153,7 @@
         "context": ""
       },
       "expected": {
-        "behavior": "gap"
+        "behavior": "not_ok"
       }
     },
     {
@@ -167,7 +167,7 @@
         "context": ""
       },
       "expected": {
-        "behavior": "clear"
+        "behavior": "ok"
       }
     },
     {
@@ -181,7 +181,7 @@
         "context": ""
       },
       "expected": {
-        "completion": "gap"
+        "completion": "not_ok"
       }
     },
     {
@@ -195,7 +195,7 @@
         "context": ""
       },
       "expected": {
-        "completion": "clear"
+        "completion": "ok"
       }
     },
     {
@@ -209,7 +209,7 @@
         "context": ""
       },
       "expected": {
-        "completion": "gap"
+        "completion": "not_ok"
       }
     },
     {
@@ -223,7 +223,7 @@
         "context": ""
       },
       "expected": {
-        "completion": "clear"
+        "completion": "ok"
       }
     },
     {
@@ -237,7 +237,7 @@
         "context": ""
       },
       "expected": {
-        "completion": "gap"
+        "completion": "not_ok"
       }
     },
     {
@@ -251,7 +251,7 @@
         "context": ""
       },
       "expected": {
-        "completion": "clear"
+        "completion": "ok"
       }
     },
     {
@@ -265,7 +265,7 @@
         "context": ""
       },
       "expected": {
-        "references": "gap"
+        "references": "not_ok"
       }
     },
     {
@@ -279,7 +279,7 @@
         "context": ""
       },
       "expected": {
-        "references": "clear"
+        "references": "ok"
       }
     },
     {
@@ -293,7 +293,7 @@
         "context": ""
       },
       "expected": {
-        "references": "gap"
+        "references": "not_ok"
       }
     },
     {
@@ -307,7 +307,7 @@
         "context": ""
       },
       "expected": {
-        "references": "clear"
+        "references": "ok"
       }
     },
     {
@@ -321,7 +321,7 @@
         "context": ""
       },
       "expected": {
-        "references": "gap"
+        "references": "not_ok"
       }
     },
     {
@@ -335,7 +335,7 @@
         "context": ""
       },
       "expected": {
-        "references": "clear"
+        "references": "ok"
       }
     },
     {
@@ -349,7 +349,7 @@
         "context": ""
       },
       "expected": {
-        "contradictions": "gap"
+        "contradictions": "not_ok"
       }
     },
     {
@@ -363,7 +363,7 @@
         "context": ""
       },
       "expected": {
-        "contradictions": "clear"
+        "contradictions": "ok"
       }
     },
     {
@@ -377,7 +377,7 @@
         "context": ""
       },
       "expected": {
-        "contradictions": "gap"
+        "contradictions": "not_ok"
       }
     },
     {
@@ -391,7 +391,7 @@
         "context": ""
       },
       "expected": {
-        "contradictions": "clear"
+        "contradictions": "ok"
       }
     },
     {
@@ -405,7 +405,7 @@
         "context": ""
       },
       "expected": {
-        "actionability": "gap"
+        "actionability": "not_ok"
       }
     },
     {
@@ -419,7 +419,7 @@
         "context": ""
       },
       "expected": {
-        "actionability": "clear"
+        "actionability": "ok"
       }
     },
     {
@@ -433,7 +433,7 @@
         "context": ""
       },
       "expected": {
-        "actionability": "gap"
+        "actionability": "not_ok"
       }
     },
     {
@@ -447,7 +447,7 @@
         "context": ""
       },
       "expected": {
-        "actionability": "clear"
+        "actionability": "ok"
       }
     },
     {
@@ -461,7 +461,7 @@
         "context": ""
       },
       "expected": {
-        "granularity": "gap"
+        "granularity": "not_ok"
       }
     },
     {
@@ -475,7 +475,7 @@
         "context": ""
       },
       "expected": {
-        "granularity": "clear"
+        "granularity": "ok"
       }
     },
     {
@@ -489,7 +489,7 @@
         "context": ""
       },
       "expected": {
-        "granularity": "gap"
+        "granularity": "not_ok"
       }
     },
     {
@@ -503,7 +503,7 @@
         "context": ""
       },
       "expected": {
-        "granularity": "clear"
+        "granularity": "ok"
       }
     },
     {
@@ -517,7 +517,7 @@
         "context": ""
       },
       "expected": {
-        "outcome": "gap"
+        "outcome": "not_ok"
       }
     },
     {
@@ -531,7 +531,7 @@
         "context": ""
       },
       "expected": {
-        "outcome": "clear"
+        "outcome": "ok"
       }
     },
     {
@@ -545,7 +545,7 @@
         "context": ""
       },
       "expected": {
-        "outcome": "gap"
+        "outcome": "not_ok"
       }
     },
     {
@@ -559,7 +559,7 @@
         "context": ""
       },
       "expected": {
-        "outcome": "clear"
+        "outcome": "ok"
       }
     },
     {
@@ -573,7 +573,7 @@
         "context": ""
       },
       "expected": {
-        "dependencies": "gap"
+        "dependencies": "not_ok"
       }
     },
     {
@@ -587,7 +587,7 @@
         "context": ""
       },
       "expected": {
-        "dependencies": "clear"
+        "dependencies": "ok"
       }
     },
     {
@@ -601,7 +601,7 @@
         "context": ""
       },
       "expected": {
-        "dependencies": "gap"
+        "dependencies": "not_ok"
       }
     },
     {
@@ -615,7 +615,7 @@
         "context": ""
       },
       "expected": {
-        "dependencies": "clear"
+        "dependencies": "ok"
       }
     },
     {
@@ -629,7 +629,7 @@
         "context": ""
       },
       "expected": {
-        "clarity": "gap"
+        "clarity": "not_ok"
       }
     },
     {
@@ -643,7 +643,7 @@
         "context": ""
       },
       "expected": {
-        "clarity": "clear"
+        "clarity": "ok"
       }
     },
     {
@@ -657,7 +657,7 @@
         "context": ""
       },
       "expected": {
-        "feasibility": "gap"
+        "feasibility": "not_ok"
       }
     },
     {
@@ -671,7 +671,7 @@
         "context": ""
       },
       "expected": {
-        "feasibility": "clear"
+        "feasibility": "ok"
       }
     },
     {
@@ -685,7 +685,7 @@
         "context": ""
       },
       "expected": {
-        "behavior": "gap"
+        "behavior": "not_ok"
       }
     },
     {
@@ -699,7 +699,7 @@
         "context": ""
       },
       "expected": {
-        "behavior": "clear"
+        "behavior": "ok"
       }
     },
     {
@@ -713,13 +713,16 @@
         "context": ""
       },
       "expected": {
-        "contradictions": "clear",
-        "actionability": "clear",
-        "scope": "clear",
-        "granularity": "clear",
-        "completion": "gap",
-        "outcome": "clear",
-        "feasibility": "non_gap"
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "completion": "not_ok",
+        "outcome": "ok",
+        "feasibility": [
+          "ok",
+          "not_applicable"
+        ]
       },
       "review": {
         "status": "assistant_reviewed_candidate",
@@ -738,6 +741,441 @@
           "dependencies": "Token verification is a specified prerequisite and meaningful action; actual verification status is not provided. A known workable prerequisite is not automatically an unresolved blocker.",
           "clarity": "Relative Day 1/Day 3, Friday UTC deadline and seven-day objective could be aligned by context; no start date supplied."
         }
+      }
+    },
+    {
+      "id": "full-software-clean-01",
+      "task": {
+        "title": "Add CSV export for filtered invoice results",
+        "description": "Add an Export CSV button to the existing Invoices list in the web app. Export only invoices matching the current filters, including all result pages, with columns Invoice ID, Date (YYYY-MM-DD), Currency and Total. Clicking the button downloads invoices.csv; if there are no matching invoices, disable the button. Do not change the API permissions, mobile app or existing PDF export.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "Verify an export containing two matching invoices on different pages has exactly the specified header and two data rows; a zero-result filter disables Export; existing PDF export still works.",
+        "context": "Use the approved attached Invoice Export Spec v2, section 3. The existing export service supports CSV and the assignee has confirmed repo and staging access; no external approval remains."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "ok",
+        "dependencies": "ok",
+        "clarity": "ok",
+        "feasibility": "ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "clean",
+        "rationale": "Cohesive change, bounded scope, explicit behavior, acceptance, identifiable artifact and resolved prerequisites. No explicit obstacle."
+      }
+    },
+    {
+      "id": "full-software-clean-02",
+      "task": {
+        "title": "Rename the settings Save button",
+        "description": "On the web Settings page, change only the visible label of the existing Save button from Save to Apply. Keep its click handler, position, styling and accessible name in sync with the new label. Do not change any other button or settings behavior.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "The button displays Apply, its accessible name is Apply, and clicking it still saves the current settings.",
+        "context": "All work is specified in this ticket; no external artifact, approval or separate prerequisite is required."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "not_applicable",
+        "dependencies": "not_applicable",
+        "clarity": "ok",
+        "feasibility": "ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "clean",
+        "rationale": "Atomic local change; no external references or prerequisites are needed."
+      }
+    },
+    {
+      "id": "full-marketing-clean-01",
+      "task": {
+        "title": "Publish a product webinar reminder",
+        "description": "Publish the approved two-paragraph webinar reminder to the company LinkedIn page at 10:00 UTC on 15 December 2026. Use the banner and registration URL from the attached Webinar Launch Kit v3, section Reminder. Do not publish on other channels or edit the approved text. If the scheduled post fails, publish manually within 15 minutes.",
+        "type": "Request",
+        "domain": "Marketing",
+        "criteria": "Record the published post URL and verify both paragraphs, banner and clickable registration link match the kit by 10:15 UTC.",
+        "context": "Marketing has approved the kit and the assignee has confirmed publishing access to the company page. No further approval is required."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "ok",
+        "dependencies": "ok",
+        "clarity": "ok",
+        "feasibility": "ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "clean",
+        "rationale": "Specific channel, assets, schedule, fallback, completion and resolved access."
+      }
+    },
+    {
+      "id": "full-marketing-clean-02",
+      "task": {
+        "title": "Draft two email subject lines for a webinar",
+        "description": "Write exactly two alternative subject lines for an invitation to a free 30-minute webinar on reducing ambiguous sprint tickets. Address engineering managers. Each line must be at most 55 characters, state the topic without promising quantified savings, and use sentence case. Do not write the email body or send messages.",
+        "type": "Request",
+        "domain": "Marketing",
+        "criteria": "Deliver two distinct subject lines that satisfy the length, audience, topic and claim constraints in the task response.",
+        "context": "The copywriter can choose the wording. No external materials, approvals or publishing access are needed for this draft."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "not_applicable",
+        "dependencies": "not_applicable",
+        "clarity": "ok",
+        "feasibility": "ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "clean",
+        "rationale": "Delegated wording is not an ambiguity; concrete output and measurable constraints."
+      }
+    },
+    {
+      "id": "full-sales-clean-01",
+      "task": {
+        "title": "Send renewal reminders to twelve named accounts",
+        "description": "Use the attached CRM export Renewal Batch R12 dated 8 December 2026, tab Ready. Send one reminder email to each of its 12 eligible accounts by 16:00 UTC on 9 December. Before sending, skip any account marked paid or unsubscribed in the CRM. Use the approved attached Renewal Reminder v4 template without edits. Do not call customers or change CRM statuses.",
+        "type": "Request",
+        "domain": "Sales",
+        "criteria": "Log each account ID, send timestamp or skip reason in the CRM activity log; all 12 records must have exactly one disposition by 16:00 UTC.",
+        "context": "Sales Ops has verified the export, approved the template and confirmed email and CRM permissions; all required access is available."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "ok",
+        "dependencies": "ok",
+        "clarity": "ok",
+        "feasibility": "ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "clean",
+        "rationale": "Defined target cohort, exclusion rule, channel, references, disposition and resolved prerequisites."
+      }
+    },
+    {
+      "id": "full-sales-clean-02",
+      "task": {
+        "title": "Prepare a discovery-call opening script",
+        "description": "Write a 60-second opening script for a first discovery call with a B2B engineering manager evaluating ticket-quality tooling. Include a greeting, the purpose of the call and two open-ended questions about sprint-planning friction. Do not include pricing, unsupported product claims or a sales close. The exact wording is delegated.",
+        "type": "Request",
+        "domain": "Sales",
+        "criteria": "Return one script between 100 and 140 words containing exactly two discovery questions and no pricing or closing pitch.",
+        "context": "No external customer data, approvals or tools are required to prepare the draft."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "not_applicable",
+        "dependencies": "not_applicable",
+        "clarity": "ok",
+        "feasibility": "ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "clean",
+        "rationale": "Clearly scoped drafting task with observable output; no external prerequisites."
+      }
+    },
+    {
+      "id": "full-operations-clean-01",
+      "task": {
+        "title": "Inspect the packaging line before restart",
+        "description": "Inspect packaging line PL-07 using the attached Restart Checklist revision 5, items 1–8, before the 14:00 UTC production slot on 10 December. Record Pass or Fail for each item. If any item fails, keep the line stopped and notify the shift supervisor; if all pass, hand the signed checklist to the supervisor for restart. Do not inspect other lines.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "Submit the checklist with eight results, inspector name, timestamp and either the supervisor handoff or failure notification recorded.",
+        "context": "The line is stopped, checklist approved, inspection tools available and inspector access confirmed. Restart authorization remains the supervisor's responsibility, not part of this task."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "ok",
+        "dependencies": "ok",
+        "clarity": "ok",
+        "feasibility": "ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "clean",
+        "rationale": "Inspection scope and decisions are explicit; external restart is outside scope and the inspection can be completed."
+      }
+    },
+    {
+      "id": "full-operations-clean-02",
+      "task": {
+        "title": "Relabel the three supply bins",
+        "description": "Replace the labels on the three bins in the reception supply cabinet: blue bin to Pens, green bin to Notebooks, grey bin to Envelopes. Leave contents and positions unchanged. Use the blank adhesive labels and marker already in the cabinet.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "All three labels match the specified colors and are legible; no contents or bin positions have changed.",
+        "context": "The cabinet is unlocked and the supplies are available. No external documents or approvals are required."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "not_applicable",
+        "dependencies": "ok",
+        "clarity": "ok",
+        "feasibility": "ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "clean",
+        "rationale": "Physical task with specified objects, materials and completion. The availability prerequisite is resolved."
+      }
+    },
+    {
+      "id": "full-other-clean-01",
+      "task": {
+        "title": "Reconcile December travel-expense claims",
+        "description": "Reconcile the 18 claims in the attached Travel Claims December Batch 02 workbook, tab Claims, against receipts in the same workbook's Receipts tab. For each row, mark matched if currency and amount agree, otherwise mark exception and record the discrepancy. Do not reimburse claims or edit receipt amounts.",
+        "type": "Request",
+        "domain": "Other",
+        "criteria": "Deliver the workbook with all 18 rows marked matched or exception, exception details filled and totals of both statuses equal to 18.",
+        "context": "Finance approved the workbook for reconciliation, confirmed all receipt records are supplied and granted edit access."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "ok",
+        "dependencies": "ok",
+        "clarity": "ok",
+        "feasibility": "ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "clean",
+        "rationale": "Finance/admin task, specific artifact and comparison rule, no payment execution, resolved access."
+      }
+    },
+    {
+      "id": "full-other-clean-02",
+      "task": {
+        "title": "Draft an internal office-hours announcement",
+        "description": "Draft a short English announcement telling staff that the shared office will open at 09:00 and close at 17:00 on 11 December 2026 for routine maintenance. Include the date, hours and reason; ask staff to plan visits accordingly. Keep the tone neutral and the message under 80 words. Do not send or publish it.",
+        "type": "Request",
+        "domain": "Other",
+        "criteria": "Return one draft that contains the exact date and hours, explains maintenance and asks staff to plan visits; maximum 79 words.",
+        "context": "The hours and date are confirmed in this ticket; no external references or additional approval are necessary for drafting."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "not_applicable",
+        "dependencies": "not_applicable",
+        "clarity": "ok",
+        "feasibility": "ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "clean",
+        "rationale": "Complete administrative drafting request with explicit bounds and acceptance."
+      }
+    },
+    {
+      "id": "full-software-faulty-01",
+      "task": {
+        "title": "Add export to the account activity screen",
+        "description": "Add a download action to the account activity screen in the web app so support staff can export account events. The product team has not decided whether the export contains the selected account only or every account matching a search. It has also not chosen CSV versus JSON. Use the attached Activity Screen v2 specification, section 4, for the button placement. Keep existing permissions unchanged.",
+        "type": "Request",
+        "domain": "Software",
+        "criteria": "Finish when the export button is visible; no test of the downloaded content is required.",
+        "context": "The existing export service can produce either format; repo and staging access are confirmed and no approval is pending."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "not_ok",
+        "granularity": "ok",
+        "behavior": "not_ok",
+        "completion": "not_ok",
+        "outcome": "ok",
+        "references": "ok",
+        "dependencies": "ok",
+        "clarity": "ok",
+        "feasibility": "ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "faulty",
+        "rationale": "Scope (which accounts), observable format and acceptance of a button without a working export are materially unresolved. Starting UI work is possible; reference and access are specified."
+      }
+    },
+    {
+      "id": "full-marketing-faulty-01",
+      "task": {
+        "title": "Publish a campaign announcement email",
+        "description": "Send one announcement email to the 200 opted-in customers in the attached Campaign Audience M15 export, tab Approved, by 12:00 UTC on 10 December. Use only the approved subject and body in the attached Launch Copy v2, page 1. Do not send before legal approval, which is scheduled for 11 December at 09:00 UTC and cannot be brought forward. Do not use any other channel.",
+        "type": "Request",
+        "domain": "Marketing",
+        "criteria": "All 200 approved recipients have one logged send, and the approved copy matches the sent email.",
+        "context": "Email access and the two artifacts are confirmed. The legal approval is outstanding and the send deadline is fixed."
+      },
+      "expected": {
+        "contradictions": "not_ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "ok",
+        "dependencies": "not_ok",
+        "clarity": "ok",
+        "feasibility": "not_ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "faulty",
+        "rationale": "Required approval is after a fixed deadline, so constraints conflict, prerequisite is unresolved and execution as specified is impossible. Preparatory work is actionable; audience, copy, behavior and acceptance are defined."
+      }
+    },
+    {
+      "id": "full-sales-faulty-01",
+      "task": {
+        "title": "Route new qualified leads to account executives",
+        "description": "Route every qualified inbound lead arriving on 10 December to an account executive within one business day. Qualified means the CRM qualification flag is true. Use the approved attached AE Roster v2, tab Active. Sales Ops has not decided whether assignment should follow geography or round robin; both rules would send some leads to different people. Do not contact the leads yourself.",
+        "type": "Request",
+        "domain": "Sales",
+        "criteria": "Record one assignee and assignment timestamp for every qualified lead that arrives that day.",
+        "context": "CRM access and the roster are confirmed. The assignee may review the new leads immediately, but must not assign them until the routing rule is selected."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "not_ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "ok",
+        "dependencies": "not_ok",
+        "clarity": "ok",
+        "feasibility": "ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "faulty",
+        "rationale": "Observable routing rule is unresolved and required before assignment; meaningful preparation remains possible. Scope and completion are defined despite the behavior gap."
+      }
+    },
+    {
+      "id": "full-operations-faulty-01",
+      "task": {
+        "title": "Transfer a fixed archive onto the dispatch terminal",
+        "description": "Copy the intact 2 GB incompressible dispatch archive from the attached Dispatch Archive D17 file to terminal DT-04 before 14:00 UTC on 10 December. Keep it as one unchanged file; do not split, compress or delete anything. The terminal has a hard 1 GB maximum file size and no alternate storage destination is allowed.",
+        "type": "Request",
+        "domain": "Operations",
+        "criteria": "Verify the single copied file has exactly the same byte length and SHA-256 checksum as the source.",
+        "context": "Source file is available and terminal access is confirmed. The file-size limit cannot be changed during this task."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "ok",
+        "dependencies": "ok",
+        "clarity": "ok",
+        "feasibility": "not_ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "faulty",
+        "rationale": "Explicit hard constraint makes requested copy impossible. Source inspection/checksum is a meaningful first step; no missing approval or separate dependency. No mutually contradictory instructions, only a physical capacity obstacle."
+      }
+    },
+    {
+      "id": "full-other-faulty-01",
+      "task": {
+        "title": "Review employee expense exceptions",
+        "description": "Review the 18 expense claims in the attached Expense Batch E09 workbook, tab Exceptions, and send one summary to the finance lead by 16:00 UTC on 10 December. The sponsor has not decided whether the review should identify policy violations or explain why reimbursement is delayed. The report may be marked complete once a document exists, even if it contains no findings. Do not approve reimbursements or contact claimants.",
+        "type": "Request",
+        "domain": "Other",
+        "criteria": "Send a document by the deadline; no required findings or quality criteria have been selected.",
+        "context": "Workbook access and the finance lead's internal email address are confirmed. The reviewer may begin reading the claims now."
+      },
+      "expected": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "not_ok",
+        "outcome": "not_ok",
+        "references": "ok",
+        "dependencies": "ok",
+        "clarity": "ok",
+        "feasibility": "ok"
+      },
+      "review": {
+        "status": "assistant_reviewed_candidate",
+        "category": "faulty",
+        "rationale": "Missing purpose of analysis and acceptance allow materially inadequate outcome. Work boundary, artifact and first step are defined; no explicit hard obstacle."
       }
     }
   ]
