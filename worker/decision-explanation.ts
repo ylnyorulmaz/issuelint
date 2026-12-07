@@ -1,6 +1,6 @@
 import { REVIEW_DIMENSIONS } from "./review-v2.ts";
 import { DECISION_OPTIONS, DECISION_RUBRICS, type DecisionAssessment } from "./decision.ts";
-import { extractJsonResponse, selectModel, type AiRunner } from "./inference.ts";
+import { extractJsonResponse, selectModel, InferenceError, type AiRunner } from "./inference.ts";
 import type { Task } from "./schema.ts";
 
 export function readAssessments(header: string | null) {
@@ -82,7 +82,7 @@ function literalEvidence(quote: string, source: ReturnType<typeof evidenceSource
 }
 
 export class ExplanationError extends Error {
-  constructor(readonly code: "provider" | "invalid_json" | "invalid_shape" | "all_unavailable") {
+  constructor(readonly code: "provider" | "timeout" | "truncated" | "invalid_json" | "invalid_shape" | "all_unavailable") {
     super(code);
     this.name = "ExplanationError";
   }
@@ -90,7 +90,7 @@ export class ExplanationError extends Error {
 type RejectedGate = {dimension: typeof REVIEW_DIMENSIONS[number]; code: string};
 
 export async function explainDecisions(task: Task, gates: NonNullable<ReturnType<typeof readAssessments>>, ai: AiRunner, model?: string,
-  onRejected?: (event: RejectedGate) => void) {
+  onRejected?: (event: RejectedGate) => void, timeoutMs = 120_000) {
   const criteria = gates.map(g => ({
     ...g, question: DECISION_RUBRICS[g.dimension].question, criterion: DECISION_RUBRICS[g.dimension][g.assessment],
   }));
@@ -102,17 +102,26 @@ export async function explainDecisions(task: Task, gates: NonNullable<ReturnType
   const schema = {type: "object", additionalProperties: false, required: REVIEW_DIMENSIONS,
     properties: Object.fromEntries(REVIEW_DIMENSIONS.map(dimension => [dimension, itemSchema]))};
   let raw: unknown;
-  try { raw = await ai.run(selectModel(model), {
+  let deadline: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const timedOut = new Promise<never>((_,reject) => {
+      deadline = setTimeout(() => reject(new ExplanationError('timeout')), timeoutMs);
+    });
+    raw = await Promise.race([timedOut, ai.run(selectModel(model), {
     messages: [
       {role: "system", content: EXPLANATION_INSTRUCTIONS},
       {role: "user", content: JSON.stringify({task, gates: criteria})},
     ],
     response_format: {type: "json_schema", json_schema: schema},
     temperature: 0, max_tokens: 4500, reasoning_effort: "low", stream: false,
-  }); } catch { throw new ExplanationError("provider"); }
+    })]);
+  } catch (cause) {
+    if (cause instanceof ExplanationError && cause.code === "timeout") throw cause;
+    throw new ExplanationError("provider");
+  } finally { if (deadline !== undefined) clearTimeout(deadline); }
   let response: unknown;
   try { response = extractExplanationResponse(raw); }
-  catch { throw new ExplanationError("invalid_json"); }
+  catch (cause) { throw new ExplanationError(cause instanceof InferenceError && cause.kind === "truncated" ? "truncated" : "invalid_json"); }
   if (!record(response) || Object.keys(response).some(k => !REVIEW_DIMENSIONS.includes(k as typeof REVIEW_DIMENSIONS[number])))
     throw new ExplanationError("invalid_shape");
   const explanations: Record<string, string> = {};
