@@ -106,10 +106,12 @@ function requestIdFrom(request: Request): string {
 }
 function logApi(level: "info" | "warn" | "error", event: string, fields: Record<string, string | number | boolean>): void {
   // All call sites use fixed labels and primitive allowlisted values.
-  console[level](event, fields);
+  try { console[level](event, fields); } catch { /* diagnostics must not break a request */ }
 }
 const CLIENT_EVENTS = new Set(["health_failed","review_failed","ui_error","unhandled_rejection","copy_failed"]);
-const CLIENT_CATEGORIES = new Set(["http","network","timeout","invalid_response","auth","client","unknown"]);
+const CLIENT_CATEGORIES = new Set(["http","network","timeout","cancelled","invalid_response","auth","rate_limit","client","unknown"]);
+const CLIENT_STAGES = new Set(["health","quick_scan","explanation","original","ui","clipboard"]);
+const API_ENDPOINTS: Record<string,string> = {"/api/analyze":"analyze","/api/analyze-v2":"analyze-v2","/api/quick-scan":"quick-scan","/api/explain-scan":"explain-scan","/api/health":"health","/api/client-events":"client-events","/api/feedback":"feedback","/api/admin/login":"admin-login","/api/admin/logout":"admin-logout","/api/admin/session":"admin-session","/api/admin/test-cases":"admin-test-cases"};
 
 async function handleApi(request: Request, env: WorkerEnv, requestId: string): Promise<Response> {
     const { pathname } = new URL(request.url);
@@ -226,14 +228,16 @@ async function handleApi(request: Request, env: WorkerEnv, requestId: string): P
       if (!payload || typeof payload !== "object" || Array.isArray(payload))
         return error("INVALID_CLIENT_EVENT", "Invalid diagnostic event.", 422);
       const entry = payload as Record<string, unknown>;
-      if (Object.keys(entry).some(k => !["event","category","durationMs","status"].includes(k)) ||
+      if (Object.keys(entry).some(k => !["event","category","durationMs","status","stage"].includes(k)) ||
           typeof entry.event !== "string" || !CLIENT_EVENTS.has(entry.event) ||
           typeof entry.category !== "string" || !CLIENT_CATEGORIES.has(entry.category) ||
+          (entry.stage !== undefined && (typeof entry.stage !== "string" || !CLIENT_STAGES.has(entry.stage))) ||
           !Number.isInteger(entry.status) || (entry.status as number) < 0 || (entry.status as number) > 599 ||
           !Number.isInteger(entry.durationMs) || (entry.durationMs as number) < 0 || (entry.durationMs as number) > 300000)
         return error("INVALID_CLIENT_EVENT", "Invalid diagnostic event.", 422);
       logApi("warn", "issuelint.client_event", {
         requestId, event: entry.event, category: entry.category,
+        ...(typeof entry.stage === "string" ? {stage:entry.stage} : {}),
         status: entry.status as number, durationMs: entry.durationMs as number,
       });
       return json({ ok: true });
@@ -292,11 +296,12 @@ async function handleApi(request: Request, env: WorkerEnv, requestId: string): P
         if (!gates) return error("INVALID_ASSESSMENTS", "Expected eleven screening decisions.", 422);
         if (!env.AI) return error("AI_DISABLED", "Explanations are unavailable.", 503);
         const started = Date.now();
+        logApi("info", "issuelint.explanation_started", {requestId, checked:gates.length});
         try {
           const result = await explainDecisions(task, gates, env.AI, env.AI_MODEL, ({dimension, code}) =>
             logApi("warn", "issuelint.explanation_gate_rejected", {requestId, dimension, category: code}));
-          logApi("info", "issuelint.explanation_result", {requestId, durationMs: Date.now()-started,
-            unavailable: result.unavailable?.length ?? 0});
+          logApi(result.unavailable?.length ? "warn" : "info", "issuelint.explanation_result", {requestId, durationMs: Date.now()-started,
+            unavailable: result.unavailable?.length ?? 0, outcome: result.unavailable?.length ? "partial" : "complete"});
           return json(result);
         } catch (cause) {
           logApi("warn", "issuelint.explanation_failed", {requestId, durationMs: Date.now()-started,
@@ -471,26 +476,23 @@ export default {
     }
     const requestId = requestIdFrom(request);
     const started = Date.now();
-    if (pathname === "/api/analyze" || pathname === "/api/analyze-v2")
-      logApi("info", "issuelint.request_started",
-        {requestId, endpoint: pathname === "/api/analyze" ? "analyze" : "analyze-v2"});
+    const endpoint = Object.hasOwn(API_ENDPOINTS, pathname) ? API_ENDPOINTS[pathname] : "unknown-api";
+    const isReview = ["analyze","analyze-v2","quick-scan","explain-scan"].includes(endpoint);
+    if (isReview) logApi("info", "issuelint.request_started", {requestId, endpoint});
     try {
       const response = await handleApi(request, env, requestId);
       response.headers.set("X-Request-ID", requestId);
       if (pathname.startsWith("/api/admin/"))
         for(const [name,value] of Object.entries(ADMIN_RESPONSE_HEADERS))response.headers.set(name,value);
-      if (pathname === "/api/analyze" || pathname === "/api/analyze-v2" ||
-          (pathname !== "/api/health" && response.status >= 400))
+      if (isReview || response.status >= 400)
         logApi(response.status >= 500 ? "error" : response.status >= 400 ? "warn" : "info",
           "issuelint.request_finished", {
-            requestId, endpoint: pathname === "/api/analyze" ? "analyze" :
-              pathname === "/api/analyze-v2" ? "analyze-v2" : "client_or_other",
-            status: response.status, durationMs: Date.now()-started
+            requestId, endpoint, status: response.status, durationMs: Date.now()-started
           });
       return response;
     } catch {
       // Last-resort boundary: do not leak exception messages, stacks or source data.
-      logApi("error", "issuelint.unhandled_request_error", {requestId, endpoint:"api", durationMs:Date.now()-started});
+      logApi("error", "issuelint.unhandled_request_error", {requestId, endpoint, durationMs:Date.now()-started});
       return json({error:"INTERNAL_ERROR",message:"The service encountered an error."},500,{"X-Request-ID":requestId});
     }
   }
