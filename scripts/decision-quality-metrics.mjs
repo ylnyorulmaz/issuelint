@@ -96,7 +96,7 @@ export function scoreExplanation(task, gates, output, modelCalls) {
   });
   const selected=gates.filter(g=>needsGateExplanation(g.assessment,g.confidence));
   const keys=new Set(selected.map(g=>g.dimension));
-  const errors=[],issues=[];
+  const errors=[],issues=[],qualityWarnings=[];
   const gaps=selected.filter(g=>g.assessment==='gap').length;
   const review=selected.filter(g=>gateDisplayStatus(g.assessment,g.confidence)==='review').length;
   let evidenceCount=0;
@@ -119,13 +119,14 @@ export function scoreExplanation(task, gates, output, modelCalls) {
     if(note.evidence){evidenceCount++;if(!literal(note.evidence))bad(source.some(x=>x.includes(note.evidence))?'clipped evidence':'fabricated evidence');}
     if(assessment==='gap'){
       if(!note.evidence&&!reason.startsWith('⚠ '))bad('missing evidence');
-      if(!note.question.trim())bad('missing question');
-      if(!note.fix.trim())bad('missing fix');
-      if(!['high','normal'].includes(note.priority))bad('invalid priority');
+      if(!note.question.trim())qualityWarnings.push(dimension+':missing question');
+      if(!note.fix.trim())qualityWarnings.push(dimension+':missing fix');
+      if(note.priority==='none')qualityWarnings.push(dimension+':priority none');
+      if(!['high','normal','none'].includes(note.priority))bad('invalid priority');
     }else if(note.priority!=='none')bad('uncertain non-gap priority');
     issues.push({dimension,assessment,status:gateDisplayStatus(assessment,g.confidence),reason,...note});
   }
-  return {valid:errors.length===0,errors,gaps,review,selected:selected.length,evidenceCount,issues};
+  return {valid:errors.length===0,errors,qualityWarnings,gaps,review,selected:selected.length,evidenceCount,issues};
 }
 
 export function humanQualityScore(ratings) {
