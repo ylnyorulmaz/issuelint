@@ -3,6 +3,7 @@
  */
 import { REVIEW_DIMENSIONS, type ReviewDimension } from "./review-v2.ts";
 import type { Task } from "./schema.ts";
+import { GATE_QUESTIONS } from "../src/gate-questions.ts";
 
 export const DECISION_MODEL = "gemini-decision-1";
 export const DECISION_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/decisions";
@@ -37,67 +38,67 @@ type Rubric = { question: string; clear: string; gap: string; not_applicable: st
 /** Domain-agnostic rubrics; missing optional bureaucracy is never automatically a gap. */
 export const DECISION_RUBRICS: Record<ReviewDimension, Rubric> = {
   contradictions: {
-    question: "Are any requirements contradictory?",
+    question: GATE_QUESTIONS.contradictions,
     clear: "Requirements are compatible.",
     gap: "Explicit requirements conflict.",
     not_applicable: "No requirements to compare.",
   },
   actionability: {
-    question: "Can the assignee start the work?",
+    question: GATE_QUESTIONS.actionability,
     clear: "A meaningful first step is possible.",
     gap: "A missing decision or prerequisite prevents a meaningful start.",
     not_applicable: "No execution is requested.",
   },
   scope: {
-    question: "Is it clear what is included and excluded?",
+    question: GATE_QUESTIONS.scope,
     clear: "Included work is identifiable or explicitly delegated.",
     gap: "Different plausible boundaries materially change the work.",
     not_applicable: "No scope boundary is relevant.",
   },
   granularity: {
-    question: "Is this a single, cohesive unit of work?",
+    question: GATE_QUESTIONS.granularity,
     clear: "One cohesive objective or tightly related deliverables.",
     gap: "Unrelated objectives should be separate work units.",
     not_applicable: "No work unit is requested.",
   },
   behavior: {
-    question: "Is it clear how the requested change should behave?",
+    question: GATE_QUESTIONS.behavior,
     clear: "Observable behavior is specified or explicitly delegated; internal implementation choices may remain open.",
     gap: "Different plausible observable behaviors satisfy the request, but a material choice is unresolved. A feature name alone does not specify behavior.",
     not_applicable: "No behavior or process change is relevant.",
   },
   completion: {
-    question: "Is it clear how to determine whether the work is done?",
+    question: GATE_QUESTIONS.completion,
     clear: "A concrete deliverable or acceptance condition identifies done; atomic tasks need no extra criteria.",
     gap: "Different materially incomplete outcomes could be accepted as done. A deadline alone is not an acceptance condition.",
     not_applicable: "No completion decision is relevant.",
   },
   outcome: {
-    question: "Is the intended result clear?",
+    question: GATE_QUESTIONS.outcome,
     clear: "The intended result or deliverable is identifiable.",
     gap: "The intended result is materially ambiguous or missing.",
     not_applicable: "No outcome is relevant.",
   },
   references: {
-    question: "Are all required references identifiable?",
+    question: GATE_QUESTIONS.references,
     clear: "Required artifacts are supplied or identifiable by a usable locator.",
     gap: "A required artifact is mentioned but cannot be identified from the supplied text.",
     not_applicable: "No external artifact is required.",
   },
   dependencies: {
-    question: "Are there unresolved dependencies?",
+    question: GATE_QUESTIONS.dependencies,
     clear: "Stated prerequisites are resolved or workable.",
     gap: "A stated prerequisite, approval, access or sequence remains materially unresolved.",
     not_applicable: "No dependency is indicated.",
   },
   clarity: {
-    question: "Is the task unambiguous?",
+    question: GATE_QUESTIONS.clarity,
     clear: "Wording has one reasonable meaning.",
     gap: "Ambiguous wording materially changes interpretation; missing details alone are not unclear wording.",
     not_applicable: "No interpretable instruction exists.",
   },
   feasibility: {
-    question: "Is there an explicit feasibility problem?",
+    question: GATE_QUESTIONS.feasibility,
     clear: "No explicit hard obstacle is established.",
     gap: "The supplied facts establish a material implementation obstacle.",
     not_applicable: "No feasibility assessment is relevant.",
