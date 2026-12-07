@@ -51,13 +51,13 @@ export function QuickScanScorecard(props: {data:ApiQuickScanResult; detailed?: b
         const heading = () => <>
           <span class="quick-scan-index">{String(index()+1).padStart(2,'0')}</span>
           <strong>{LABELS[gate.dimension]}</strong>
-          <span class={'quick-scan-mark '+(gate.assessment==='gap'?'issue':'pass')}
-            role="img" aria-label={gate.assessment==='gap'?'Potential issue':
-              gate.assessment==='not_applicable'?'Not applicable — no issue flagged':'No issue flagged'}>
-            {gate.assessment==='gap'?'✕':'✓'}
+          <span class={'quick-scan-mark '+(gate.assessment==='gap'?'issue':gate.assessment==='not_applicable'?'na':'pass')}
+            aria-label={gate.assessment==='gap'?'Not OK':gate.assessment==='not_applicable'?'Not applicable':'OK'}>
+            {gate.assessment==='gap'?'NOT OK':gate.assessment==='not_applicable'?'N/A':'OK'}
           </span>
+          <span class="quick-scan-confidence" title="Gemini confidence in its selected label, not a guarantee of correctness">{(gate.confidence*100).toFixed(1)}%</span>
         </>;
-        return <li>{props.detailed
+        return <li>{props.detailed && gate.assessment==='gap'
           ? <details class="scan-disclosure">
               <summary class="quick-scan-row">{heading()}<span class="scan-chevron" aria-hidden="true">⌄</span></summary>
               <div class="scan-detail">
@@ -77,6 +77,6 @@ export function QuickScanScorecard(props: {data:ApiQuickScanResult; detailed?: b
           <p><strong>Suggested fix</strong> {issue.fix}</p></div>}
       </For>
     </details>}
-    <p class="quick-scan-note">✓ means no issue flagged or not applicable. ✕ means a potential issue. Analyze v2 explains these same decisions.</p>
+    <p class="quick-scan-note">OK = no material issue. NOT OK = potential issue. N/A = not applicable. Percentages show Gemini's confidence in each decision. Analyze v2 explains only NOT OK results.</p>
   </section>;
 }
