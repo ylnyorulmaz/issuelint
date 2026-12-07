@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../worker/index.ts';
+import { explainDecisions } from '../worker/decision-explanation.ts';
 import { REVIEW_DIMENSIONS } from '../worker/review-v2.ts';
 
 const gates = REVIEW_DIMENSIONS.map(d => d === 'behavior' ? 'gap' : 'clear');
@@ -20,6 +21,9 @@ test('explanation uses the canonical preset and fixed assessments without Gemini
     assert.deepEqual(input.gates.map(g => g.assessment), gates);
     assert.ok(input.gates.every(g => g.question && g.criterion));
     assert.match(request.messages[0].content, /Gemini alone chooses/);
+    assert.ok(request.messages[0].content.includes("Write the explanation, clarify question, and suggested fix in the same language as the user's input text (keep JSON keys in English)."));
+    assert.match(request.messages[0].content, /target of change/);
+    assert.match(request.messages[0].content, /clarify the intended work before asking for implementation details/);
     assert.equal(request.reasoning_effort, 'low');
     assert.equal(request.max_tokens, 4500);
     assert.match(input.gates.find(g => g.dimension === 'granularity').question, /cohesive/);
@@ -55,6 +59,7 @@ const makeRows = (override = {}) => Object.fromEntries(REVIEW_DIMENSIONS.map(d =
 test('gap requires real evidence and a specific question and fix; invalid output is retryable', async () => {
   for (const override of [
     { evidence: 'invented quotation' }, { evidence: 'Software' }, { evidence: '' },
+    { evidence: 'Add dark mo' }, { evidence: 'dd dark mode' },
     { question: 'Can you provide more details?' }, { fix: 'Add more details.' },
     { fix: '' }, { question: '' }, { priority: 'none' }, { grounding: 'unknown' },
     { assessment: 'clear' },
@@ -65,14 +70,14 @@ test('gap requires real evidence and a specific question and fix; invalid output
 });
 test('limited grounding is transparent and cannot change Gemini or create a high-priority issue', async () => {
   const response = await send({ AI: {run: async () => ({response:makeRows({
-    reason: 'The text does not establish the missing activation choice.',
+    reason: 'Source support is limited: the text does not establish the missing activation choice.',
     evidence: '', grounding: 'limited', priority: 'high',
     question: 'Is the activation rule already defined elsewhere?',
     fix: 'If needed, add activation: [confirmed rule].',
   })})} });
   assert.equal(response.status, 200);
   const data = await response.json();
-  assert.match(data.explanations.behavior, /Source support.*limited/);
+  assert.match(data.explanations.behavior, /^⚠ Source support.*limited/);
   assert.equal(data.details.behavior.priority, 'normal');
   assert.equal(data.details.behavior.evidence, '');
   assert.equal(data.details.behavior.fix, 'If needed, add activation: [confirmed rule].');
@@ -90,4 +95,28 @@ test('complete JSON after whitespace length stop is validated, incomplete JSON i
   assert.equal((await good.json()).details.behavior.evidence, 'Add dark mode');
   const bad = await send({ AI: {run: async () => reply(JSON.stringify(payload).slice(0,-1))} });
   assert.equal(bad.status, 502);
+});
+
+test('word boundaries are enforced in multilingual source fields and later complete occurrences are accepted', async () => {
+  const task = {title:'Süreç iyileştirme', description:'Önceki sürüm değişiklikleri sonrasında işleyiş bozulabiliyor. Kontrol kapsamı belirlenmedi. Ön kontrol yapılır.',
+    type:'Request',domain:'Other',criteria:'',context:''};
+  const fixed = REVIEW_DIMENSIONS.map(dimension => ({dimension,assessment:dimension==='scope'?'gap':'clear'}));
+  const rows = evidence => Object.fromEntries(REVIEW_DIMENSIONS.map(d=>[d,{
+    reason: 'İşin sınırları açıkça belirtilmemiş.',
+    evidence: d==='scope'?evidence:'',
+    question: 'Hangi kontroller kapsama alınmalı?',
+    fix: 'Kapsam: [kontrol edilecek iş akışları].',
+    priority: 'normal',grounding: 'supported',
+  }]));
+  const run = evidence => explainDecisions(task,fixed,{run:async()=>({response:rows(evidence)})});
+  for (const quote of ['işleyiş bozu','zulabiliyor','“işleyiş bozu”'])
+    await assert.rejects(()=>run(quote),/Missing source evidence/);
+  assert.equal((await run('işleyiş bozulabiliyor')).details.scope.evidence,'işleyiş bozulabiliyor');
+  assert.equal((await run('kontrol')).details.scope.evidence,'kontrol');
+  const limited = rows('');
+  limited.scope.grounding='limited';
+  limited.scope.reason='Kaynak metin bu kararı doğrulamak için yeterli değil.';
+  const result=await explainDecisions(task,fixed,{run:async()=>({response:limited})});
+  assert.equal(result.explanations.scope,'⚠ Kaynak metin bu kararı doğrulamak için yeterli değil.');
+  assert.equal(result.details.scope.fix,'Kapsam: [kontrol edilecek iş akışları].');
 });
