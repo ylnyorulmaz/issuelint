@@ -416,9 +416,8 @@ export async function explainScanLive(input: Task | {exampleId: string}, scan: A
     if (detail && (!object(detail) || !['evidence','question','fix','priority'].every(k => typeof detail[k] === 'string')))
       throw new ApiError('INVALID_RESPONSE','Invalid explanation details. Retry Analyze v2.',response.status,requestId);
     const gap = scan.gates.some(gate => gate.dimension === d && gate.assessment === 'gap');
-    if (gap && (!detail || !detail.question.trim() || !detail.fix.trim() ||
-      !['high','normal'].includes(detail.priority)))
-      throw new ApiError('EXPLANATION_FAILED', 'A suggested fix or clarification is missing. Retry Analyze v2 for complete explanations.', 502, requestId);
+    if (!detail || !['high','normal','none'].includes(detail.priority))
+      throw new ApiError('INVALID_RESPONSE','Invalid explanation details. Retry Analyze v2.',response.status,requestId);
     return [d, {reason: notes[d], evidence: detail?.evidence ?? '', question: detail?.question ?? '',
       fix: detail?.fix ?? '', priority: gap ? detail.priority : 'none'}];
   })) as ScanExplanations;
