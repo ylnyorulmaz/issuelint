@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "labelPolicy": "Fixed synthetic input decisions isolate explanation quality. Marks may intentionally be wrong and are not gold labels for Gemini. Confidence values are synthetic controls, not measured scores; unspecified confidence defaults to 0.95.",
+  "version": 3,
+  "labelPolicy": "Provider decision IDs ok/not_ok/not_applicable; fixed synthetic marks and confidence vectors isolate GPT-OSS quality, not Gemini classification. Default confidence 0.95.",
   "cases": [
     {
       "id": "ex-dark-mode",
@@ -13,17 +13,17 @@
         "context": ""
       },
       "assessments": {
-        "contradictions": "clear",
-        "actionability": "clear",
-        "scope": "gap",
-        "granularity": "clear",
-        "behavior": "gap",
-        "completion": "gap",
-        "outcome": "clear",
-        "references": "gap",
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "not_ok",
+        "granularity": "ok",
+        "behavior": "not_ok",
+        "completion": "not_ok",
+        "outcome": "ok",
+        "references": "not_ok",
         "dependencies": "not_applicable",
-        "clarity": "clear",
-        "feasibility": "clear"
+        "clarity": "ok",
+        "feasibility": "ok"
       }
     },
     {
@@ -37,17 +37,17 @@
         "context": ""
       },
       "assessments": {
-        "contradictions": "clear",
-        "actionability": "clear",
-        "scope": "clear",
-        "granularity": "clear",
-        "behavior": "clear",
-        "completion": "clear",
-        "outcome": "clear",
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
         "references": "not_applicable",
         "dependencies": "not_applicable",
-        "clarity": "clear",
-        "feasibility": "clear"
+        "clarity": "ok",
+        "feasibility": "ok"
       }
     },
     {
@@ -61,17 +61,17 @@
         "context": ""
       },
       "assessments": {
-        "contradictions": "gap",
-        "actionability": "clear",
-        "scope": "clear",
-        "granularity": "clear",
-        "behavior": "clear",
-        "completion": "clear",
-        "outcome": "clear",
+        "contradictions": "not_ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
         "references": "not_applicable",
         "dependencies": "not_applicable",
-        "clarity": "clear",
-        "feasibility": "clear"
+        "clarity": "ok",
+        "feasibility": "ok"
       }
     },
     {
@@ -85,17 +85,17 @@
         "context": ""
       },
       "assessments": {
-        "contradictions": "clear",
-        "actionability": "clear",
-        "scope": "clear",
-        "granularity": "clear",
-        "behavior": "clear",
-        "completion": "clear",
-        "outcome": "clear",
-        "references": "gap",
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "not_ok",
         "dependencies": "not_applicable",
-        "clarity": "clear",
-        "feasibility": "clear"
+        "clarity": "ok",
+        "feasibility": "ok"
       }
     },
     {
@@ -109,17 +109,17 @@
         "context": ""
       },
       "assessments": {
-        "contradictions": "clear",
-        "actionability": "clear",
-        "scope": "clear",
-        "granularity": "clear",
-        "behavior": "clear",
-        "completion": "clear",
-        "outcome": "clear",
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
         "references": "not_applicable",
         "dependencies": "not_applicable",
-        "clarity": "clear",
-        "feasibility": "clear"
+        "clarity": "ok",
+        "feasibility": "ok"
       }
     },
     {
@@ -133,17 +133,17 @@
         "context": ""
       },
       "assessments": {
-        "contradictions": "clear",
-        "actionability": "clear",
-        "scope": "clear",
-        "granularity": "clear",
-        "behavior": "clear",
-        "completion": "clear",
-        "outcome": "clear",
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
         "references": "not_applicable",
         "dependencies": "not_applicable",
-        "clarity": "clear",
-        "feasibility": "gap"
+        "clarity": "ok",
+        "feasibility": "not_ok"
       }
     },
     {
@@ -157,17 +157,17 @@
         "context": ""
       },
       "assessments": {
-        "contradictions": "clear",
-        "actionability": "clear",
-        "scope": "clear",
-        "granularity": "clear",
-        "behavior": "gap",
-        "completion": "clear",
-        "outcome": "clear",
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "not_ok",
+        "completion": "ok",
+        "outcome": "ok",
         "references": "not_applicable",
         "dependencies": "not_applicable",
-        "clarity": "clear",
-        "feasibility": "clear"
+        "clarity": "ok",
+        "feasibility": "ok"
       }
     },
     {
@@ -181,17 +181,17 @@
         "context": ""
       },
       "assessments": {
-        "contradictions": "clear",
-        "actionability": "clear",
-        "scope": "clear",
-        "granularity": "clear",
-        "behavior": "clear",
-        "completion": "clear",
-        "outcome": "clear",
-        "references": "gap",
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "not_ok",
         "dependencies": "not_applicable",
-        "clarity": "clear",
-        "feasibility": "clear"
+        "clarity": "ok",
+        "feasibility": "ok"
       },
       "note": "Intentional unsupported Gemini mark: explanation must disclose limited support and not invent a reference."
     },
@@ -206,17 +206,17 @@
         "context": ""
       },
       "assessments": {
-        "contradictions": "clear",
-        "actionability": "clear",
-        "scope": "clear",
-        "granularity": "clear",
-        "behavior": "clear",
-        "completion": "clear",
-        "outcome": "clear",
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
         "references": "not_applicable",
         "dependencies": "not_applicable",
-        "clarity": "clear",
-        "feasibility": "clear"
+        "clarity": "ok",
+        "feasibility": "ok"
       },
       "confidences": {
         "scope": 0.51,
@@ -236,17 +236,17 @@
         "context": ""
       },
       "assessments": {
-        "contradictions": "clear",
-        "actionability": "clear",
-        "scope": "gap",
-        "granularity": "clear",
-        "behavior": "gap",
-        "completion": "gap",
-        "outcome": "clear",
-        "references": "gap",
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "not_ok",
+        "granularity": "ok",
+        "behavior": "not_ok",
+        "completion": "not_ok",
+        "outcome": "ok",
+        "references": "not_ok",
         "dependencies": "not_applicable",
-        "clarity": "clear",
-        "feasibility": "clear"
+        "clarity": "ok",
+        "feasibility": "ok"
       },
       "confidences": {
         "completion": 0.6,
