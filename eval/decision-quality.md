@@ -5,7 +5,7 @@ Gemini is the sole homepage decision authority. GPT-OSS only explains NOT OK and
 ## Fixtures
 
 - 27 existing sensitivity cases with explicit partial gate labels.
-- 23 existing golden cases: expected means gap, outside allowed means non-gap (clear or N/A), allowed-but-not-expected is deliberately unscored.
+- 23 existing golden tasks with explicit reviewed candidate labels in decision-golden-labels.json; omitted dimensions are unscored, not implicit negatives. The legacy golden file is unchanged.
 - 50 new assistant-authored cross-domain regression cases (25 paired controls). Review labels independently before treating them as a gold standard. Some fixtures overlap semantically; 100 IDs are not 100 independent real-world tasks.
 - 10 separate fixed-decision explanation controls (including low-confidence OK, N/A and NOT OK, exact 70% boundary, and a no-call case), including one intentionally unsupported red mark. GPT-OSS receives the fixed marks because these are its input contract, not an oracle for Gemini.
 
@@ -33,7 +33,7 @@ The explanation evaluation uses the actual selected branch's production inferenc
 
 Reports retain Gemini confidence and option probabilities, score original labels (OK / NOT OK / N/A; internal clear / gap / not_applicable), and separately report review rate, firm vs review accuracy, fraction of model errors and missed gaps caught by NEEDS REVIEW, and confidence bins. ECE is computed only for exactly labelled examples; coarse non-gap labels are excluded from exact calibration. These are diagnostic metrics, not new release thresholds. A yellow label never corrects a raw Gemini error. Undefined ratios are null.
 
-The explanation controls pass synthetic confidence vectors to the actual engine, verify sparse output and exact call count (zero if every gate is OK/N/A at >=70%, otherwise one), and reject unavailable or extraneous results. A yellow original OK/N/A may omit questions/fixes and must not gain priority; a yellow original NOT OK still requires the original gap contract. Both partial results and provider errors count as failed evaluation runs. Reports use version 2; regenerate baselines with this runner. Explanation comparisons require engines supporting the current sparse red/yellow contract.
+The explanation controls pass synthetic confidence vectors to the actual engine, verify sparse output and exact call count (zero if every gate is OK/N/A at >=70%, otherwise one), and reject unavailable or extraneous results. All selected gates may have empty clarification/fix fields and priority none without structural failure (PR #72). Missing actions and unprioritized original gaps are counted as quality warnings and assessed semantically rather than discarding valid explanations. Original OK/N/A must not gain priority. Both partial results and provider errors count as failed evaluation runs. Reports use version 2; regenerate baselines with this runner because fixture content/labels changed. Explanation comparisons require engines supporting the current sparse red/yellow contract.
 
 ## Gates
 
