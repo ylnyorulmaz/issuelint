@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { REVIEW_DIMENSIONS } from '../worker/review-v2.ts';
 import { sensitivityCases } from '../eval/decision-sensitivity.mjs';
 import { assertGates, scoreDecision, summarizeDecisions, scoreExplanation, humanQualityScore,
-  compareDecisions, releaseChecks } from '../scripts/decision-quality-metrics.mjs';
+  compareDecisions, compareFixtureErrors, releaseChecks } from '../scripts/decision-quality-metrics.mjs';
 
 const gates = (marks={}) => REVIEW_DIMENSIONS.map(dimension=>({dimension,assessment:marks[dimension]??'clear'}));
 test('100 curated fixture IDs; every gate has positive and negative regression controls',async()=>{
@@ -66,4 +66,10 @@ test('semantic ratings are weighted and missing scores never count as a pass',()
   const ratings={explanation:5,evidence:5,question:4,fix:4,priority:5,conciseness:5};
   assert.equal(humanQualityScore(ratings),92);
   assert.throws(()=>humanQualityScore({...ratings,fix:null}));
+});
+
+test('a fixed ticket cannot hide a newly broken ticket in aggregate metrics',()=>{
+  const row=(id,actual)=>({id,scored:[{dimension:'scope',expected:'gap',actual}]});
+  assert.deepEqual(compareFixtureErrors([row('a','clear'),row('b','gap')],
+    [row('a','gap'),row('b','clear')]),[{id:'b',dimension:'scope',expected:'gap',beforeErrors:0,afterErrors:1,runs:1}]);
 });
