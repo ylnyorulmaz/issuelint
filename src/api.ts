@@ -1,3 +1,4 @@
+import { needsGateExplanation } from './gate-status.ts';
 import type { Task } from './analyzer';
 import { newRequestId, safeRequestId, logClient } from './diagnostics.ts';
 
@@ -373,7 +374,7 @@ export async function explainScanLive(input: Task | {exampleId: string}, scan: A
   token: string, signal: AbortSignal, suppliedId?: string): Promise<ScanExplanations> {
   const id = safeRequestId(suppliedId) ?? newRequestId();
   const started = Date.now();
-  const gapKeys = scan.gates.filter(g=>g.assessment==='gap').map(g=>g.dimension);
+  const gapKeys = scan.gates.filter(g=>needsGateExplanation(g.assessment,g.confidence)).map(g=>g.dimension);
   const emptyNote = {reason:'',evidence:'',question:'',fix:'',priority:'none'};
   if (!gapKeys.length) return Object.fromEntries(DECISION_DIMENSIONS.map(d=>[d,{...emptyNote}])) as ScanExplanations;
   logClient('info','explanation_request',{requestId:id});
@@ -418,7 +419,7 @@ export async function explainScanLive(input: Task | {exampleId: string}, scan: A
     if (gap && (!detail || !detail.question.trim() || !detail.fix.trim() ||
       !['high','normal'].includes(detail.priority)))
       throw new ApiError('EXPLANATION_FAILED', 'A suggested fix or clarification is missing. Retry Analyze v2 for complete explanations.', 502, requestId);
-    return [d, {reason: notes[d], evidence: detail?.evidence ?? '', question: gap ? detail.question : '',
-      fix: gap ? detail.fix : '', priority: gap ? detail.priority : 'none'}];
+    return [d, {reason: notes[d], evidence: detail?.evidence ?? '', question: detail?.question ?? '',
+      fix: detail?.fix ?? '', priority: gap ? detail.priority : 'none'}];
   })) as ScanExplanations;
 }
