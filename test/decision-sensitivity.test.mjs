@@ -80,12 +80,12 @@ for (const [dimension, title, ambiguous, resolved] of pairs) {
   cases.push({ title, description: resolved, expected: { [dimension]: 'clear' } });
 }
 
-test('all eleven questions use the same material-gap polarity', () => {
+test('all eleven questions use explicit OK / NOT OK / N/A criteria', () => {
   const payload = buildDecisionPayload(darkMode);
   for (const dimension of REVIEW_DIMENSIONS) {
     const q = payload.questions[dimension];
-    assert.match(q.instructions.split('\n')[0], /^Is there a material /);
-    assert.deepEqual(Object.keys(q.criteria), ['clear', 'gap', 'not_applicable']);
+    assert.match(q.instructions, /Match the criteria, not yes\/no polarity/);
+    assert.deepEqual(Object.keys(q.criteria), ['ok', 'not_ok', 'not_applicable']);
   }
 });
 
@@ -112,7 +112,7 @@ for (const [index, { expected, ...fields }] of cases.entries()) {
     assert.deepEqual(JSON.parse(payload.input).task, task);
     assert.ok(!payload.input.includes('"expected"'));
     for (const [dimension, assessment] of Object.entries(expected))
-      assert.ok(Object.hasOwn(payload.questions[dimension].criteria, assessment));
+      assert.ok(Object.hasOwn(payload.questions[dimension].criteria, assessment==='clear'?'ok':assessment==='gap'?'not_ok':assessment));
   });
 
   test('live sensitivity case ' + index + ' — ' + task.title, {

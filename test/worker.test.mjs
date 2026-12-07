@@ -955,9 +955,9 @@ test("Quick Scan runs only Gemini and exposes eleven compact classifications",as
     geminiCalls++;
     assert.equal(JSON.parse(opts.body).model,'gemini-decision-1');
     return new Response(JSON.stringify({answers:Object.fromEntries(REVIEW_DIMENSIONS.map((dimension,i)=>[
-      dimension,{choice:i===0?'gap':i===1?'not_applicable':'clear',
-        confidence:.93,probabilities:i===0?{clear:.03,gap:.93,not_applicable:.04}:
-          i===1?{clear:.04,gap:.03,not_applicable:.93}:{clear:.93,gap:.04,not_applicable:.03}}
+      dimension,{choice:i===0?'not_ok':i===1?'not_applicable':'ok',
+        confidence:.93,probabilities:i===0?{ok:.03,not_ok:.93,not_applicable:.04}:
+          i===1?{ok:.04,not_ok:.03,not_applicable:.93}:{ok:.93,not_ok:.04,not_applicable:.03}}
     ]))}),{status:200});
   };
   const {env}=makeEnv({GEMINI_API_KEY:'server-only-test-key',AI:{
@@ -977,9 +977,10 @@ test("Quick Scan runs only Gemini and exposes eleven compact classifications",as
     assert.equal(data.scan.gates.length,11);
     assert.equal(data.scan.gates[0].assessment,'gap');
     assert.equal(data.scan.gates[1].assessment,'not_applicable');
-    assert.deepEqual(Object.keys(data.scan.gates[0]).sort(),['assessment','dimension']);
+    assert.deepEqual(Object.keys(data.scan.gates[0]).sort(),['assessment','confidence','dimension']);
     assert.equal(data.scan.audit,undefined);
     assert.equal(data.scan.gates[0].probabilities,undefined);
+    assert.equal(data.scan.gates[0].confidence,.93);
     assert.equal(geminiCalls,1);
     assert.equal(workersCalls,0);
   }finally{globalThis.fetch=old;}
@@ -1018,7 +1019,7 @@ test('public examples use the server task on both homepage routes', async () => 
     calls++;
     assert.ok(options.body.includes(expectedTask.title));
     return Response.json({ answers: Object.fromEntries(REVIEW_DIMENSIONS.map(dimension =>
-      [dimension, { choice: 'clear', confidence: 1, probabilities: { clear: 1, gap: 0, not_applicable: 0 } }])) });
+      [dimension, { choice: 'ok', confidence: 1, probabilities: { ok: 1, not_ok: 0, not_applicable: 0 } }])) });
   };
   try {
     for (const route of ['/api/quick-scan', '/api/analyze-v2']) {
@@ -1043,7 +1044,7 @@ test('explanation failure is correlated and logs only typed diagnostics', async(
     const {env}=makeEnv({AI:{async run(){throw Error('PRIVATE_RAW_MODEL_ERROR');}}});
     const request=new Request(url+'/api/explain-scan',{method:'POST',headers:{
       'content-type':'application/json','X-Request-ID':'explanation-trace-123',
-      'X-Scan-Assessments':Array(11).fill('clear').join(',')
+      'X-Scan-Assessments':['gap',...Array(10).fill('clear')].join(',')
     },body:JSON.stringify({exampleId:'software'})});
     const res=await worker.fetch(request,env);
     assert.equal(res.status,502);

@@ -4,11 +4,12 @@ import worker from '../worker/index.ts';
 import { explainDecisions } from '../worker/decision-explanation.ts';
 import { REVIEW_DIMENSIONS } from '../worker/review-v2.ts';
 
-const gates = REVIEW_DIMENSIONS.map(d => d === 'behavior' ? 'gap' : 'clear');
-const notes = Object.fromEntries(REVIEW_DIMENSIONS.map(d => [d, 'Test explanation for ' + d]));
+const gates = REVIEW_DIMENSIONS.map(d => ['behavior','references'].includes(d) ? 'gap' : 'clear');
+const issueKeys = ['behavior','references'];
+const notes = Object.fromEntries(issueKeys.map(d => [d, 'Test explanation for ' + d]));
 function send(env, body = { exampleId: 'software' }, choices = gates) {
   return worker.fetch(new Request('https://example.org/api/explain-scan', {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Scan-Assessments': choices.join(',') },
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Scan-Assessments': choices.join(','), 'X-Scan-Confidence': Array(11).fill(.91).join(',') },
     body: JSON.stringify(body),
   }), { ANALYZE_ENABLED: 'true', PREVIEW_TOKEN: 'private-test-secret-at-least-24-characters', ...env });
 }
@@ -18,17 +19,20 @@ test('explanation uses the canonical preset and fixed assessments without Gemini
     calls++;
     const input = JSON.parse(request.messages[1].content);
     assert.equal(input.task.title, 'Add dark mode');
-    assert.deepEqual(input.gates.map(g => g.assessment), gates);
-    assert.ok(input.gates.every(g => g.question && g.criterion));
+    assert.deepEqual(input.screening.map(g => g.assessment), gates.map(g=>g==='gap'?'NOT OK':'OK'));
+    assert.ok(input.screening.every(g=>g.confidence===.91));
+    assert.equal(input.issueCount,2);
+    assert.deepEqual(input.issues.map(g=>g.dimension),issueKeys);
+    assert.ok(input.issues.every(g => g.question && g.criterion));
+    assert.deepEqual(request.response_format.json_schema.required,issueKeys);
     assert.match(request.messages[0].content, /Gemini alone chooses/);
     assert.ok(request.messages[0].content.includes("Write the explanation, clarify question, and suggested fix in the same language as the user's input text (keep JSON keys in English)."));
     assert.match(request.messages[0].content, /target of change/);
-    assert.match(request.messages[0].content, /clarify the intended work before asking for implementation details/);
+    assert.match(request.messages[0].content, /clarify it first/);
     assert.equal(request.reasoning_effort, 'low');
     assert.equal(request.max_tokens, 4500);
-    assert.match(input.gates.find(g => g.dimension === 'granularity').question, /cohesive/);
-    return {response: Object.fromEntries(input.gates.map(g => [g.dimension, {
-      reason: g.assessment + ' – ' + notes[g.dimension], evidence: g.dimension === 'scope' ? 'invented quotation' : 'Add dark mode',
+    return {response: Object.fromEntries(input.issues.map(g => [g.dimension, {
+      reason: notes[g.dimension], evidence: g.dimension === 'scope' ? 'invented quotation' : 'Add dark mode',
       question: 'How should the theme activate?', fix: 'Activation: [choose system preference or manual selection].', priority: 'normal', grounding: 'supported'
     }]))};
   }};
@@ -36,8 +40,7 @@ test('explanation uses the canonical preset and fixed assessments without Gemini
   assert.equal(res.status, 200);
   const result = await res.json();
   assert.deepEqual(result.explanations, notes);
-  assert.equal(result.details.scope.evidence, '');
-  assert.equal(result.details.scope.fix, '');
+  assert.equal(result.details.scope, undefined);
   assert.equal(result.details.behavior.evidence, 'Add dark mode');
   assert.equal(result.details.behavior.fix, 'Activation: [choose system preference or manual selection].');
   assert.equal(calls, 1);
@@ -50,7 +53,7 @@ test('invalid assessments and modified public presets cannot trigger an explanat
   assert.equal((await send({AI:{run:async () => ({response:{}})}})).status, 502);
 });
 
-const makeRows = (override = {}) => Object.fromEntries(REVIEW_DIMENSIONS.map(d => [d, {
+const makeRows = (override = {}) => Object.fromEntries(issueKeys.map(d => [d, {
   reason: 'A specific explanation of the submitted task.',
   evidence: 'Add dark mode', question: 'How should the theme activate?',
   fix: 'Activation: [select the activation rule].', priority: 'normal', grounding: 'supported',
@@ -70,7 +73,7 @@ test('invalid gap output is quarantined and valid gates are retained', async () 
     assert.deepEqual(data.unavailable, ['behavior']);
     assert.equal(data.explanations.behavior, undefined);
     assert.equal(data.details.behavior, undefined);
-    assert.ok(data.explanations.scope);
+    assert.ok(data.explanations.references);
   }
 });
 test('limited grounding is transparent and cannot change Gemini or create a high-priority issue', async () => {
@@ -86,9 +89,7 @@ test('limited grounding is transparent and cannot change Gemini or create a high
   assert.equal(data.details.behavior.priority, 'normal');
   assert.equal(data.details.behavior.evidence, '');
   assert.equal(data.details.behavior.fix, 'If needed, add activation: [confirmed rule].');
-  assert.equal(data.details.scope.question, '');
-  assert.equal(data.details.scope.fix, '');
-  assert.equal(data.details.scope.priority, 'none');
+  assert.equal(data.details.scope, undefined);
   assert.deepEqual(Object.keys(data).sort(), ['details','explanations']);
 });
 
@@ -105,10 +106,10 @@ test('complete JSON after whitespace length stop is validated, incomplete JSON i
 test('word boundaries are enforced in multilingual source fields and later complete occurrences are accepted', async () => {
   const task = {title:'Süreç iyileştirme', description:'Önceki sürüm değişiklikleri sonrasında işleyiş bozulabiliyor. Kontrol kapsamı belirlenmedi. Ön kontrol yapılır.',
     type:'Request',domain:'Other',criteria:'',context:''};
-  const fixed = REVIEW_DIMENSIONS.map(dimension => ({dimension,assessment:dimension==='scope'?'gap':'clear'}));
-  const rows = evidence => Object.fromEntries(REVIEW_DIMENSIONS.map(d=>[d,{
+  const fixed = REVIEW_DIMENSIONS.map(dimension => ({dimension,assessment:['scope','behavior'].includes(dimension)?'gap':'clear'}));
+  const rows = evidence => Object.fromEntries(['scope','behavior'].map(d=>[d,{
     reason: 'İşin sınırları açıkça belirtilmemiş.',
-    evidence: d==='scope'?evidence:'',
+    evidence: d==='scope'?evidence:'Kontrol kapsamı belirlenmedi.',
     question: 'Hangi kontroller kapsama alınmalı?',
     fix: 'Kapsam: [kontrol edilecek iş akışları].',
     priority: 'normal',grounding: 'supported',
@@ -139,7 +140,13 @@ test('provider error and all invalid rows still fail closed', async () => {
 
 test('explanation deadline is bounded and incomplete model JSON is classified as truncation', async()=>{
   const task={title:'Task',description:'Implement requested change.',type:'Request',domain:'Other',criteria:'',context:''};
-  const fixed=REVIEW_DIMENSIONS.map(dimension=>({dimension,assessment:'clear'}));
+  const fixed=REVIEW_DIMENSIONS.map(dimension=>({dimension,assessment:dimension==='behavior'?'gap':'clear'}));
   await assert.rejects(()=>explainDecisions(task,fixed,{run:()=>new Promise(()=>{})},undefined,undefined,5),e=>e.code==='timeout');
   await assert.rejects(()=>explainDecisions(task,fixed,{run:async()=>({choices:[{finish_reason:'length',message:{content:'{"partial":'}}]})}),e=>e.code==='truncated');
+});
+
+test('all OK / N/A returns an empty explanation result without an AI binding',async()=>{
+  const res=await send({},undefined,REVIEW_DIMENSIONS.map((_,i)=>i===0?'not_applicable':'clear'));
+  assert.equal(res.status,200);
+  assert.deepEqual(await res.json(),{explanations:{},details:{}});
 });

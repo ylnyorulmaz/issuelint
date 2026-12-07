@@ -1,4 +1,5 @@
-import { For } from 'solid-js';
+import { For, createSignal, createUniqueId, onMount, onCleanup } from 'solid-js';
+import { GATE_QUESTIONS } from '../gate-questions';
 import type { ApiQuickScanResult, DecisionDimension, ScanExplanations } from '../api';
 
 const LABELS: Record<DecisionDimension,string> = {
@@ -14,6 +15,36 @@ const LABELS: Record<DecisionDimension,string> = {
   clarity:'Clarity',
   feasibility:'Feasibility',
 };
+
+/** A separate interactive control: opening a hint never toggles the issue accordion. */
+function GateHint(props: {dimension: DecisionDimension}) {
+  const id = createUniqueId();
+  const [hovered,setHovered] = createSignal(false);
+  const [focused,setFocused] = createSignal(false);
+  const [pinned,setPinned] = createSignal(false);
+  const [dismissed,setDismissed] = createSignal(false);
+  const visible = () => !dismissed() && (hovered() || focused() || pinned());
+  let root!: HTMLSpanElement;
+  const close = () => {setPinned(false);setDismissed(true);};
+  onMount(() => {
+    const outside = (event: PointerEvent) => {
+      if (!root.contains(event.target as Node)) close();
+    };
+    document.addEventListener('pointerdown',outside);
+    onCleanup(()=>document.removeEventListener('pointerdown',outside));
+  });
+  return <span class="gate-hint" ref={root}
+    onPointerEnter={event=>{if(event.pointerType==='mouse'){setHovered(true);setDismissed(false);}}}
+    onPointerLeave={event=>{if(event.pointerType==='mouse')setHovered(false);}}>
+    <button type="button" class="gate-hint-button" aria-label={'About '+LABELS[props.dimension]}
+      aria-describedby={id} aria-expanded={visible()}
+      onFocus={()=>{setFocused(true);setDismissed(false);}}
+      onBlur={()=>{setFocused(false);setPinned(false);}}
+      onClick={event=>{event.stopPropagation();if(pinned()&&!dismissed())close();else{setPinned(true);setDismissed(false);}}}
+      onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close();}}}>i</button>
+    <span class="gate-hint-text" role="tooltip" id={id} hidden={!visible()}>{GATE_QUESTIONS[props.dimension]}</span>
+  </span>;
+}
 
 /** Short Gemini-only screen. Not an independently audited full review. */
 export function QuickScanScorecard(props: {data:ApiQuickScanResult; detailed?: boolean; explanations?: ScanExplanations | null}) {
@@ -48,26 +79,33 @@ export function QuickScanScorecard(props: {data:ApiQuickScanResult; detailed?: b
     <ol class="quick-scan-list" aria-label="Gemini screening checklist">
       <For each={props.data.gates}>{(gate,index) => {
         const note = () => props.explanations?.[gate.dimension];
+        const [expanded,setExpanded] = createSignal(false);
+        const detailId = createUniqueId();
+        const canExpand = () => !!props.detailed && gate.assessment==='gap';
         const heading = () => <>
           <span class="quick-scan-index">{String(index()+1).padStart(2,'0')}</span>
-          <strong>{LABELS[gate.dimension]}</strong>
-          <span class={'quick-scan-mark '+(gate.assessment==='gap'?'issue':'pass')}
-            role="img" aria-label={gate.assessment==='gap'?'Potential issue':
-              gate.assessment==='not_applicable'?'Not applicable — no issue flagged':'No issue flagged'}>
-            {gate.assessment==='gap'?'✕':'✓'}
+          <span class="gate-name"><strong>{LABELS[gate.dimension]}</strong><GateHint dimension={gate.dimension}/></span>
+          <span class={'quick-scan-mark '+(gate.assessment==='gap'?'issue':gate.assessment==='not_applicable'?'na':'pass')}
+            aria-label={gate.assessment==='gap'?'Not OK':gate.assessment==='not_applicable'?'Not applicable':'OK'}>
+            {gate.assessment==='gap'?'NOT OK':gate.assessment==='not_applicable'?'N/A':'OK'}
           </span>
+          <span class="quick-scan-confidence" title="Gemini confidence in its selected label, not a guarantee of correctness">{(gate.confidence*100).toFixed(1)}%</span>
         </>;
-        return <li>{props.detailed
-          ? <details class="scan-disclosure">
-              <summary class="quick-scan-row">{heading()}<span class="scan-chevron" aria-hidden="true">⌄</span></summary>
-              <div class="scan-detail">
-                <p>{note()?.reason ?? 'Explanation unavailable. Select Analyze v2 to retry.'}</p>
-                {note()?.evidence && <p><strong>Source evidence</strong> <q>{note()?.evidence}</q></p>}
-                {note()?.question && <p><strong>Clarify</strong> {note()?.question}</p>}
-                {note()?.fix && <p><strong>Suggested fix</strong> {note()?.fix}</p>}
-              </div>
-            </details>
-          : <div class="quick-scan-row">{heading()}</div>}</li>;
+        return <li>
+          <div class="quick-scan-row" classList={{'has-details':canExpand()}}
+            onClick={event=>{if(canExpand() && !(event.target as Element).closest('.gate-hint, button'))setExpanded(v=>!v);}}>
+            {heading()}
+            {canExpand() && <button type="button" class="scan-chevron scan-toggle" classList={{'is-expanded':expanded()}}
+              aria-label={'Details for '+LABELS[gate.dimension]} aria-expanded={expanded()} aria-controls={detailId}
+              onClick={event=>{event.stopPropagation();setExpanded(v=>!v);}}>⌄</button>}
+          </div>
+          {canExpand() && <div class="scan-detail" id={detailId} hidden={!expanded()}>
+            <p>{note()?.reason ?? 'Explanation unavailable. Select Analyze v2 to retry.'}</p>
+            {note()?.evidence && <p><strong>Source evidence</strong> <q>{note()?.evidence}</q></p>}
+            {note()?.question && <p><strong>Clarify</strong> {note()?.question}</p>}
+            {note()?.fix && <p><strong>Suggested fix</strong> {note()?.fix}</p>}
+          </div>}
+        </li>;
       }}</For>
     </ol>
     {props.detailed && props.explanations && prioritized().length > 0 && <details class="decision-compact-prioritized">
@@ -77,6 +115,6 @@ export function QuickScanScorecard(props: {data:ApiQuickScanResult; detailed?: b
           <p><strong>Suggested fix</strong> {issue.fix}</p></div>}
       </For>
     </details>}
-    <p class="quick-scan-note">✓ means no issue flagged or not applicable. ✕ means a potential issue. Analyze v2 explains these same decisions.</p>
+    <p class="quick-scan-note">OK = no material issue. NOT OK = potential issue. N/A = not applicable. Percentages show Gemini's confidence in each decision. Analyze v2 explains only NOT OK results.</p>
   </section>;
 }

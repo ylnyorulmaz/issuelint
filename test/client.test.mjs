@@ -449,7 +449,7 @@ test('Quick Scan transport validates the exact Gemini-only checklist',async()=>{
   const dimensions=['contradictions','actionability','scope','granularity','behavior','completion',
     'outcome','references','dependencies','clarity','feasibility'];
   const scan={mode:'quick_scan',analyzed:true,scan:{model:'gemini-decision-1',checked:11,
-    durationMs:200,gates:dimensions.map((dimension,i)=>({dimension,assessment:i===0?'gap':i===1?'not_applicable':'clear'}))}};
+    durationMs:200,gates:dimensions.map((dimension,i)=>({dimension,assessment:i===0?'gap':i===1?'not_applicable':'clear',confidence:.93}))}};
   const old=globalThis.fetch;
   let calls=0;
   globalThis.fetch=async(url,opts)=>{
@@ -463,6 +463,7 @@ test('Quick Scan transport validates the exact Gemini-only checklist',async()=>{
     const result=await analyzeQuickScanLive(validTask,'test-preview',new AbortController().signal);
     assert.equal(result.gates.length,11);
     assert.equal(result.gates[0].assessment,'gap');
+    assert.equal(result.gates[0].confidence,.93);
     assert.equal(calls,1);
     const invalid=structuredClone(scan);
     invalid.scan.gates[2].dimension='contradictions';
@@ -494,7 +495,7 @@ test('Quick Scan homepage stays compact and full/original engines remain accessi
   assert.match(worker,/\/api\/quick-scan/);
   assert.match(admin,/Send to Original AI/);
   assert.match(admin,/Send to Decision Model/);
-  assert.match(quick,/props\.detailed\s*\? <details/);
+  assert.match(quick,/props\.detailed && gate\.assessment==='gap'/);
   assert.match(quick,/Suggested fix/);
   assert.match(quick,/Prioritized issues/);
   assert.match(quick,/class="quick-scan-row"/);
@@ -699,7 +700,7 @@ test('blog article explains exactly 11 IssueLint review dimensions and links ver
 
 test('Analyze v2 refuses missing suggested fixes while preserving original Gemini marks', async () => {
   const { REVIEW_DIMENSIONS } = await import('../worker/review-v2.ts');
-  const gates = REVIEW_DIMENSIONS.map(dimension => ({dimension, assessment: dimension === 'behavior' ? 'gap' : 'clear'}));
+  const gates = REVIEW_DIMENSIONS.map(dimension => ({dimension, assessment: dimension === 'behavior' ? 'gap' : 'clear',confidence:.91}));
   const scan = {model:'gemini-decision-1',checked:11,durationMs:1,gates};
   const explanations = Object.fromEntries(REVIEW_DIMENSIONS.map(d => [d, 'Specific task explanation']));
   const details = Object.fromEntries(REVIEW_DIMENSIONS.map(d => [d, {
@@ -713,6 +714,7 @@ test('Analyze v2 refuses missing suggested fixes while preserving original Gemin
     }
     globalThis.fetch = async (_url, options) => {
       assert.equal(options.headers['X-Scan-Assessments'], gates.map(g => g.assessment).join(','));
+      assert.equal(options.headers['X-Scan-Confidence'], gates.map(()=>.91).join(','));
       return new Response(JSON.stringify({explanations, details}), {status:200});
     };
     const result = await call();
@@ -744,7 +746,7 @@ test('partial explanations preserve successful notes and expose unavailable gate
 });
 
 test('explanation transport correlates failure IDs and distinguishes malformed JSON, network and timeout',async()=>{
-  const scan={gates:[]};
+  const scan={gates:[{dimension:'behavior',assessment:'gap',confidence:.88}]};
   const id='explanation-request-001';
   const signal=new AbortController().signal;
   const call=(sig=signal)=>explainScanLive(validTask,scan,'secret',sig,id);
@@ -763,4 +765,37 @@ test('explanation transport correlates failure IDs and distinguishes malformed J
     const cancelled=new AbortController(); cancelled.abort();
     await assert.rejects(()=>call(cancelled.signal),e=>e.code==='CANCELLED'&&failureCategory(e,cancelled.signal)==='cancelled');
   } finally {globalThis.fetch=originalFetch;}
+});
+
+test('all OK and N/A skips explanation fetch and does not create explanations',async()=>{
+  const {REVIEW_DIMENSIONS}=await import('../worker/review-v2.ts');
+  const scan={model:'gemini-decision-1',checked:11,durationMs:1,gates:REVIEW_DIMENSIONS.map((dimension,i)=>({dimension,assessment:i===0?'not_applicable':'clear',confidence:.95}))};
+  try {
+    globalThis.fetch=async()=>assert.fail('no explanation call expected');
+    const result=await explainScanLive(validTask,scan,'preview-code',new AbortController().signal);
+    assert.ok(Object.values(result).every(note=>note.reason===''&&note.fix===''));
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+test('all eleven gate hints use exactly the questions sent to Gemini', async()=>{
+  const {GATE_QUESTIONS}=await import('../src/gate-questions.ts');
+  const {buildDecisionPayload}=await import('../worker/decision.ts');
+  const {REVIEW_DIMENSIONS}=await import('../worker/review-v2.ts');
+  const payload=buildDecisionPayload(validTask);
+  assert.deepEqual(Object.keys(GATE_QUESTIONS),[...REVIEW_DIMENSIONS]);
+  for(const d of REVIEW_DIMENSIONS)
+    assert.equal(GATE_QUESTIONS[d],payload.questions[d].instructions.split('\n')[0]);
+  const {readFile}=await import('node:fs/promises');
+  const ui=await readFile(new URL('../src/components/QuickScanScorecard.tsx',import.meta.url),'utf8');
+  const css=await readFile(new URL('../src/styles.quick-scan.css',import.meta.url),'utf8');
+  assert.match(ui,/<GateHint dimension=\{gate.dimension\}/);
+  assert.match(ui,/GATE_QUESTIONS\[props.dimension\]/);
+  assert.match(ui,/role="tooltip"/);
+  assert.match(ui,/aria-describedby=\{id\}/);
+  assert.match(ui,/onPointerEnter/);
+  assert.match(ui,/onFocus/);
+  assert.match(ui,/Escape/);
+  assert.match(ui,/event.stopPropagation\(\)/);
+  assert.match(ui,/aria-controls=\{detailId\}/);
+  assert.match(css,/gate-hint-text\[hidden\]/);
 });

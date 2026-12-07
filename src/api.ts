@@ -60,7 +60,7 @@ export type ApiQuickScanResult = {
   model: 'gemini-decision-1';
   checked: 11;
   durationMs: number;
-  gates: { dimension: DecisionDimension; assessment: DecisionAssessment }[];
+  gates: { dimension: DecisionDimension; assessment: DecisionAssessment; confidence: number }[];
 };
 export type Health = { status: string; aiEnabled: boolean; aiBindingConfigured: boolean; decisionConfigured: boolean };
 
@@ -359,9 +359,9 @@ export async function analyzeQuickScanLive(
     const gate=scan.gates[i];
     if(!object(gate)||gate.dimension!==DECISION_DIMENSIONS[i]||
         !DECISION_ASSESSMENTS.includes(gate.assessment as DecisionAssessment)||
-        Object.keys(gate).some(key=>key!=='dimension'&&key!=='assessment'))
+        !isProbability(gate.confidence)||Object.keys(gate).some(key=>key!=='dimension'&&key!=='assessment'&&key!=='confidence'))
       throw new ApiError('INVALID_RESPONSE','Malformed Quick Scan result.',response.status,requestId);
-    gates.push({dimension:gate.dimension as DecisionDimension,assessment:gate.assessment as DecisionAssessment});
+    gates.push({dimension:gate.dimension as DecisionDimension,assessment:gate.assessment as DecisionAssessment,confidence:gate.confidence as number});
   }
   return {model:'gemini-decision-1',checked:11,durationMs:scan.durationMs as number,gates};
 }
@@ -373,13 +373,17 @@ export async function explainScanLive(input: Task | {exampleId: string}, scan: A
   token: string, signal: AbortSignal, suppliedId?: string): Promise<ScanExplanations> {
   const id = safeRequestId(suppliedId) ?? newRequestId();
   const started = Date.now();
+  const gapKeys = scan.gates.filter(g=>g.assessment==='gap').map(g=>g.dimension);
+  const emptyNote = {reason:'',evidence:'',question:'',fix:'',priority:'none'};
+  if (!gapKeys.length) return Object.fromEntries(DECISION_DIMENSIONS.map(d=>[d,{...emptyNote}])) as ScanExplanations;
   logClient('info','explanation_request',{requestId:id});
   let response: Response;
   try {
     response = await fetch('/api/explain-scan', {
     method: 'POST', cache: 'no-store', signal,
     headers: {'Content-Type':'application/json', ...(token ? {Authorization:'Bearer '+token} : {}),
-      'X-Scan-Assessments': scan.gates.map(gate => gate.assessment).join(','), 'X-Request-ID':id},
+      'X-Scan-Assessments': scan.gates.map(gate => gate.assessment).join(','), 'X-Request-ID':id,
+      ...(scan.gates.every(g=>isProbability(g.confidence)) ? {'X-Scan-Confidence':scan.gates.map(g=>g.confidence).join(',')} : {})},
     body: JSON.stringify(input),
     });
   } catch {
@@ -398,12 +402,13 @@ export async function explainScanLive(input: Task | {exampleId: string}, scan: A
   catch { throw new ApiError('INVALID_RESPONSE','Unreadable explanation response.',response.status,requestId); }
   const notes = data?.explanations;
   const missing = data?.unavailable ?? [];
-  if (!Array.isArray(missing) || missing.some(d => !DECISION_DIMENSIONS.includes(d)) ||
-      new Set(missing).size !== missing.length || missing.length === DECISION_DIMENSIONS.length ||
-      !object(notes) || !DECISION_DIMENSIONS.every(d => missing.includes(d) ||
+  if (!Array.isArray(missing) || missing.some(d => !gapKeys.includes(d)) ||
+      new Set(missing).size !== missing.length || missing.length === gapKeys.length ||
+      !object(notes) || !gapKeys.every(d => missing.includes(d) ||
         (typeof notes[d] === 'string' && (notes[d] as string).trim())))
     throw new ApiError('INVALID_RESPONSE','Invalid explanations. Retry Analyze v2.',response.status,requestId);
   return Object.fromEntries(DECISION_DIMENSIONS.map(d => {
+    if (!gapKeys.includes(d)) return [d,{...emptyNote}];
     if (missing.includes(d)) return [d, {reason: 'Explanation unavailable. Select Analyze v2 to retry.',
       evidence: '', question: '', fix: '', priority: 'none', unavailable: true}];
     const detail = data.details?.[d];

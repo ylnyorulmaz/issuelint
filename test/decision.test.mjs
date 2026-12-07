@@ -16,11 +16,11 @@ const task={
 };
 const sampleResponse=()=>({
   answers:Object.fromEntries(REVIEW_DIMENSIONS.map(dim=>[
-    dim,{choice:dim==="scope"||dim==="references"?"gap":"clear",
+    dim,{choice:dim==="scope"||dim==="references"?"not_ok":"ok",
       confidence:dim==="scope"||dim==="references"?0.87:0.9,
       probabilities:dim==="scope"||dim==="references"?
-        {clear:0.08,gap:0.87,not_applicable:0.05}:
-        {clear:0.9,gap:0.08,not_applicable:0.02}}
+        {ok:0.08,not_ok:0.87,not_applicable:0.05}:
+        {ok:0.9,not_ok:0.08,not_applicable:0.02}}
   ]))
 });
 
@@ -31,25 +31,16 @@ test("buildDecisionPayload sends all eleven independent choice questions in one 
   assert.match(payload.input,/Figma/);
   assert.deepEqual(Object.keys(payload.questions),[...REVIEW_DIMENSIONS]);
   assert.equal(Object.keys(payload.questions).length,11);
+  assert.deepEqual(Object.values(payload.questions).map(q=>q.instructions.split('\n')[0]),["Are any requirements contradictory?","Can the assignee start the work?","Is it clear what is included and excluded?","Is this a single, cohesive unit of work?","Is it clear how the requested change should behave?","Is it clear how to determine whether the work is done?","Is the intended result clear?","Are all required references identifiable?","Are there unresolved dependencies?","Is the task unambiguous?","Is there an explicit feasibility problem?"]);
   for(const q of Object.values(payload.questions)){
     assert.equal(q.type,"choice");
-    assert.equal(q.instructions.split(`Judge this dimension independently using all supplied task fields.
-Identify the specific words that support your choice. Do not assume
-what an unseen design, document, or implementation would contain.
-
-Choose gap when the text shows a material problem in this dimension,
-or leaves a necessary choice unresolved whose answer would change the
-work or the observable result. A choice explicitly delegated to the
-assignee is resolved for this purpose.
-
-Use clear or not_applicable according to this dimension’s rubric.
-Return only the existing choice: clear, gap, or not_applicable.`).length, 2);
-    assert.deepEqual(Object.keys(q.criteria),["clear","gap","not_applicable"]);
-    assert.ok(q.criteria.gap.length>20);
+    assert.match(q.instructions,/Match the criteria, not yes\/no polarity/);
+    assert.deepEqual(Object.keys(q.criteria),["ok","not_ok","not_applicable"]);
   }
-  assert.match(payload.questions.scope.criteria.gap,/pages|screens|platforms|components/i);
-  assert.match(payload.questions.references.criteria.gap,/Figma/i);
-  assert.match(payload.questions.completion.criteria.clear,/unnecessary|atomic/i);
+  assert.match(payload.questions.contradictions.criteria.not_ok,/conflict/);
+  assert.match(payload.questions.dependencies.criteria.not_ok,/unresolved/);
+  assert.match(payload.questions.feasibility.criteria.not_ok,/obstacle/);
+  assert.match(payload.questions.behavior.criteria.not_ok,/observable behaviors/);
 });
 
 test("Gemini API request uses server secret header and one POST, not eleven calls",async()=>{
@@ -77,7 +68,7 @@ test("Decision API rejects incomplete or malformed answers rather than inventing
   delete missing.answers.scope;
   assert.throws(()=>parseDecisionResponse(missing),e=>e instanceof DecisionError&&e.code==="invalid_response");
   const malformed=sampleResponse();
-  malformed.answers.scope.probabilities={clear:.2,gap:.4,not_applicable:.1};
+  malformed.answers.scope.probabilities={ok:.2,not_ok:.4,not_applicable:.1};
   assert.throws(()=>parseDecisionResponse(malformed),e=>e instanceof DecisionError&&e.code==="invalid_response");
   const outside=sampleResponse();
   outside.answers.references.confidence=1.8;
