@@ -1,3 +1,4 @@
+import { examples } from "../src/analyzer.ts";
 import { callSaygmVerifier, verifierMode, SaygmError } from "./saygm.ts";
 import { runAnalysis, InferenceError, type AiRunner } from "./inference.ts";
 import { parseTask, ValidationError } from "./schema.ts";
@@ -262,15 +263,22 @@ async function handleApi(request: Request, env: WorkerEnv, requestId: string): P
         return error("UNSUPPORTED_MEDIA_TYPE", "Send application/json.", 415);
       if (env.ANALYZE_ENABLED !== "true")
         return error("AI_DISABLED", "Live analysis is not enabled in this environment.", 503);
-      if (!previewTokenConfigured(env.PREVIEW_TOKEN))
-        return error("PREVIEW_AUTH_MISCONFIGURED", "Private preview authentication is not configured correctly.", 503);
-      if (!(await verifiedToken(request, env.PREVIEW_TOKEN!)) &&
-          !(sameOriginPost(request) && await adminSession(request, env)))
-        return error("PREVIEW_AUTH_REQUIRED", "A valid preview code or admin session is required.", 401);
-      if (!env.GEMINI_API_KEY?.trim())
-        return error("DECISION_NOT_CONFIGURED", "Gemini Decision 1 is not configured. Add GEMINI_API_KEY to Worker secrets.", 503);
       let task;
-      try { task = parseTask(await readBody(request)); }
+      try {
+        const body = await readBody(request);
+        const example = body && typeof body === "object" && "exampleId" in body &&
+          Object.keys(body).length === 1
+          ? examples.find(entry => entry.id === body.exampleId)
+          : undefined;
+        if (!example) {
+          if (!previewTokenConfigured(env.PREVIEW_TOKEN))
+            return error("PREVIEW_AUTH_MISCONFIGURED", "Private preview authentication is not configured correctly.", 503);
+          if (!(await verifiedToken(request, env.PREVIEW_TOKEN!)) &&
+              !(sameOriginPost(request) && await adminSession(request, env)))
+            return error("PREVIEW_AUTH_REQUIRED", "A valid preview code or admin session is required.", 401);
+        }
+        task = parseTask(example ? example.task : body);
+      }
       catch (cause) {
         if (cause instanceof ValidationError)
           return error(cause.field === "size" ? "PAYLOAD_TOO_LARGE" :
@@ -278,6 +286,8 @@ async function handleApi(request: Request, env: WorkerEnv, requestId: string): P
             cause.message, cause.field === "size" ? 413 : cause.field === "json" ? 400 : 422);
         return error("INVALID_JSON", "Unable to parse request body.", 400);
       }
+      if (!env.GEMINI_API_KEY?.trim())
+        return error("DECISION_NOT_CONFIGURED", "Gemini Decision 1 is not configured. Add GEMINI_API_KEY to Worker secrets.", 503);
       const started = Date.now();
       logApi("info", "issuelint.decision_started", { requestId, model: "gemini-decision-1", checked: 11 });
       try {

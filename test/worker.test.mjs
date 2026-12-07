@@ -1002,3 +1002,32 @@ test("Quick Scan protects preview, configuration, validation and HTTP method",as
   const wrongMethod=await worker.fetch(new Request(url+'/api/quick-scan',{method:'GET'}),env);
   assert.equal(wrongMethod.status,405);
 });
+
+test('public examples use the server task on both homepage routes', async () => {
+  const { env } = makeEnv({ GEMINI_API_KEY: 'test-key' });
+  const { examples } = await import('../src/analyzer.ts');
+  const { REVIEW_DIMENSIONS } = await import('../worker/review-v2.ts');
+  const savedFetch = globalThis.fetch;
+  let expectedTask;
+  let calls = 0;
+  globalThis.fetch = async (_url, options) => {
+    calls++;
+    assert.ok(options.body.includes(expectedTask.title));
+    return Response.json({ answers: Object.fromEntries(REVIEW_DIMENSIONS.map(dimension =>
+      [dimension, { choice: 'clear', confidence: 1, probabilities: { clear: 1, gap: 0, not_applicable: 0 } }])) });
+  };
+  try {
+    for (const route of ['/api/quick-scan', '/api/analyze-v2']) {
+      const post = body => worker.fetch(new Request(url + route, {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body)
+      }), env);
+      for (const example of examples) {
+        expectedTask = example.task;
+        assert.equal((await post({ exampleId: example.id })).status, 200);
+      }
+      for (const body of [{ exampleId: 'unknown' }, { exampleId: 'software', description: 'edited' }, originalTask])
+        assert.equal((await post(body)).status, 401);
+    }
+    assert.equal(calls, examples.length * 2);
+  } finally { globalThis.fetch = savedFetch; }
+});

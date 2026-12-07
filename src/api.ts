@@ -176,7 +176,7 @@ const isProbability = (v: unknown): v is number =>
 
 /** Separate V2 transport; V1 analyzeLive and its output contract are unchanged. */
 export async function analyzeDecisionLive(
-  task: Task, token: string, signal: AbortSignal, suppliedId?: string,
+  task: Task | { exampleId: string }, token: string, signal: AbortSignal, suppliedId?: string,
 ): Promise<ApiDecisionResult> {
   const id = safeRequestId(suppliedId) ?? newRequestId();
   const started = Date.now();
@@ -306,7 +306,7 @@ export async function analyzeDecisionLive(
 
 /** Gemini-only screening; no GPT-OSS audit or Original AI/SayGM invocation. */
 export async function analyzeQuickScanLive(
-  task: Task, token: string, signal: AbortSignal, suppliedId?: string,
+  task: Task | { exampleId: string }, token: string, signal: AbortSignal, suppliedId?: string,
 ): Promise<ApiQuickScanResult> {
   const id = safeRequestId(suppliedId) ?? newRequestId();
   const started = Date.now();
