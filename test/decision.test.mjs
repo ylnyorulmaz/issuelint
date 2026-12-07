@@ -33,7 +33,17 @@ test("buildDecisionPayload sends all eleven independent choice questions in one 
   assert.equal(Object.keys(payload.questions).length,11);
   for(const q of Object.values(payload.questions)){
     assert.equal(q.type,"choice");
-    assert.ok(q.instructions.length>40);
+    assert.equal(q.instructions.split(`Judge this dimension independently using all supplied task fields.
+Identify the specific words that support your choice. Do not assume
+what an unseen design, document, or implementation would contain.
+
+Choose gap when the text shows a material problem in this dimension,
+or leaves a necessary choice unresolved whose answer would change the
+work or the observable result. A choice explicitly delegated to the
+assignee is resolved for this purpose.
+
+Use clear or not_applicable according to this dimension’s rubric.
+Return only the existing choice: clear, gap, or not_applicable.`).length, 2);
     assert.deepEqual(Object.keys(q.criteria),["clear","gap","not_applicable"]);
     assert.ok(q.criteria.gap.length>20);
   }
