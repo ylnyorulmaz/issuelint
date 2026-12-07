@@ -17,7 +17,7 @@ IssueLint works with text copied from Jira, GitHub Issues, Linear, email, docume
 Two **companion clients** live in this repository as separate packages and call the same protected Worker routes (see [section 5](#5-companion-clients-extension-and-mcp)):
 
 - [`extension/`](extension/README.md): **IssueLint Clipper**, a Chrome (Manifest V3) side-panel extension that clips clean Markdown from the open page and runs Quick Scan or Analyze v2 on it.
-- [`mcp/`](mcp/README.md): **issuelint-mcp**, a local stdio MCP server so AI coding agents can run an Analyze v2 pre-flight check before writing code.
+- [`mcp/`](mcp/README.md): **issuelint-mcp**, a local stdio MCP server so AI coding agents can run a Gemini Quick Scan or detailed fixed-decision pre-flight check before writing code.
 
 ## 1. The experience today
 
@@ -198,18 +198,18 @@ Both are **separate npm packages** with their own `package.json`, lockfile, test
 | --- | --- | --- |
 | Form | Chrome MV3 side panel, loaded unpacked from `extension/dist/` | Local stdio MCP server (`node mcp/dist/index.js`) |
 | Users | People reviewing a ticket in a browser (Jira, Linear, GitHub, …) | AI coding agents (Claude Code, Cursor, Windsurf, Claude Desktop) |
-| Routes | `POST /api/quick-scan` (default) or `POST /api/analyze-v2`; optional custom endpoint | `POST /api/analyze-v2` only |
+| Routes | `POST /api/quick-scan` (default) or `POST /api/analyze-v2`; optional custom endpoint | `POST /api/quick-scan` then optional `POST /api/explain-scan` |
 | Request body | `{title, description, type:"General", domain:"Other"}` from the page title (or first Markdown line) + edited Markdown | `lint_task`: structured fields; `lint_markdown`: same mapping as the Clipper, `domain` default `Software` |
 | Auth | Preview code entered by the user, stored in `chrome.storage.local` (not synced) | `ISSUELINT_API_KEY` env var |
 | Output | Quick Scan ✓/✕ list or Decision gate list with quotes/questions | Agent-readable Markdown + `structuredContent` (`readiness`, counts, gaps, gates, audit) |
 | Mock mode | Built-in sample data per backend shape (default on) | Tests use a local mock Worker |
 | Published | No (unpacked developer install) | No (not on npm; run by path or `npm link`) |
 
-Shared rules: the source page URL is **not** injected into task text; text over the Worker's 6,500-character description cap is rejected client-side, not truncated; Decision gate marks mirror `presentDecisionGate` (`src/decision-presentation.ts`), so an unverified gate is never shown as clear. **If `worker/schema.ts` limits/enums or the Quick Scan/Decision response shapes change, update `extension/src/lib/issuelint.ts`, `extension/src/lib/scorecard.ts`, `mcp/src/task.ts`, `mcp/src/formatter.ts` and their tests in the same PR.**
+Shared rules: the source page URL is **not** injected into task text; text over the Worker's 6,500-character description cap is rejected client-side, not truncated; Clipper's independent audit gate marks mirror `presentDecisionGate`; MCP mirrors homepage `gate-status.ts` and never replaces Gemini decisions. **If `worker/schema.ts` limits/enums or the Quick Scan/Decision response shapes change, update `extension/src/lib/issuelint.ts`, `extension/src/lib/scorecard.ts`, `mcp/src/task.ts`, `mcp/src/formatter.ts` and their tests in the same PR.**
 
 **Clipper details** (`extension/README.md`): extraction priority is selection → largest visible open dialog → Defuddle full-page cleanup. A fourth, explicit **Pick card** mode (`sourceMode: "card"`) lets the user hover and click one card, drawer or container; the page never receives that click. Everything is converted with Turndown + GFM. Permissions are `activeTab`, `scripting`, `sidePanel`, `storage`; host access is optional and requested per origin at runtime. The content script is injected on demand, makes no network requests and does not change page content; while picking it adds only a temporary overlay (closed shadow root) and capture listeners, removed on pick, cancel, tab switch or navigation.
 
-**MCP details** (`mcp/README.md`): tools `lint_task` and `lint_markdown`, prompt `preflight_check`. stdout carries JSON-RPC only; logs go to stderr without task text or the key. Default timeout 120 s (`ISSUELINT_TIMEOUT_MS`); missing key, 401/403/429, timeout and invalid input return tool errors stating that the task was **not** checked.
+**MCP details** (`mcp/README.md`): tools `lint_task` and `lint_markdown`, prompt `preflight_check`. stdout carries JSON-RPC only; logs go to stderr without task text or the key. Default detailed mode uses one Quick Scan plus at most one explanation request; optional `mode: quick` uses one Gemini-only request. Timeout 120 s per request (`ISSUELINT_TIMEOUT_MS`). Screening errors state the task was not checked; explanation errors retain the screening. MCP smoke tests run in a path-scoped separate workflow.
 
 ```bash
 cd extension && npm install && npm run check   # typecheck, build, unit + Chromium extraction tests
