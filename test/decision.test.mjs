@@ -84,7 +84,7 @@ test("upstream HTTP failures and oversized responses use safe stable error codes
       !e.message.includes("should-never-leak")
   );
   await assert.rejects(
-    callGeminiDecisions(task,"api-private",async()=>new Response("x".repeat(130_000),{status:200})),
+    callGeminiDecisions(task,"api-private",async()=>new Response("x".repeat(128 * 1024 + 1),{status:200})),
     e=>e instanceof DecisionError&&e.code==="response_too_large"
   );
   await assert.rejects(
