@@ -116,7 +116,7 @@ export async function analyzeLive(task: Task, token: string, signal: AbortSignal
     });
   } catch {
     logClient("warn", signal.aborted ? "review_timeout" : "review_network_failed",
-      {requestId:id, category: signal.aborted ? "timeout" : "network", durationMs:Date.now()-started});
+      {requestId:id, category: signal.aborted ? (signal.reason?.name === "TimeoutError" ? "timeout" : "cancelled") : "network", durationMs:Date.now()-started});
     throw new ApiError(signal.aborted ? (signal.reason?.name === 'TimeoutError' ? 'TIMEOUT' : 'CANCELLED') : "NETWORK_ERROR",
       signal.aborted ? "Analysis timed out. Please retry." : "Network error. Check your connection and retry.",0,id);
   }
@@ -196,7 +196,7 @@ export async function analyzeDecisionLive(
     });
   } catch {
     logClient('warn', signal.aborted ? 'decision_cancelled' : 'decision_network_failed',
-      {requestId:id,category:signal.aborted?'timeout':'network',durationMs:Date.now()-started});
+      {requestId:id,category:signal.aborted?(signal.reason?.name==='TimeoutError'?'timeout':'cancelled'):'network',durationMs:Date.now()-started});
     throw new ApiError(signal.aborted ? (signal.reason?.name==='TimeoutError'?'TIMEOUT':'CANCELLED') : 'NETWORK_ERROR',
       signal.aborted ? 'Decision review cancelled.' : 'Network error. Please retry.',0,id);
   }
@@ -343,6 +343,7 @@ export async function analyzeQuickScanLive(
       code==='DECISION_NOT_CONFIGURED'?'Gemini Decision 1 is not configured.':
       code==='DECISION_RATE_LIMIT'?'Gemini rate limit reached. Try again later.':
       response.status===422?'The task input is invalid.':
+      response.status===504?'Gemini timed out. Retry Quick Scan.':
       'Quick Scan could not complete. Please retry.';
     throw new ApiError(code,message,response.status,requestId);
   }
@@ -383,14 +384,14 @@ export async function explainScanLive(input: Task | {exampleId: string}, scan: A
     });
   } catch {
     const timeout = signal.aborted && signal.reason?.name === 'TimeoutError';
-    const code = timeout ? 'TIMEOUT' : signal.aborted ? (signal.reason?.name==='TimeoutError'?'TIMEOUT':'CANCELLED') : 'NETWORK_ERROR';
+    const code = timeout ? 'TIMEOUT' : signal.aborted ? 'CANCELLED' : 'NETWORK_ERROR';
     throw new ApiError(code, timeout ? 'Explanation request timed out. Your screening results are retained.' :
       signal.aborted ? 'Explanation request cancelled.' : 'Network error. Retry Analyze v2; screening results are retained.',0,id);
   }
   const requestId = safeRequestId(response.headers.get('X-Request-ID')) ?? id;
   logClient(response.ok?'info':'warn','explanation_http_response',{requestId,status:response.status,durationMs:Date.now()-started});
-  if (!response.ok) throw new ApiError('EXPLANATION_FAILED',
-    response.status===401 ? 'Private access code is missing or incorrect.' :
+  if (!response.ok) throw new ApiError(response.status===504?'TIMEOUT':'EXPLANATION_FAILED',
+    response.status===504?'Explanation request timed out. Your screening results are retained.':response.status===401 ? 'Private access code is missing or incorrect.' :
     'Your screening results are available. Retry Analyze v2 for explanations.', response.status, requestId);
   let data;
   try { data = await response.json(); }
