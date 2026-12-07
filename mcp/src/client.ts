@@ -2,7 +2,7 @@
  * HTTP client for the IssueLint Worker.
  *
  * Contract (worker/index.ts, worker/schema.ts in this repo):
- *   POST <ISSUELINT_API_URL>/api/analyze-v2
+ *   POST <ISSUELINT_API_URL>/api/quick-scan or /api/explain-scan
  *   Authorization: Bearer <PREVIEW_TOKEN>   (server requires 24–256 chars, no whitespace)
  *   Content-Type: application/json
  *   X-Request-ID: [A-Za-z0-9_-]{8,64}       (echoed back for log correlation)
@@ -14,7 +14,8 @@ import { VERSION } from "./version.js";
 
 export const DEFAULT_API_URL = "https://issuelint.com";
 export const DEFAULT_TIMEOUT_MS = 120_000;
-export const ANALYZE_PATH = "/api/analyze-v2";
+export const QUICK_SCAN_PATH = "/api/quick-scan";
+export const EXPLAIN_PATH = "/api/explain-scan";
 const MAX_TIMEOUT_MS = 600_000;
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 
@@ -147,13 +148,15 @@ export interface AnalyzeResult {
   endpoint: string;
 }
 
-export async function analyzeTask(
+async function postTask(
   task: Record<string, unknown>,
   config: Config,
+  path: typeof QUICK_SCAN_PATH | typeof EXPLAIN_PATH,
+  scanHeaders: Record<string, string> = {},
   fetchImpl: typeof fetch = fetch,
 ): Promise<AnalyzeResult> {
   checkApiKey(config.apiKey);
-  const endpoint = new URL(ANALYZE_PATH, config.apiUrl).toString();
+  const endpoint = new URL(path, config.apiUrl).toString();
   const requestId = randomUUID();
   const started = Date.now();
   const timeout = AbortSignal.timeout(config.timeoutMs);
@@ -168,15 +171,17 @@ export async function analyzeTask(
         Authorization: `Bearer ${config.apiKey}`,
         "X-Request-ID": requestId,
         "User-Agent": `issuelint-mcp/${VERSION}`,
+        ...scanHeaders,
       },
       body: JSON.stringify(task),
       signal: timeout,
+      cache: "no-store",
       redirect: "error",
     });
   } catch {
     if (timeout.aborted) {
       throw new IssueLintError("timeout",
-        `IssueLint did not respond within ${Math.round(config.timeoutMs / 1000)}s. The review can take about a minute; ` +
+        `IssueLint did not respond within ${Math.round(config.timeoutMs / 1000)}s. ` +
         "retry once, or raise ISSUELINT_TIMEOUT_MS.", { requestId });
     }
     throw new IssueLintError("network", `Could not reach IssueLint at ${config.apiUrl}. Check the network and ISSUELINT_API_URL.`, { requestId });
@@ -207,4 +212,17 @@ export async function analyzeTask(
     throw new IssueLintError("invalid_response", "IssueLint did not return valid JSON.", { status: res.status, requestId: id });
   }
   return { data: body, requestId: id, durationMs: Date.now() - started, endpoint };
+}
+
+export function quickScanTask(task: Record<string, unknown>, config: Config): Promise<AnalyzeResult> {
+  return postTask(task, config, QUICK_SCAN_PATH);
+}
+
+/** Send the original, ordered Gemini assessments and confidences; never screen twice. */
+export function explainTask(task: Record<string, unknown>, config: Config,
+  gates: readonly { assessment: "clear" | "gap" | "not_applicable"; confidence: number }[]): Promise<AnalyzeResult> {
+  return postTask(task, config, EXPLAIN_PATH, {
+    "X-Scan-Assessments": gates.map(g => g.assessment).join(","),
+    "X-Scan-Confidence": gates.map(g => g.confidence).join(","),
+  });
 }
