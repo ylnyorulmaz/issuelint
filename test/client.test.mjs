@@ -495,7 +495,7 @@ test('Quick Scan homepage stays compact and full/original engines remain accessi
   assert.match(worker,/\/api\/quick-scan/);
   assert.match(admin,/Send to Original AI/);
   assert.match(admin,/Send to Decision Model/);
-  assert.match(quick,/props\.detailed && gate\.assessment==='gap'/);
+  assert.match(quick,/props\.detailed && needsGateExplanation\(gate.assessment,gate.confidence\)/);
   assert.match(quick,/Suggested fix/);
   assert.match(quick,/Prioritized issues/);
   assert.match(quick,/class="quick-scan-row"/);
@@ -811,4 +811,46 @@ test('gate hint uses a fixed-size SVG circle and each row reserves the disclosur
   assert.match(css,/min-width:26px;max-width:26px;height:26px;min-height:26px;max-height:26px/);
   assert.match(css,/\.gate-hint-icon\{display:block;width:16px;height:16px/);
   assert.doesNotMatch(css,/\.quick-scan-row\.has-details\s*\{[^}]*grid-template-columns/);
+});
+
+test('shared display policy uses strict 70 percent boundary without changing original verdict',async()=>{
+  const {gateDisplayStatus,needsGateExplanation,REVIEW_CONFIDENCE_THRESHOLD}=await import('../src/gate-status.ts');
+  assert.equal(REVIEW_CONFIDENCE_THRESHOLD,.7);
+  for(const assessment of ['clear','gap','not_applicable']){
+    assert.equal(gateDisplayStatus(assessment,.6999),'review');
+    assert.equal(needsGateExplanation(assessment,.6999),true);
+  }
+  assert.equal(gateDisplayStatus('clear',.7),'pass');
+  assert.equal(gateDisplayStatus('gap',.7),'issue');
+  assert.equal(gateDisplayStatus('not_applicable',.7),'na');
+  assert.equal(needsGateExplanation('clear',.7),false);
+  assert.equal(needsGateExplanation('gap',.7),true);
+  assert.equal(needsGateExplanation('not_applicable',.7),false);
+});
+test('client requests explanations for all low-confidence statuses and high-confidence NOT OK',async()=>{
+  const {REVIEW_DIMENSIONS}=await import('../worker/review-v2.ts');
+  const scan={model:'gemini-decision-1',checked:11,durationMs:1,gates:REVIEW_DIMENSIONS.map(dimension=>({
+    dimension,assessment:dimension==='behavior'?'gap':dimension==='references'?'not_applicable':'clear',
+    confidence:dimension==='scope'?.51:dimension==='references'?.69:.91
+  }))};
+  const before=structuredClone(scan);
+  const explanations={scope:'Scope warrants confirmation.',references:'No external artifact is indicated.',behavior:'Behavior is not specified.'};
+  const details={scope:{evidence:'',question:'Which screens are included?',fix:'',priority:'none'},
+    references:{evidence:'',question:'',fix:'',priority:'none'},
+    behavior:{evidence:'',question:'How should it behave?',fix:'Behavior: [confirmed rule].',priority:'normal'}};
+  try {
+    globalThis.fetch=async(_url,opts)=>{
+      assert.equal(opts.headers['X-Scan-Confidence'],scan.gates.map(g=>g.confidence).join(','));
+      return Response.json({explanations,details});
+    };
+    const result=await explainScanLive(validTask,scan,'preview-code',new AbortController().signal);
+    assert.equal(result.scope.reason,explanations.scope);
+    assert.equal(result.scope.question,details.scope.question);
+    assert.equal(result.scope.fix,'');
+    assert.equal(result.references.reason,explanations.references);
+    assert.equal(result.references.priority,'none');
+    assert.equal(result.behavior.fix,details.behavior.fix);
+    assert.equal(result.outcome.reason,'');
+    assert.deepEqual(scan,before);
+  }finally{globalThis.fetch=originalFetch;}
 });
