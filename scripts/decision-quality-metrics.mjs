@@ -118,3 +118,27 @@ export function releaseChecks(summary) {
   return Object.fromEntries(Object.entries(THRESHOLDS).map(([k,min])=>[k,
     {minimum:min,actual:summary[k],passed:summary[k]!==null&&summary[k]>=min}]));
 }
+
+/** Detect new errors on individual fixtures even when aggregate F1 is unchanged. */
+export function compareFixtureErrors(baselineRuns,candidateRuns) {
+  const collect=runs=>{
+    const map=new Map();
+    for(const run of runs)for(const row of run.scored){
+      const key=run.id+':'+row.dimension;
+      const entry=map.get(key)||{id:run.id,dimension:row.dimension,expected:row.expected,n:0,errors:0};
+      if(entry.expected!==row.expected)throw Error('Fixture label changed');
+      entry.n++;
+      if(row.expected==='non_gap'?row.actual==='gap':row.actual!==row.expected)entry.errors++;
+      map.set(key,entry);
+    }
+    return map;
+  };
+  const a=collect(baselineRuns),b=collect(candidateRuns);
+  if(a.size!==b.size)throw Error('Fixture coverage changed');
+  return [...a].flatMap(([key,before])=>{
+    const after=b.get(key);
+    if(!after||before.n!==after.n||before.expected!==after.expected)throw Error('Fixture samples differ');
+    return after.errors>before.errors?[{id:before.id,dimension:before.dimension,expected:before.expected,
+      beforeErrors:before.errors,afterErrors:after.errors,runs:before.n}]:[];
+  });
+}
