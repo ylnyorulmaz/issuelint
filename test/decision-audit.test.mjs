@@ -214,7 +214,7 @@ const token="iteration-two-private-preview-token-1234567";
 const decisionFromGoogle=()=>{
   const d=decision({scope:.63,behavior:.6,references:.01});
   return {answers:Object.fromEntries(d.gates.map(g=>[g.dimension,{
-    choice:g.assessment,confidence:g.confidence,probabilities:g.probabilities
+    choice:g.assessment==='clear'?'ok':g.assessment==='gap'?'not_ok':'not_applicable',confidence:g.confidence,probabilities:{ok:g.probabilities.clear,not_ok:g.probabilities.gap,not_applicable:g.probabilities.not_applicable}
   }]))};
 };
 function request(tokenValue=token){
