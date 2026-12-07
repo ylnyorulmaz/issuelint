@@ -1,6 +1,6 @@
 # Decision fixture review — candidate labels, 8 December 2026
 
-Reviewed all 100 pre-existing decision fixtures against the current homepage decision rubric, without inspecting model predictions or modifying task descriptions. Added the user-supplied Apollo task as fixture 101. This is an assistant review, not independent human-certified gold. Only explicit labels count; all other dimensions are unscored. Do not use any of these cases as production prompt examples.
+Reviewed all 100 pre-existing decision fixtures against the current homepage decision rubric, without inspecting model predictions or modifying task descriptions. Added the user-supplied Apollo task as fixture 101; subsequently added 15 fully annotated controls, for 116 total. This is an assistant review, not independent human-certified gold. Only explicit labels count; all other dimensions are unscored. Do not use any of these cases as production prompt examples.
 
 ## 27 sensitivity cases
 
@@ -69,4 +69,8 @@ Verbatim user title and brief; only task metadata added (Request / Sales, empty 
 
 ## Limitations
 
-101 IDs are not 101 independent observations. The original labels and revised labels are candidate annotations requiring user review. The new case is a user-authored task, not an independent holdout; no live provider results were used. Re-run baseline with the revised fixture set because expected-label coverage changed. The 10 explanation controls remain separate.
+116 IDs are not 116 independent observations. The original labels and revised labels are candidate annotations requiring user review. The new case is a user-authored task, not an independent holdout; no live provider results were used. Re-run baseline with the revised fixture set because expected-label coverage changed. The 10 explanation controls remain separate.
+
+## Fixtures 102–116: complete decision vectors
+
+Two clean and one faulty task in each of Software, Marketing, Sales, Operations and Other (finance/administration). All 165 new gate expectations are exact provider IDs, not coarse or omitted. Five clean tasks intentionally have all eleven gates applicable and OK; five have one or more legitimate N/A gates. Faulty tasks mix specific material defects with positive gates. Do not treat a low-confidence NEEDS REVIEW UI badge as a fourth expected model decision. Older coarse expectations preserve their original meaning as an array of acceptable provider labels [ok, not_applicable]. The task-level rationales for all 15 controls are stored alongside their fixtures, not sent to the provider. These are authored candidate controls, not live model results or independent human-certified labels.
