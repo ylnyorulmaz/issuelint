@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { sensitivityCases } from '../eval/decision-sensitivity.mjs';
 import { REVIEW_DIMENSIONS } from '../worker/review-v2.ts';
 import { assertGates, scoreDecision, summarizeDecisions, scoreExplanation, latency,
-  compareDecisions, releaseChecks } from './decision-quality-metrics.mjs';
+  compareDecisions, compareFixtureErrors, releaseChecks } from './decision-quality-metrics.mjs';
 
 const opts=process.argv.slice(2);
 const option=(key,fallback)=>{const i=opts.indexOf(key);return i<0?fallback:opts[i+1];};
@@ -110,6 +110,7 @@ if(beforePath){
        report.decisionRuns.length!==report.expectedDecisionRuns)
       throw Error('Baseline and candidate must have identical complete decision samples');
     report.comparison=compareDecisions(baseline.decisionSummary,report.decisionSummary);
+    report.comparison.fixtureRegressions=compareFixtureErrors(baseline.decisionRuns,report.decisionRuns);
   }
   if(report.explanationSummary){
     if(baseline.explanationFixtureHash!==report.explanationFixtureHash||baseline.repeat!==repeat||
@@ -125,5 +126,5 @@ if(out)await writeFile(out,JSON.stringify(report,null,2)+'\n',{mode:0o600});
 if(report.errors.length||report.explanationRuns.some(r=>!r.score.valid))process.exitCode=1;
 if(enforce&&(!beforePath||
     (report.releaseChecks&&Object.values(report.releaseChecks).some(x=>!x.passed))||
-    (report.comparison&&report.comparison.perGateRegressions.length)||
+    (report.comparison&&(report.comparison.perGateRegressions.length||report.comparison.fixtureRegressions.length))||
     (report.explanationSummary&&report.explanationSummary.valid!==report.expectedExplanationRuns)))process.exitCode=1;
