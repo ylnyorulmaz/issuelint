@@ -306,6 +306,8 @@ async function handleApi(request: Request, env: WorkerEnv, requestId: string): P
         } catch (cause) {
           logApi("warn", "issuelint.explanation_failed", {requestId, durationMs: Date.now()-started,
             category: cause instanceof ExplanationError ? cause.code : "unknown"});
+          if (cause instanceof ExplanationError && cause.code === "timeout")
+            return error("EXPLANATION_TIMEOUT", "Explanation request timed out. Retry Analyze v2.", 504);
           return error("EXPLANATION_FAILED", "Explanations are unavailable. Retry Analyze v2.", 502);
         }
       }
@@ -353,6 +355,7 @@ async function handleApi(request: Request, env: WorkerEnv, requestId: string): P
           requestId, ok: false, category: code, providerStatus: httpStatus,
           durationMs: Date.now() - started,
         });
+        if (code === "timeout") return error("DECISION_TIMEOUT", "Gemini Decision 1 timed out. Please retry.", 504);
         return error(code === "provider_http" && httpStatus === 429 ?
           "DECISION_RATE_LIMIT" : "DECISION_UNAVAILABLE",
           code === "provider_http" && httpStatus === 429 ?
