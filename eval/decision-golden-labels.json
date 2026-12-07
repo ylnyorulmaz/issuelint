@@ -1,212 +1,218 @@
 {
-  "version": 1,
+  "version": 2,
   "status": "assistant_reviewed_candidate",
-  "labelPolicy": "Current homepage Gemini decision rubric. Deliberately partial labels: omitted gates are not scored. non_gap permits OK or N/A. Original legacy golden fixtures remain unchanged. These are assistant judgments, not independently certified gold labels.",
+  "labelPolicy": "Provider IDs ok/not_ok/not_applicable. An array of ok and not_applicable preserves a coarse legacy expectation. Other dimensions are unscored. Assistant-reviewed candidate labels; legacy golden.json unchanged.",
   "cases": {
     "software-dark-mode-vague": {
       "expected": {
-        "scope": "gap",
-        "behavior": "gap",
-        "references": "gap",
-        "completion": "gap",
-        "outcome": "clear"
+        "scope": "not_ok",
+        "behavior": "not_ok",
+        "references": "not_ok",
+        "completion": "not_ok",
+        "outcome": "ok"
       },
       "note": "Feature name and sprint deadline do not resolve scope, activation or acceptance; Figma locator absent. Intended dark-mode outcome is clear."
     },
     "software-dark-mode-specific": {
       "expected": {
-        "scope": "clear",
-        "behavior": "clear",
-        "completion": "clear",
-        "outcome": "clear",
-        "granularity": "clear",
-        "actionability": "clear"
+        "scope": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "granularity": "ok",
+        "actionability": "ok"
       },
       "note": "Explicit screen, activation and persistence; attached design specificity is context-dependent, so references unscored."
     },
     "software-export-vague": {
       "expected": {
-        "scope": "gap",
-        "behavior": "gap",
-        "completion": "gap",
-        "outcome": "clear"
+        "scope": "not_ok",
+        "behavior": "not_ok",
+        "completion": "not_ok",
+        "outcome": "ok"
       },
       "note": "Data selection and export format/observable result unspecified; export goal is identifiable."
     },
     "software-bug-vague": {
       "expected": {
-        "outcome": "clear",
-        "granularity": "clear"
+        "outcome": "ok",
+        "granularity": "ok"
       },
       "note": "Crash fix goal is clear. Missing reproduction details may affect scope or actionability, but investigation can start; expected behavior (no crash) is inferable. Do not force behavior gap."
     },
     "software-bug-specific": {
       "expected": {
-        "scope": "clear",
-        "behavior": "clear",
-        "completion": "clear",
-        "outcome": "clear",
-        "actionability": "clear",
-        "granularity": "clear",
-        "references": "non_gap"
+        "scope": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "actionability": "ok",
+        "granularity": "ok",
+        "references": [
+          "ok",
+          "not_applicable"
+        ]
       },
       "note": "Reproduction, exception and regression criterion supplied."
     },
     "sales-conflicting-deadline": {
       "expected": {
-        "contradictions": "gap",
-        "dependencies": "gap"
+        "contradictions": "not_ok",
+        "dependencies": "not_ok"
       },
       "note": "Mandatory approval tomorrow conflicts with today's send deadline; approval is unresolved within deadline."
     },
     "sales-prospect-segment-vague": {
       "expected": {
-        "scope": "gap",
-        "outcome": "clear"
+        "scope": "not_ok",
+        "outcome": "ok"
       },
       "note": "Which leads is unresolved, but scheduling more demos is an identifiable goal. Completion depends on whether follow-up delivery or demos are acceptance."
     },
     "sales-specific": {
       "expected": {
-        "scope": "clear",
-        "behavior": "clear",
-        "completion": "clear",
-        "actionability": "clear",
-        "granularity": "clear"
+        "scope": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "actionability": "ok",
+        "granularity": "ok"
       },
       "note": "Tagged 20 leads, email, exclusions and reply handling specified. Template locator depends on CRM context."
     },
     "marketing-campaign-vague": {
       "expected": {
-        "scope": "gap",
-        "completion": "gap",
-        "outcome": "clear"
+        "scope": "not_ok",
+        "completion": "not_ok",
+        "outcome": "ok"
       },
       "note": "No channel/asset boundary or concrete campaign deliverable/acceptance. Awareness is an identifiable direction, not a quantified completion condition."
     },
     "marketing-specific": {
       "expected": {
-        "scope": "clear",
-        "behavior": "non_gap",
-        "completion": "clear",
-        "outcome": "clear",
-        "granularity": "clear"
+        "scope": "ok",
+        "behavior": [
+          "ok",
+          "not_applicable"
+        ],
+        "completion": "ok",
+        "outcome": "ok",
+        "granularity": "ok"
       },
       "note": "Single post and verification defined; existing assets locator depends on campaign folder context."
     },
     "operations-procurement-vague": {
       "expected": {
-        "scope": "gap",
-        "outcome": "clear",
-        "granularity": "clear"
+        "scope": "not_ok",
+        "outcome": "ok",
+        "granularity": "ok"
       },
       "note": "Quantity/specification unclear. Do not assume approval, budget or delivery blockers absent from text."
     },
     "operations-specific": {
       "expected": {
-        "scope": "clear",
-        "actionability": "clear",
-        "completion": "clear",
-        "outcome": "clear",
-        "dependencies": "clear",
-        "granularity": "clear"
+        "scope": "ok",
+        "actionability": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "dependencies": "ok",
+        "granularity": "ok"
       },
       "note": "Quantity, SKU, approved supplier, cap, destination and approval supplied; reference access itself is context-dependent."
     },
     "turkish-feature-vague": {
       "expected": {
-        "scope": "gap",
-        "behavior": "gap",
-        "references": "gap",
-        "completion": "gap",
-        "outcome": "clear"
+        "scope": "not_ok",
+        "behavior": "not_ok",
+        "references": "not_ok",
+        "completion": "not_ok",
+        "outcome": "ok"
       },
       "note": "Same material omissions as English dark-mode control; deadline is not acceptance and unnamed Figma is not a usable locator."
     },
     "turkish-marketing-vague": {
       "expected": {
-        "scope": "gap",
-        "completion": "gap",
-        "outcome": "gap"
+        "scope": "not_ok",
+        "completion": "not_ok",
+        "outcome": "not_ok"
       },
       "note": "Social campaign boundaries and acceptance missing; 'good results' does not identify a concrete intended outcome."
     },
     "actionability-topic-not-task": {
       "expected": {
-        "actionability": "gap",
-        "outcome": "gap"
+        "actionability": "not_ok",
+        "outcome": "not_ok"
       },
       "note": "Topic plus 'something needs to happen' does not request a concrete meaningful action or result. N/A vs gap on other dimensions is debatable."
     },
     "actionability-concrete-budget": {
       "expected": {
-        "actionability": "clear",
-        "scope": "clear",
-        "completion": "clear",
-        "outcome": "clear",
-        "granularity": "clear"
+        "actionability": "ok",
+        "scope": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "granularity": "ok"
       },
       "note": "Specific PDF recipient and deadline; approved workbook in shared folder may or may not identify a unique file."
     },
     "granularity-epic-onboarding": {
       "expected": {
-        "behavior": "gap",
-        "completion": "gap",
-        "outcome": "clear"
+        "behavior": "not_ok",
+        "completion": "not_ok",
+        "outcome": "ok"
       },
       "note": "Broad related platform modules are not necessarily unrelated objectives under current granularity rubric. Avoid scoring epic size as automatic granularity gap. Feature behavior/acceptance not specified."
     },
     "granularity-focused-small-feature": {
       "expected": {
-        "granularity": "clear",
-        "scope": "clear",
-        "behavior": "clear",
-        "completion": "clear",
-        "outcome": "clear",
-        "actionability": "clear"
+        "granularity": "ok",
+        "scope": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "actionability": "ok"
       },
       "note": "Single button, visible invoice fields, download behavior and integrated utility specified."
     },
     "marketing-outcome-choice": {
       "expected": {
-        "outcome": "clear",
-        "completion": "gap",
-        "granularity": "clear"
+        "outcome": "ok",
+        "completion": "not_ok",
+        "granularity": "ok"
       },
       "note": "Goal to choose winning offer is clear; selection metric is missing, so completion rather than outcome is the stronger finding."
     },
     "operations-rollout-epic": {
       "expected": {
-        "completion": "gap",
-        "outcome": "clear"
+        "completion": "not_ok",
+        "outcome": "ok"
       },
       "note": "Six-site rollout includes related activities; no automatic granularity penalty under current rubric. Cutover/reconciliation acceptance unresolved. No specific blocked dependency stated."
     },
     "autonomous-agent-environment-missing": {
       "expected": {
-        "dependencies": "gap",
-        "feasibility": "gap",
-        "actionability": "gap",
-        "outcome": "clear"
+        "dependencies": "not_ok",
+        "feasibility": "not_ok",
+        "actionability": "not_ok",
+        "outcome": "ok"
       },
       "note": "Explicitly no repo or test environment for coding agent; meaningful fix and verification blocked with current access. Not merely a hypothetical obstacle."
     },
     "simple-atomic-email": {
       "expected": {
-        "actionability": "clear",
-        "scope": "clear",
-        "granularity": "clear",
-        "completion": "clear",
-        "outcome": "clear",
-        "references": "clear"
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "ok"
       },
       "note": "Approved PDF and purchasing address in named customer's CRM record; send and log acceptance defined."
     },
     "turkish-epic-splitting": {
       "expected": {
-        "behavior": "gap",
-        "completion": "gap",
-        "outcome": "clear"
+        "behavior": "not_ok",
+        "completion": "not_ok",
+        "outcome": "ok"
       },
       "note": "Related portal modules do not automatically establish unrelated objectives. Material behavior and acceptance missing."
     }
