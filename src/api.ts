@@ -80,18 +80,24 @@ function object(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
-export async function getHealth(): Promise<Health> {
+export async function getHealth(suppliedId?: string): Promise<Health> {
+  const id = safeRequestId(suppliedId) ?? newRequestId();
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 6000);
+  const timeout = setTimeout(() => controller.abort(new DOMException('Deadline exceeded','TimeoutError')), 6000);
   try {
-    const response = await fetch('/api/health', { signal: controller.signal, cache: 'no-store' });
-    if (!response.ok) throw new Error('Health endpoint unavailable');
-    const json: unknown = await response.json();
+    const response = await fetch('/api/health', { signal: controller.signal, cache: 'no-store', headers:{'X-Request-ID':id} });
+    const requestId = safeRequestId(response.headers.get('X-Request-ID')) ?? id;
+    if (!response.ok) throw new ApiError('HEALTH_UNAVAILABLE','Health endpoint unavailable.',response.status,requestId);
+    let json: unknown;
+    try { json = await response.json(); } catch { throw new ApiError('INVALID_RESPONSE','Unreadable health response.',response.status,requestId); }
     if (!object(json) || typeof json.aiEnabled !== 'boolean' || typeof json.aiBindingConfigured !== 'boolean') {
-      throw new Error('Unexpected health response');
+      throw new ApiError('INVALID_RESPONSE','Unexpected health response.',response.status,requestId);
     }
     return { status: String(json.status ?? 'unknown'), aiEnabled: json.aiEnabled, aiBindingConfigured: json.aiBindingConfigured,
       decisionConfigured: json.decisionConfigured === true };
+  } catch (cause) {
+    if (cause instanceof ApiError) throw cause;
+    throw new ApiError(controller.signal.aborted?'TIMEOUT':'NETWORK_ERROR','Health check unavailable.',0,id);
   } finally { clearTimeout(timeout); }
 }
 
@@ -110,8 +116,8 @@ export async function analyzeLive(task: Task, token: string, signal: AbortSignal
     });
   } catch {
     logClient("warn", signal.aborted ? "review_timeout" : "review_network_failed",
-      {requestId:id, category: signal.aborted ? "timeout" : "network", durationMs:Date.now()-started});
-    throw new ApiError(signal.aborted ? "TIMEOUT" : "NETWORK_ERROR",
+      {requestId:id, category: signal.aborted ? (signal.reason?.name === "TimeoutError" ? "timeout" : "cancelled") : "network", durationMs:Date.now()-started});
+    throw new ApiError(signal.aborted ? (signal.reason?.name === 'TimeoutError' ? 'TIMEOUT' : 'CANCELLED') : "NETWORK_ERROR",
       signal.aborted ? "Analysis timed out. Please retry." : "Network error. Check your connection and retry.",0,id);
   }
   const requestId = safeRequestId(response.headers.get('X-Request-ID')) ?? id;
@@ -190,8 +196,8 @@ export async function analyzeDecisionLive(
     });
   } catch {
     logClient('warn', signal.aborted ? 'decision_cancelled' : 'decision_network_failed',
-      {requestId:id,category:signal.aborted?'timeout':'network',durationMs:Date.now()-started});
-    throw new ApiError(signal.aborted ? 'CANCELLED' : 'NETWORK_ERROR',
+      {requestId:id,category:signal.aborted?(signal.reason?.name==='TimeoutError'?'timeout':'cancelled'):'network',durationMs:Date.now()-started});
+    throw new ApiError(signal.aborted ? (signal.reason?.name==='TimeoutError'?'TIMEOUT':'CANCELLED') : 'NETWORK_ERROR',
       signal.aborted ? 'Decision review cancelled.' : 'Network error. Please retry.',0,id);
   }
   const requestId = safeRequestId(response.headers.get('X-Request-ID')) ?? id;
@@ -321,7 +327,7 @@ export async function analyzeQuickScanLive(
   } catch {
     logClient('warn',signal.aborted?'quick_scan_cancelled':'quick_scan_network_failed',
       {requestId:id,category:signal.aborted?'timeout':'network',durationMs:Date.now()-started});
-    throw new ApiError(signal.aborted?'CANCELLED':'NETWORK_ERROR',
+    throw new ApiError(signal.aborted?(signal.reason?.name==='TimeoutError'?'TIMEOUT':'CANCELLED'):'NETWORK_ERROR',
       signal.aborted?'Quick Scan cancelled.':'Network error. Retry Quick Scan.',0,id);
   }
   const requestId=safeRequestId(response.headers.get('X-Request-ID'))??id;
@@ -337,6 +343,7 @@ export async function analyzeQuickScanLive(
       code==='DECISION_NOT_CONFIGURED'?'Gemini Decision 1 is not configured.':
       code==='DECISION_RATE_LIMIT'?'Gemini rate limit reached. Try again later.':
       response.status===422?'The task input is invalid.':
+      response.status===504?'Gemini timed out. Retry Quick Scan.':
       'Quick Scan could not complete. Please retry.';
     throw new ApiError(code,message,response.status,requestId);
   }
@@ -363,33 +370,49 @@ export type ScanNote = { reason: string; evidence: string; question: string; fix
 export type ScanExplanations = Record<DecisionDimension, ScanNote>;
 
 export async function explainScanLive(input: Task | {exampleId: string}, scan: ApiQuickScanResult,
-  token: string, signal: AbortSignal): Promise<ScanExplanations> {
-  const response = await fetch('/api/explain-scan', {
+  token: string, signal: AbortSignal, suppliedId?: string): Promise<ScanExplanations> {
+  const id = safeRequestId(suppliedId) ?? newRequestId();
+  const started = Date.now();
+  logClient('info','explanation_request',{requestId:id});
+  let response: Response;
+  try {
+    response = await fetch('/api/explain-scan', {
     method: 'POST', cache: 'no-store', signal,
     headers: {'Content-Type':'application/json', ...(token ? {Authorization:'Bearer '+token} : {}),
-      'X-Scan-Assessments': scan.gates.map(gate => gate.assessment).join(',')},
+      'X-Scan-Assessments': scan.gates.map(gate => gate.assessment).join(','), 'X-Request-ID':id},
     body: JSON.stringify(input),
-  });
-  if (!response.ok) throw new ApiError('EXPLANATION_FAILED',
-    'Your screening results are available. Retry Analyze v2 for explanations.', response.status, newRequestId());
-  const data = await response.json();
+    });
+  } catch {
+    const timeout = signal.aborted && signal.reason?.name === 'TimeoutError';
+    const code = timeout ? 'TIMEOUT' : signal.aborted ? 'CANCELLED' : 'NETWORK_ERROR';
+    throw new ApiError(code, timeout ? 'Explanation request timed out. Your screening results are retained.' :
+      signal.aborted ? 'Explanation request cancelled.' : 'Network error. Retry Analyze v2; screening results are retained.',0,id);
+  }
+  const requestId = safeRequestId(response.headers.get('X-Request-ID')) ?? id;
+  logClient(response.ok?'info':'warn','explanation_http_response',{requestId,status:response.status,durationMs:Date.now()-started});
+  if (!response.ok) throw new ApiError(response.status===504?'TIMEOUT':'EXPLANATION_FAILED',
+    response.status===504?'Explanation request timed out. Your screening results are retained.':response.status===401 ? 'Private access code is missing or incorrect.' :
+    'Your screening results are available. Retry Analyze v2 for explanations.', response.status, requestId);
+  let data;
+  try { data = await response.json(); }
+  catch { throw new ApiError('INVALID_RESPONSE','Unreadable explanation response.',response.status,requestId); }
   const notes = data?.explanations;
   const missing = data?.unavailable ?? [];
   if (!Array.isArray(missing) || missing.some(d => !DECISION_DIMENSIONS.includes(d)) ||
       new Set(missing).size !== missing.length || missing.length === DECISION_DIMENSIONS.length ||
       !object(notes) || !DECISION_DIMENSIONS.every(d => missing.includes(d) ||
         (typeof notes[d] === 'string' && (notes[d] as string).trim())))
-    throw new Error('Invalid explanations');
+    throw new ApiError('INVALID_RESPONSE','Invalid explanations. Retry Analyze v2.',response.status,requestId);
   return Object.fromEntries(DECISION_DIMENSIONS.map(d => {
     if (missing.includes(d)) return [d, {reason: 'Explanation unavailable. Select Analyze v2 to retry.',
       evidence: '', question: '', fix: '', priority: 'none', unavailable: true}];
     const detail = data.details?.[d];
     if (detail && (!object(detail) || !['evidence','question','fix','priority'].every(k => typeof detail[k] === 'string')))
-      throw new Error('Invalid explanation details');
+      throw new ApiError('INVALID_RESPONSE','Invalid explanation details. Retry Analyze v2.',response.status,requestId);
     const gap = scan.gates.some(gate => gate.dimension === d && gate.assessment === 'gap');
     if (gap && (!detail || !detail.question.trim() || !detail.fix.trim() ||
       !['high','normal'].includes(detail.priority)))
-      throw new ApiError('EXPLANATION_FAILED', 'A suggested fix or clarification is missing. Retry Analyze v2 for complete explanations.', 502, newRequestId());
+      throw new ApiError('EXPLANATION_FAILED', 'A suggested fix or clarification is missing. Retry Analyze v2 for complete explanations.', 502, requestId);
     return [d, {reason: notes[d], evidence: detail?.evidence ?? '', question: gap ? detail.question : '',
       fix: gap ? detail.fix : '', priority: gap ? detail.priority : 'none'}];
   })) as ScanExplanations;

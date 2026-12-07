@@ -21,7 +21,7 @@ export type DecisionResult = {
   durationMs: number;
 };
 
-export type DecisionErrorCode = "config" | "network" | "provider_http" | "invalid_json" | "invalid_response" | "response_too_large";
+export type DecisionErrorCode = "config" | "timeout" | "network" | "provider_http" | "invalid_json" | "invalid_response" | "response_too_large";
 export class DecisionError extends Error {
   readonly code: DecisionErrorCode;
   readonly providerStatus: number;
@@ -179,13 +179,15 @@ export function parseDecisionResponse(raw: unknown, durationMs = 0): DecisionRes
 export async function callGeminiDecisions(
   task: Task, apiKey: string | undefined,
   fetcher: typeof fetch = fetch,
+  timeoutMs = 45_000,
 ): Promise<DecisionResult> {
   if (!apiKey?.trim()) throw new DecisionError("config");
   const started = Date.now();
+  const signal = AbortSignal.timeout(timeoutMs);
   let res: Response;
   try {
     res = await fetcher(DECISION_ENDPOINT, {
-      method: "POST",
+      method: "POST", signal,
       headers: {
         "Content-Type": "application/json",
         "Accept": "application/json",
@@ -193,7 +195,7 @@ export async function callGeminiDecisions(
       },
       body: JSON.stringify(buildDecisionPayload(task)),
     });
-  } catch { throw new DecisionError("network"); }
+  } catch { throw new DecisionError(signal.aborted ? "timeout" : "network"); }
   if (!res.ok) throw new DecisionError("provider_http", res.status);
   if (Number(res.headers.get("content-length") ?? 0) > MAX_RESPONSE_BYTES)
     throw new DecisionError("response_too_large");
@@ -217,7 +219,7 @@ export async function callGeminiDecisions(
       body += decoder.decode();
     } catch (cause) {
       if (cause instanceof DecisionError) throw cause;
-      throw new DecisionError("network");
+      throw new DecisionError(signal.aborted ? "timeout" : "network");
     } finally { reader.releaseLock(); }
   }
   let raw: unknown;

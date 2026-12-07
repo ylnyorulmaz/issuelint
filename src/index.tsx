@@ -27,7 +27,7 @@ import './styles.decision-compact.css';
 import './styles.review-wait.css';
 import './styles.quick-scan.css';
 import { readRememberedPreviewCode, rememberPreviewCode, forgetPreviewCode } from './preview-access';
-import { logClient, newRequestId, reportClientFailure } from './diagnostics';
+import { logClient, newRequestId, reportClientFailure, failureCategory, type ClientStage } from './diagnostics';
 
 const types: TaskType[] = ['General', 'Bug', 'Feature', 'Improvement', 'Request'];
 const domains: Domain[] = ['Software', 'Marketing', 'Sales', 'Operations', 'Other'];
@@ -86,16 +86,17 @@ function App() {
     const onRejection = () => reportClientFailure('unhandled_rejection','client',accessCode().trim(),newRequestId());
     window.addEventListener('error', onError);
     window.addEventListener('unhandledrejection', onRejection);
-    getHealth().then(health => {
+    const healthId = newRequestId();
+    getHealth(healthId).then(health => {
       if (active) {
         setAvailable(health.aiEnabled && health.aiBindingConfigured ? 'private' : 'demo');
         setDecisionConfigured(health.decisionConfigured);
-        logClient('info', 'health_checked', {requestId:newRequestId(),status:200});
+        logClient('info', 'health_checked', {requestId:healthId,status:200,stage:'health'});
       }
-    }).catch(() => {
+    }).catch(cause => {
       if (active) {
         setAvailable('demo');
-        reportClientFailure('health_failed','network',accessCode().trim(),newRequestId());
+        reportClientFailure('health_failed',failureCategory(cause),accessCode().trim(),cause instanceof ApiError ? cause.requestId : healthId,cause instanceof ApiError ? cause.status : 0,0,'health');
       }
     });
     onCleanup(() => {
@@ -205,7 +206,7 @@ function App() {
     const started = Date.now();
     activeRequestId = requestId;
     requestController = controller;
-    requestTimeout = setTimeout(() => controller.abort(), 180000);
+    requestTimeout = setTimeout(() => controller.abort(new DOMException('Deadline exceeded','TimeoutError')), 180000);
     try {
       const output = await analyzeLive(prepareReviewTask(task()), accessCode().trim(), controller.signal, requestId);
       if (requestController === controller) {
@@ -220,12 +221,10 @@ function App() {
       const message = cause instanceof ApiError ? cause.message :
         controller.signal.aborted ? 'Analysis timed out. Please retry.' : 'Network error. Check your connection and retry.';
       setError(message);
-      const category = cause instanceof ApiError
-        ? cause.status === 401 ? 'auth' : cause.status ? 'http' : cause.code === 'TIMEOUT' ? 'timeout' : 'network'
-        : controller.signal.aborted ? 'timeout' : 'unknown';
+      const category = failureCategory(cause,controller.signal);
       reportClientFailure('review_failed',category,accessCode().trim(),
         cause instanceof ApiError ? cause.requestId : requestId,
-        cause instanceof ApiError ? cause.status : 0,Date.now()-started);
+        cause instanceof ApiError ? cause.status : 0,Date.now()-started,'original');
       trackAnalyticsEvent('review_failed');
       revealResults();
     } finally {
@@ -262,8 +261,11 @@ function App() {
     const requestId=newRequestId();
     const started=Date.now();
     requestController=controller;activeRequestId=requestId;
-    requestTimeout=setTimeout(()=>controller.abort(),view === 'quick' ? 60000 : 180000);
-    logClient('info','quick_scan_started',{requestId});
+    requestTimeout=setTimeout(()=>controller.abort(new DOMException('Deadline exceeded','TimeoutError')),view === 'quick' ? 60000 : 180000);
+    logClient('info','quick_scan_started',{requestId,stage:'quick_scan'});
+    let stage: ClientStage = 'quick_scan';
+    let stageId = requestId;
+    let stageStarted = started;
     try {
       const input = reviewInput();
       let scan = quickResult();
@@ -275,7 +277,10 @@ function App() {
         trackAnalyticsEvent('review_completed');
       }
       if (view === 'decision') {
-        const notes = await explainScanLive(input, scan, accessCode().trim(), controller.signal);
+        stage = 'explanation';
+        stageId = newRequestId();
+        stageStarted = Date.now();
+        const notes = await explainScanLive(input, scan, accessCode().trim(), controller.signal, stageId);
         if (requestController !== controller) return;
         const previous = explanations();
         const merged = Object.fromEntries(Object.entries(notes).map(([dimension, note]) => {
@@ -283,8 +288,10 @@ function App() {
           return [dimension, note.unavailable && old && !old.unavailable ? old : note];
         })) as ScanExplanations;
         setExplanations(merged);
-        if (Object.values(merged).some(note=>note.unavailable))
+        if (Object.values(merged).some(note=>note.unavailable)) {
           setError('Some explanations are unavailable. Valid explanations are retained. Retry Analyze v2 for the missing details.');
+          reportClientFailure('review_failed','invalid_response',accessCode().trim(),stageId,200,Date.now()-stageStarted,stage);
+        }
       }
       revealResults();
     } catch(cause) {
@@ -292,12 +299,10 @@ function App() {
       const message=cause instanceof ApiError?cause.message:
         controller.signal.aborted?'Request timed out. Retry.':'Request failed. Please retry.';
       setError(message);
-      const category=cause instanceof ApiError?
-        cause.status===401?'auth':cause.status?'http':cause.code==='CANCELLED'?'timeout':'network':
-        controller.signal.aborted?'timeout':'unknown';
+      const category=failureCategory(cause,controller.signal);
       reportClientFailure('review_failed',category,accessCode().trim(),
-        cause instanceof ApiError?cause.requestId:requestId,
-        cause instanceof ApiError?cause.status:0,Date.now()-started);
+        cause instanceof ApiError?cause.requestId:stageId,
+        cause instanceof ApiError?cause.status:0,Date.now()-stageStarted,stage);
       trackAnalyticsEvent('review_failed');revealResults();
     } finally {
       if(requestController===controller) {
@@ -314,7 +319,7 @@ function App() {
     try { await navigator.clipboard.writeText(output.draft); setCopied(true); setError(''); }
     catch {
       setError('Clipboard access failed. Select the text in the draft panel to copy manually.');
-      reportClientFailure('copy_failed','client',accessCode().trim(),newRequestId());
+      reportClientFailure('copy_failed','client',accessCode().trim(),newRequestId(),0,0,'clipboard');
     }
   }
   const totalLength = () => reviewTextLength(task());

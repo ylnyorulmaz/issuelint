@@ -136,3 +136,10 @@ test('provider error and all invalid rows still fail closed', async () => {
   const empty = await send({AI:{run:async()=>({response:{}})}});
   assert.equal(empty.status, 502);
 });
+
+test('explanation deadline is bounded and incomplete model JSON is classified as truncation', async()=>{
+  const task={title:'Task',description:'Implement requested change.',type:'Request',domain:'Other',criteria:'',context:''};
+  const fixed=REVIEW_DIMENSIONS.map(dimension=>({dimension,assessment:'clear'}));
+  await assert.rejects(()=>explainDecisions(task,fixed,{run:()=>new Promise(()=>{})},undefined,undefined,5),e=>e.code==='timeout');
+  await assert.rejects(()=>explainDecisions(task,fixed,{run:async()=>({choices:[{finish_reason:'length',message:{content:'{"partial":'}}]})}),e=>e.code==='truncated');
+});
