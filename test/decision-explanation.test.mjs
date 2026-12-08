@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../worker/index.ts';
-import { explainDecisions } from '../worker/decision-explanation.ts';
+import { explainDecisions, UNVERIFIED_EVIDENCE_PREFIX } from '../worker/decision-explanation.ts';
+import { buildDecisionPayload } from '../worker/decision.ts';
 import { REVIEW_DIMENSIONS } from '../worker/review-v2.ts';
 
 const gates = REVIEW_DIMENSIONS.map(d => ['behavior','references'].includes(d) ? 'gap' : 'clear');
@@ -24,11 +25,16 @@ test('explanation uses the canonical preset and fixed assessments without Gemini
     assert.equal(input.issueCount,2);
     assert.deepEqual(input.issues.map(g=>g.dimension),issueKeys);
     assert.ok(input.issues.every(g => g.question && g.criterion));
+    const criteria=buildDecisionPayload(input.task).questions;
+    for(const gate of input.issues) assert.equal(gate.criterion,criteria[gate.dimension].criteria.not_ok);
     assert.deepEqual(request.response_format.json_schema.required,issueKeys);
     assert.match(request.messages[0].content, /Gemini alone chooses/);
     assert.ok(request.messages[0].content.includes("Write the explanation, clarify question, and suggested fix in the same language as the user's input text (keep JSON keys in English)."));
     assert.match(request.messages[0].content, /target of change/);
     assert.match(request.messages[0].content, /clarify it first/);
+    assert.match(request.messages[0].content, /Do not repeat, rephrase or recommend adding/);
+    assert.match(request.messages[0].content, /Do not translate, correct, normalize or reconstruct quotations/);
+    assert.match(request.messages[0].content, /Return a nonempty reason for every listed gate/);
     assert.equal(request.reasoning_effort, 'low');
     assert.equal(request.max_tokens, 4500);
     return {response: Object.fromEntries(input.issues.map(g => [g.dimension, {
@@ -61,8 +67,6 @@ const makeRows = (override = {}) => Object.fromEntries(issueKeys.map(d => [d, {
 }]));
 test('invalid gap output is quarantined and valid gates are retained', async () => {
   for (const override of [
-    { evidence: 'invented quotation' }, { evidence: 'Software' }, { evidence: '' },
-    { evidence: 'Add dark mo' }, { evidence: 'dd dark mode' },
     { reason: '' }, { reason: '   ' }, { question: 123 }, { fix: null },
     { priority: 'unknown' }, { grounding: 'unknown' },
     { assessment: 'clear' },
@@ -117,8 +121,10 @@ test('word boundaries are enforced in multilingual source fields and later compl
   const run = evidence => explainDecisions(task,fixed,{run:async()=>({response:rows(evidence)})});
   for (const quote of ['işleyiş bozu','zulabiliyor','“işleyiş bozu”']) {
     const result = await run(quote);
-    assert.deepEqual(result.unavailable, ['scope']);
-    assert.equal(result.details.scope, undefined);
+    assert.equal(result.unavailable, undefined);
+    assert.equal(result.details.scope.evidence, '');
+    assert.equal(result.details.scope.priority, 'none');
+    assert.ok(result.explanations.scope.startsWith(UNVERIFIED_EVIDENCE_PREFIX));
     assert.ok(result.explanations.behavior);
   }
   assert.equal((await run('işleyiş bozulabiliyor')).details.scope.evidence,'işleyiş bozulabiliyor');
@@ -224,4 +230,64 @@ test('low-confidence OK and N/A explanations are retained even with short or gen
   assert.equal(data.details.behavior.question,'Why?');
   assert.equal(data.details.references.priority,'none');
   assert.ok(data.explanations.references);
+});
+
+test('evidence-only failure preserves nonempty reasons without exposing unsupported quotes',async()=>{
+  for(const evidence of ['invented quotation','Software','','Add dark mo','dd dark mode','ADD DARK MODE']){
+    const response=await send({AI:{run:async()=>({response:makeRows({evidence,priority:'high'})})}});
+    assert.equal(response.status,200);
+    const data=await response.json();
+    assert.equal(data.unavailable,undefined);
+    assert.equal(data.explanations.behavior,UNVERIFIED_EVIDENCE_PREFIX+'A specific explanation of the submitted task.');
+    assert.equal(data.details.behavior.evidence,'');
+    assert.equal(data.details.behavior.priority,'none');
+    assert.equal(data.details.references.evidence,'Add dark mode');
+    assert.equal(data.explanations.references,'A specific explanation of the submitted task.');
+  }
+});
+
+test('short Turkish task: nine selected gates retain nine reasons despite seven evidence failures',async()=>{
+  const task={title:'marsa gidilecek',description:'marsa gidilecek',type:'Request',domain:'Other',criteria:'',context:''};
+  const gaps=['actionability','scope','behavior','completion','outcome'];
+  const review=['granularity','dependencies','clarity','feasibility'];
+  const fixed=REVIEW_DIMENSIONS.map(dimension=>({dimension,assessment:gaps.includes(dimension)?'gap':['contradictions','references','dependencies'].includes(dimension)?'not_applicable':'clear'}));
+  const confidences=REVIEW_DIMENSIONS.map(d=>review.includes(d)?.55:.91);
+  const invalid=['actionability','scope','behavior','completion','outcome','granularity','clarity'];
+  const diagnostics=[];
+  const original=JSON.stringify(fixed);
+  let calls=0;
+  const result=await explainDecisions(task,fixed,{run:async(_model,request)=>{
+    calls++;
+    const input=JSON.parse(request.messages[1].content);
+    assert.equal(input.issueCount,9);
+    return {response:Object.fromEntries(input.issues.map(g=>[g.dimension,{
+      reason:'Kaynak metin bu boyutu ayrıntılı değerlendirmek için yeterli değil.',
+      evidence:invalid.includes(g.dimension)?'Mars’a gidilecek':'marsa gidilecek',
+      question:'',fix:'',priority:'none',grounding:'supported'
+    }]))};
+  }},undefined,event=>diagnostics.push(event),120000,confidences);
+  assert.equal(calls,1);
+  assert.equal(JSON.stringify(fixed),original);
+  assert.equal(Object.keys(result.explanations).length,9);
+  assert.equal(result.unavailable,undefined);
+  assert.equal(diagnostics.length,7);
+  assert.ok(diagnostics.every(d=>d.code==='non_literal_evidence'));
+  for(const d of invalid){
+    assert.equal(result.details[d].evidence,'');
+    assert.ok(result.explanations[d].startsWith(UNVERIFIED_EVIDENCE_PREFIX));
+  }
+  assert.equal(result.details.dependencies.evidence,'marsa gidilecek');
+  assert.equal(result.details.feasibility.evidence,'marsa gidilecek');
+});
+
+test('structural invalidity remains quarantined, while a missing quote is separately diagnosed',async()=>{
+  const task={title:'Add dark mode',description:'Add dark mode',type:'Feature',domain:'Software',criteria:'',context:''};
+  const fixed=REVIEW_DIMENSIONS.map(dimension=>({dimension,assessment:issueKeys.includes(dimension)?'gap':'clear'}));
+  const diagnostics=[];
+  const rows=makeRows({evidence:''});
+  rows.references.reason='';
+  const result=await explainDecisions(task,fixed,{run:async()=>({response:rows})},undefined,event=>diagnostics.push(event));
+  assert.deepEqual(result.unavailable,['references']);
+  assert.ok(result.explanations.behavior.startsWith(UNVERIFIED_EVIDENCE_PREFIX));
+  assert.deepEqual(diagnostics,[{dimension:'behavior',code:'missing_evidence'},{dimension:'references',code:'empty_reason'}]);
 });
