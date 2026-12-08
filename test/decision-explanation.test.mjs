@@ -29,12 +29,16 @@ test('explanation uses the canonical preset and fixed assessments without Gemini
     for(const gate of input.issues) assert.equal(gate.criterion,criteria[gate.dimension].criteria.not_ok);
     assert.deepEqual(request.response_format.json_schema.required,issueKeys);
     assert.match(request.messages[0].content, /Gemini alone chooses/);
-    assert.ok(request.messages[0].content.includes("Write the explanation, clarify question, and suggested fix in the same language as the user's input text (keep JSON keys in English)."));
+    assert.match(request.messages[0].content, /Write concise reason, question and fix in the task's language; JSON keys stay English/);
     assert.match(request.messages[0].content, /target of change/);
     assert.match(request.messages[0].content, /clarify it first/);
-    assert.match(request.messages[0].content, /Do not repeat, rephrase or recommend adding/);
-    assert.match(request.messages[0].content, /Do not translate, correct, normalize or reconstruct quotations/);
-    assert.match(request.messages[0].content, /Return a nonempty reason for every listed gate/);
+    assert.match(request.messages[0].content, /Do not repeat existing requirements or invent details, even as examples/);
+    assert.match(request.messages[0].content, /No translation, paraphrase or invented quote/);
+    assert.match(request.messages[0].content, /Give 1–2 sentences for every gate/);
+    assert.match(request.messages[0].content, /Ask one concrete question whenever a material decision or uncertainty remains unresolved/);
+    assert.match(request.messages[0].content, /Empty only if no useful question exists/);
+    assert.match(request.messages[0].content, /never rationalize it/);
+    assert.match(request.messages[0].content, /Return every listed gate with all six fields/);
     assert.equal(request.reasoning_effort, 'low');
     assert.equal(request.max_tokens, 4500);
     return {response: Object.fromEntries(input.issues.map(g => [g.dimension, {
