@@ -2,7 +2,7 @@ name: One-shot production Quick Scan benchmark
 on:
   push:
     branches: [eval/production-quick-scan-20261208]
-    paths: ['.github/workflows/production-quick-scan-once.yml']
+    paths: ['eval/trigger-production-quick-scan.txt']
 permissions:
   contents: read
 jobs:
@@ -14,6 +14,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.23.0'
+      - name: Verify four-state benchmark before making paid requests
+        run: node --experimental-strip-types --test test/product-quality-benchmark.test.mjs
       - name: Run frozen cases using dedicated, trimmed preview credential
         env:
           ISSUELINT_PREVIEW_TOKEN: ${{ secrets.ISSUELINT_PREVIEW_TOKEN }}
@@ -23,6 +25,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: production-quick-scan-benchmark
-          path: production-quick-scan-results.json
+          path: |
+            production-quick-scan-results.json
+            production-quick-scan-report.md
           if-no-files-found: warn
           retention-days: 7
