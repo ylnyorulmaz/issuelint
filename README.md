@@ -17,7 +17,7 @@ IssueLint works with text copied from Jira, GitHub Issues, Linear, email, docume
 Two **companion clients** live in this repository as separate packages and call the same protected Worker routes (see [section 5](#5-companion-clients-extension-and-mcp)):
 
 - [`extension/`](extension/README.md): **IssueLint Clipper**, a Chrome (Manifest V3) side-panel extension that clips clean Markdown from the open page and runs Quick Scan or Analyze v2 on it.
-- [`mcp/`](mcp/README.md): **issuelint-mcp**, a local stdio MCP server so AI coding agents can run a Gemini Quick Scan or detailed fixed-decision pre-flight check before writing code.
+- [`mcp/`](mcp/README.md): **issuelint-mcp**, a remote Streamable HTTP MCP server at `/mcp` plus an optional local stdio client for AI coding agents.
 
 ## 1. The experience today
 
@@ -196,7 +196,7 @@ Both are **separate npm packages** with their own `package.json`, lockfile, test
 
 | | IssueLint Clipper (`extension/`) | issuelint-mcp (`mcp/`) |
 | --- | --- | --- |
-| Form | Chrome MV3 side panel, loaded unpacked from `extension/dist/` | Local stdio MCP server (`node mcp/dist/index.js`) |
+| Form | Chrome MV3 side panel, loaded unpacked from `extension/dist/` | Remote Streamable HTTP `/mcp` or optional local stdio |
 | Users | People reviewing a ticket in a browser (Jira, Linear, GitHub, …) | AI coding agents (Claude Code, Cursor, Windsurf, Claude Desktop) |
 | Routes | `POST /api/quick-scan` (default) or `POST /api/analyze-v2`; optional custom endpoint | `POST /api/quick-scan` then optional `POST /api/explain-scan` |
 | Request body | `{title, description, type:"General", domain:"Other"}` from the page title (or first Markdown line) + edited Markdown | `lint_task`: structured fields; `lint_markdown`: same mapping as the Clipper, `domain` default `Software` |
@@ -209,7 +209,7 @@ Shared rules: the source page URL is **not** injected into task text; text over 
 
 **Clipper details** (`extension/README.md`): extraction priority is selection → largest visible open dialog → Defuddle full-page cleanup. A fourth, explicit **Pick card** mode (`sourceMode: "card"`) lets the user hover and click one card, drawer or container; the page never receives that click. Everything is converted with Turndown + GFM. Permissions are `activeTab`, `scripting`, `sidePanel`, `storage`; host access is optional and requested per origin at runtime. The content script is injected on demand, makes no network requests and does not change page content; while picking it adds only a temporary overlay (closed shadow root) and capture listeners, removed on pick, cancel, tab switch or navigation.
 
-**MCP details** (`mcp/README.md`): tools `lint_task` and `lint_markdown`, prompt `preflight_check`. stdout carries JSON-RPC only; logs go to stderr without task text or the key. Default detailed mode uses one Quick Scan plus at most one explanation request; optional `mode: quick` uses one Gemini-only request. Timeout 120 s per request (`ISSUELINT_TIMEOUT_MS`). Screening errors state the task was not checked; explanation errors retain the screening. MCP smoke tests run in a path-scoped separate workflow.
+**MCP details** (`mcp/README.md`): remote `/mcp` uses the existing private preview Bearer code on every request, with no OAuth or session state. tools `lint_task` and `lint_markdown`, prompt `preflight_check`. stdout carries JSON-RPC only; logs go to stderr without task text or the key. Default detailed mode uses one Quick Scan plus at most one explanation request; optional `mode: quick` uses one Gemini-only request. Timeout 120 s per request (`ISSUELINT_TIMEOUT_MS`). Screening errors state the task was not checked; explanation errors retain the screening. MCP smoke tests run in a path-scoped separate workflow.
 
 ```bash
 cd extension && npm install && npm run check   # typecheck, build, unit + Chromium extraction tests
@@ -286,7 +286,7 @@ Server-side fixed event names include `issuelint.decision_started`, `issuelint.d
 
 ## 8. What is not built yet
 
-IssueLint currently does **not** include user accounts, workspace/team management, native ticket integrations or write-back, server-side task/report history, job resumption after refresh, per-user credits, billing, or public rate/abuse protection. The Clipper extension and MCP server are unpublished developer installs that reuse the shared preview code; they are not a public distribution channel. Provider processing and retention must be assessed before opening external access. Accuracy, false-positive rates, latency distributions, cost per review, and user demand require representative evaluation; no performance guarantee is made by this README.
+IssueLint currently does **not** include user accounts, workspace/team management, native ticket integrations or write-back, server-side task/report history, job resumption after refresh, per-user credits, billing, or public rate/abuse protection. The Clipper extension is an unpublished developer install; remote MCP and optional local stdio reuse the shared preview code. Neither is a public distribution channel. Provider processing and retention must be assessed before opening external access. Accuracy, false-positive rates, latency distributions, cost per review, and user demand require representative evaluation; no performance guarantee is made by this README.
 
 Product decisions, intended audiences, differentiators and explicitly undecided commercial sections live in [PRODUCT.md](PRODUCT.md). Implementation rules are in [AGENTS.md](AGENTS.md); Claude-specific working instructions are in [CLAUDE.md](CLAUDE.md).
 
