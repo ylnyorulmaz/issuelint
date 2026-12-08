@@ -1,3 +1,4 @@
+import { handleRemoteMcp } from "./remote-mcp.ts";
 import { needsGateExplanation } from "../src/gate-status.ts";
 import { explainDecisions, readAssessments, ExplanationError } from "./decision-explanation.ts";
 import { examples } from "../src/analyzer.ts";
@@ -113,6 +114,39 @@ const CLIENT_EVENTS = new Set(["health_failed","review_failed","ui_error","unhan
 const CLIENT_CATEGORIES = new Set(["http","network","timeout","cancelled","invalid_response","auth","rate_limit","client","unknown"]);
 const CLIENT_STAGES = new Set(["health","quick_scan","explanation","original","ui","clipboard"]);
 const API_ENDPOINTS: Record<string,string> = {"/api/analyze":"analyze","/api/analyze-v2":"analyze-v2","/api/quick-scan":"quick-scan","/api/explain-scan":"explain-scan","/api/health":"health","/api/client-events":"client-events","/api/feedback":"feedback","/api/admin/login":"admin-login","/api/admin/logout":"admin-logout","/api/admin/session":"admin-session","/api/admin/test-cases":"admin-test-cases"};
+
+/** Remote MCP is private preview only. Never accept a code in a URL or an admin cookie. */
+async function handleMcp(request: Request, env: WorkerEnv, requestId: string): Promise<Response> {
+  const origin=request.headers.get("Origin");
+  if(origin!==null && origin!==new URL(request.url).origin)
+    return error("MCP_ORIGIN_FORBIDDEN","Origin is not allowed.",403);
+  if(!previewTokenConfigured(env.PREVIEW_TOKEN))
+    return error("PREVIEW_AUTH_MISCONFIGURED","Private preview authentication is not configured correctly.",503);
+  if(!(await verifiedToken(request,env.PREVIEW_TOKEN!)))
+    return json({error:"PREVIEW_AUTH_REQUIRED",message:"A valid preview Bearer code is required."},401,
+      {"WWW-Authenticate":'Bearer realm="IssueLint private preview"'});
+  if(request.method!=="POST")return methodNotAllowed("POST");
+  if(!/^application\/json(?:\s*;|\s*$)/i.test(request.headers.get("content-type")??""))
+    return error("UNSUPPORTED_MEDIA_TYPE","Send application/json.",415);
+  let body:unknown;
+  try{body=await readBody(request,65_536);}
+  catch(cause){
+    return json({jsonrpc:"2.0",id:null,error:{code:-32700,message:"Invalid or oversized MCP request."}},
+      cause instanceof ValidationError&&cause.field==="size"?413:400);
+  }
+  // One JSON-RPC message per request; no batch amplification.
+  if(!body||typeof body!=="object"||Array.isArray(body))
+    return json({jsonrpc:"2.0",id:null,error:{code:-32600,message:"Expected one JSON-RPC message."}},400);
+  const auth=request.headers.get("Authorization")!;
+  return handleRemoteMcp(request,body,requestId,async(path,task,id,headers)=>{
+    // Internal dispatch to the existing protected API; no network round trip, no new model logic.
+    const internal=new Request(new URL(path,request.url),{
+      method:"POST",headers:{"Content-Type":"application/json",Authorization:auth,"X-Request-ID":id,...headers},
+      body:JSON.stringify(task),
+    });
+    return handleApi(internal,env,id);
+  });
+}
 
 async function handleApi(request: Request, env: WorkerEnv, requestId: string): Promise<Response> {
     const { pathname } = new URL(request.url);
@@ -463,7 +497,8 @@ export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const { pathname } = new URL(request.url);
     const isAdminPage = pathname === "/admin" || pathname === "/admin/" || pathname.startsWith("/admin/");
-    if (!pathname.startsWith("/api/") && !isAdminPage) return env.ASSETS.fetch(request);
+    const isMcp = pathname === "/mcp" || pathname === "/mcp/";
+    if (!pathname.startsWith("/api/") && !isAdminPage && !isMcp) return env.ASSETS.fetch(request);
     if (isAdminPage) {
       if (request.method !== "GET" && request.method !== "HEAD")
         return new Response("Method not allowed.",{status:405,headers:ADMIN_RESPONSE_HEADERS});
@@ -485,12 +520,13 @@ export default {
     }
     const requestId = requestIdFrom(request);
     const started = Date.now();
-    const endpoint = Object.hasOwn(API_ENDPOINTS, pathname) ? API_ENDPOINTS[pathname] : "unknown-api";
-    const isReview = ["analyze","analyze-v2","quick-scan","explain-scan"].includes(endpoint);
+    const endpoint = isMcp ? "mcp" : Object.hasOwn(API_ENDPOINTS, pathname) ? API_ENDPOINTS[pathname] : "unknown-api";
+    const isReview = ["analyze","analyze-v2","quick-scan","explain-scan","mcp"].includes(endpoint);
     if (isReview) logApi("info", "issuelint.request_started", {requestId, endpoint});
     try {
-      const response = await handleApi(request, env, requestId);
+      const response = isMcp ? await handleMcp(request,env,requestId) : await handleApi(request, env, requestId);
       response.headers.set("X-Request-ID", requestId);
+      if(isMcp){response.headers.set("Cache-Control","no-store");response.headers.set("X-Content-Type-Options","nosniff");}
       if (pathname.startsWith("/api/admin/"))
         for(const [name,value] of Object.entries(ADMIN_RESPONSE_HEADERS))response.headers.set(name,value);
       if (isReview || response.status >= 400)
