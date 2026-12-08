@@ -167,6 +167,12 @@ export const PROVIDER_OPTIONS = ["ok", "not_ok", "not_applicable"] as const;
 const PROVIDER_TO_INTERNAL = {ok:"clear", not_ok:"gap", not_applicable:"not_applicable"} as const;
 const GATE_INSTRUCTIONS = "Assess only this dimension using all task fields, not the overall quality of the task. OK means no material issue in this dimension, NOT OK means a material issue in this dimension, N/A means the dimension does not apply. Match the criteria, not yes/no polarity. A defect in another gate is not evidence for this gate; the same fact may affect multiple gates only if it independently meets each gate's NOT OK criterion. Judge the stated task, not invented requirements or obstacles. Do not assume unseen artifacts resolve missing decisions. Respect explicit delegation.";
 
+/** The same criteria accompany fixed decisions in the explanation-only path. */
+export function geminiGateCriterion(dimension: ReviewDimension, assessment: DecisionAssessment): string {
+  const rubric = DECISION_RUBRICS[dimension];
+  return assessment === "not_applicable" ? rubric.not_applicable : rubric[assessment] + " " + GEMINI_BOUNDARIES[dimension][assessment];
+}
+
 export function buildDecisionPayload(task: Task) {
   const questions = Object.fromEntries(REVIEW_DIMENSIONS.map(dimension => {
     const rubric = DECISION_RUBRICS[dimension];
@@ -174,9 +180,9 @@ export function buildDecisionPayload(task: Task) {
       type: "choice",
       instructions: [rubric.question, GATE_INSTRUCTIONS].join("\n\n"),
       criteria: {
-        ok: rubric.clear + " " + GEMINI_BOUNDARIES[dimension].clear,
-        not_ok: rubric.gap + " " + GEMINI_BOUNDARIES[dimension].gap,
-        not_applicable: rubric.not_applicable,
+        ok: geminiGateCriterion(dimension, "clear"),
+        not_ok: geminiGateCriterion(dimension, "gap"),
+        not_applicable: geminiGateCriterion(dimension, "not_applicable"),
       },
     }];
   }));
