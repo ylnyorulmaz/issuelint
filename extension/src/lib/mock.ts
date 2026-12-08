@@ -53,7 +53,7 @@ export const MOCK_RESPONSE = {
 const gate = (dimension: string, assessment: string, clear: number, gap: number) => ({
   dimension,
   assessment,
-  confidence: Math.max(clear, gap, 1 - clear - gap),
+  confidence: assessment === "gap" ? gap : assessment === "clear" ? clear : Math.round((1 - clear - gap) * 1000) / 1000,
   probabilities: { clear, gap, not_applicable: Math.round((1 - clear - gap) * 1000) / 1000 },
 });
 
@@ -79,40 +79,26 @@ export const MOCK_QUICK_SCAN = {
     model: "gemini-decision-1",
     checked: 11,
     durationMs: 1200,
-    gates: GEMINI_GATES.map(({ dimension, assessment }) => ({ dimension, assessment })),
+    gates: GEMINI_GATES.map(({ dimension, assessment, confidence }) => ({ dimension, assessment, confidence })),
   },
 };
 
-/** Shape of IssueLint POST /api/analyze-v2 (partial audit, so the "unverified" state is visible too). */
+/** Sample detailed envelope: fixed Gemini gates plus two valid notes and one missing note. */
 export const MOCK_DECISION = {
-  mode: "decision",
-  analyzed: true,
-  decision: {
-    model: "gemini-decision-1",
-    checked: 11,
-    durationMs: 1300,
-    gates: GEMINI_GATES,
-    audit: {
-      status: "partial",
-      unverified: ["dependencies"],
-      model: "@cf/openai/gpt-oss-120b",
-      threshold: 0.85,
-      selected: ["contradictions", "completion", "references", "dependencies"],
-      durationMs: 9400,
-      findings: [],
-      checks: MOCK_RESPONSE.checks
-        .filter((c) => c.assessment === "gap")
-        .map((c) => ({
-          dimension: c.dimension,
-          assessment: "gap",
-          reason: c.detail,
-          severity: c.severity,
-          kind: c.dimension === "contradictions" ? "contradiction" : "missing",
-          title: c.title,
-          evidence: c.evidence,
-          question: c.question,
-        })),
+  mode: "detailed",
+  screening: MOCK_QUICK_SCAN,
+  explanation: {
+    explanations: {
+      contradictions: "The description limits the change to USD, but the checklist expects EUR prices as well.",
+      completion: "⚠ [Source evidence not verified] The completion condition is not specified.",
     },
+    details: {
+      contradictions: { evidence: "Only USD prices are affected", question: "Should EUR totals change, or only USD?",
+        fix: "Currency scope: [confirmed currencies].", priority: "high" },
+      completion: { evidence: "", question: "What should a reviewer verify?",
+        fix: "Acceptance criteria: [confirmed rounding rule].", priority: "none" },
+    },
+    unavailable: ["references"],
   },
 };
 
