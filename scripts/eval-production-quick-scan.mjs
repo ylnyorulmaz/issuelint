@@ -1,14 +1,12 @@
-import { readFile, writeFile } from 'node:fs/promises';
-import { createHash, randomUUID } from 'node:crypto';
-import { sensitivityCases } from '../eval/decision-sensitivity.mjs';
+import { writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { loadProductionFixtures } from './production-benchmark-fixtures.mjs';
+import { summarizeProduct, productMarkdown } from './product-quality-metrics.mjs';
 import { assertGates, scoreDecision, summarizeDecisions, toProviderGate } from './decision-quality-metrics.mjs';
 const endpoint='https://issuelint.com/api/quick-scan';
-const json=async name=>JSON.parse(await readFile(new URL('../eval/'+name,import.meta.url),'utf8'));
-const gold=await json('golden.json'), labels=await json('decision-golden-labels.json'), reg=await json('decision-regression.json');
-const fixtures=[...sensitivityCases,...gold.cases.map(c=>({id:'gold-'+c.id,task:c.task,expected:labels.cases[c.id].expected})),...reg.cases];
-if(fixtures.length!==116||new Set(fixtures.map(c=>c.id)).size!==116)throw Error('Frozen fixture count changed');
+const {fixtures,fixtureHash,display,displayLabelHash,expectedDisplayChecks}=await loadProductionFixtures();
 const token=process.env.ISSUELINT_PREVIEW_TOKEN?.trim();
-const report={endpoint,fixtureCount:fixtures.length,fixtureHash:createHash('sha256').update(JSON.stringify(fixtures)).digest('hex'),repeat:1,expectedCalls:116,attempted:0,decisionRuns:[],errors:[],status:'not_started'};
+const report={endpoint,fixtureCount:fixtures.length,fixtureHash,displayLabelHash,evaluationSource:'live production Quick Scan',repeat:1,expectedCalls:116,attempted:0,decisionRuns:[],errors:[],status:'not_started'};
 const out='production-quick-scan-results.json';
 const save=async()=>writeFile(out,JSON.stringify(report,null,2)+'\n',{mode:0o600});
 if(!token){report.status='blocked_missing_preview_token';await save();console.error('BLOCKED: repository preview credential is unavailable. No API calls made.');process.exit(1);}
@@ -41,8 +39,9 @@ for(const c of fixtures){
 report.status=report.decisionRuns.length===fixtures.length?'complete':'incomplete';
 report.decisionSummary=summarizeDecisions(report.decisionRuns);
 report.unattempted=fixtures.length-report.attempted;
-report.mismatches=report.decisionRuns.flatMap(r=>r.scored.filter(g=>Array.isArray(g.expected)?!g.expected.includes(g.actual):g.expected!==g.actual).map(g=>({id:r.id,...g})));
-report.displayCounts=report.decisionRuns.flatMap(r=>r.gates).reduce((a,g)=>{const k=g.confidence<.7?'needs_review':g.assessment;a[k]=(a[k]||0)+1;return a;},{ok:0,not_ok:0,not_applicable:0,needs_review:0});
+report.productSummary=summarizeProduct(report.decisionRuns,display,expectedDisplayChecks);
 await save();
-console.log('PRODUCTION_BENCHMARK_SUMMARY '+JSON.stringify({status:report.status,attempted:report.attempted,successful:report.decisionRuns.length,unattempted:report.unattempted,errors:report.errors,displayCounts:report.displayCounts,summary:report.decisionSummary,mismatches:report.mismatches}));
+await writeFile('production-quick-scan-report.md',productMarkdown(report));
+const {cases,failures,...headline}=report.productSummary;
+console.log('PRODUCTION_BENCHMARK_SUMMARY '+JSON.stringify({status:report.status,attempted:report.attempted,successful:report.decisionRuns.length,unattempted:report.unattempted,errors:report.errors,productSummary:headline,failures}));
 if(report.status!=='complete')process.exitCode=1;
