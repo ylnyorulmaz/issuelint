@@ -60,13 +60,18 @@ const css = read('assets' + styleMatch[1]).replace(/<\/style/gi, '<\\/style');
  as substitution tokens.
 // Vite's bundled JS/CSS may contain those literally (e.g. Solid's $click).
 // Validate the original HTML after removing only the two resolved asset tags,
-// then insert the payloads with callbacks so neither payload is reinterpreted.
+// then insert the payloads literally so neither payload is reinterpreted.
 const remainingHtml = html.replace(scriptMatch[0], '').replace(styleMatch[0], '');
 if (remainingHtml.includes('src="/assets/') || remainingHtml.includes('href="/assets/')) {
   throw new Error('Unresolved asset URLs: refusing to deploy a broken page');
 }
-html = html.replace(scriptMatch[0], () => '<script type="module">' + js + '</script>')
-  .replace(styleMatch[0], () => '<style>' + css + '</style>');
+// Replace by original offsets from right to left; inserted content is never searched again.
+for (const [match, payload] of [
+  [scriptMatch, '<script type="module">' + js + '</script>'],
+  [styleMatch, '<style>' + css + '</style>'],
+].sort((a, b) => b[0].index - a[0].index)) {
+  html = html.slice(0, match.index) + payload + html.slice(match.index + match[0].length);
+}
 if (html.includes('src="/assets/') || html.includes('href="/assets/')) {
   throw new Error('Unresolved asset URLs: refusing to deploy a broken page');
 }
