@@ -105,6 +105,57 @@ export const DECISION_RUBRICS: Record<ReviewDimension, Rubric> = {
   },
 };
 
+/** Gemini-only criterion refinements. Keep the shared rubrics used by the legacy
+ * audit and GPT-OSS explanation contract unchanged until their own quality iteration.
+ * These are domain-independent boundaries, not benchmark examples or output overrides.
+ */
+const GEMINI_BOUNDARIES: Record<ReviewDimension, Pick<Rubric, "clear" | "gap">> = {
+  contradictions: {
+    clear: "A specific restriction can qualify a general instruction without contradicting it. Missing information is not a conflict.",
+    gap: "At least two supplied requirements cannot both be satisfied as written; do not invent conflicting facts.",
+  },
+  actionability: {
+    clear: "A concrete first step that advances the task counts, including a specified verification, preparation or approval request. A later prerequisite need not already be satisfied.",
+    gap: "No meaningful first step can be identified or taken under the supplied constraints; a prerequisite alone is insufficient. Distinguish starting the work from completing or releasing it.",
+  },
+  scope: {
+    clear: "An identifiable target and boundary can be sufficient; an exhaustive list of exclusions is unnecessary. An explicit restriction can narrow a general instruction.",
+    gap: "A material choice about which work, targets or recipients are included remains unresolved; an unrelated timing or feasibility issue is not a scope issue.",
+  },
+  granularity: {
+    clear: "One cohesive objective remains one work unit even when vague, contradictory, blocked or infeasible. Related steps serving that objective do not make it multiple tasks.",
+    gap: "The task actually combines distinct, unrelated objectives that should be separate work units; do not infer extra objectives from missing details or other defects.",
+  },
+  behavior: {
+    clear: "The required observable behavior or process rule is identifiable even if another gate is defective; delegated implementation details need not be specified.",
+    gap: "A material observable behavior choice is unresolved. Do not copy a scope, deadline, dependency or feasibility defect into behavior without a separate behavior-specific problem.",
+  },
+  completion: {
+    clear: "The supplied conditions and instructions together identify when all material required work is done. Atomic tasks need no separate checklist.",
+    gap: "A materially incomplete deliverable could satisfy the stated completion conditions. In particular, an explicit definition of done that permits skipping mandatory work is insufficient; a measurable but incomplete checklist does not pass.",
+  },
+  outcome: {
+    clear: "The intended result can be identifiable even when the plan is incomplete, contradictory or impossible under current constraints. A clear deliverable is sufficient without an extra business metric.",
+    gap: "The intended result or deliverable itself is missing or materially ambiguous; do not confuse an unclear execution plan or impossible deadline with an unclear outcome.",
+  },
+  references: {
+    clear: "A usable link, named supplied artifact or sufficiently specific identifier can identify a reference. Do not require proof of access or actual inspection of the artifact.",
+    gap: "A required reference cannot be uniquely identified from the supplied text. A missing optional link or uncertain access alone is not an identification defect.",
+  },
+  dependencies: {
+    clear: "A prerequisite with a workable resolution or verification step and sequence need not already be completed.",
+    gap: "The supplied facts establish a materially unresolved or unworkable dependency, approval, access requirement or sequence; do not invent missing approvals or require proof that every routine prerequisite is already satisfied.",
+  },
+  clarity: {
+    clear: "An instruction can be understandable even when incomplete, contradictory, blocked or infeasible. Missing optional details are not ambiguous wording.",
+    gap: "The wording itself supports materially different reasonable interpretations of the requested work; do not fail solely because another gate is defective.",
+  },
+  feasibility: {
+    clear: "No explicit hard obstacle is established by the supplied facts; absent budget, resources or technical details alone do not establish impossibility.",
+    gap: "A concrete constraint or incompatibility in the supplied facts makes the required work materially infeasible as specified; do not assume unavailable resources or speculate about implementation limits.",
+  },
+};
+
 function isObject(v: unknown): v is Record<string, unknown> {
   return v !== null && typeof v === "object" && !Array.isArray(v);
 }
@@ -114,7 +165,7 @@ function probability(v: unknown): v is number {
 const MAX_RESPONSE_BYTES = 128 * 1024;
 export const PROVIDER_OPTIONS = ["ok", "not_ok", "not_applicable"] as const;
 const PROVIDER_TO_INTERNAL = {ok:"clear", not_ok:"gap", not_applicable:"not_applicable"} as const;
-const GATE_INSTRUCTIONS = "Assess only this dimension using all task fields. OK means no material issue, NOT OK means a material issue, N/A means the dimension does not apply. Match the criteria, not yes/no polarity. Do not assume unseen artifacts resolve missing decisions. Respect explicit delegation.";
+const GATE_INSTRUCTIONS = "Assess only this dimension using all task fields, not the overall quality of the task. OK means no material issue in this dimension, NOT OK means a material issue in this dimension, N/A means the dimension does not apply. Match the criteria, not yes/no polarity. A defect in another gate is not evidence for this gate; the same fact may affect multiple gates only if it independently meets each gate's NOT OK criterion. Judge the stated task, not invented requirements or obstacles. Do not assume unseen artifacts resolve missing decisions. Respect explicit delegation.";
 
 export function buildDecisionPayload(task: Task) {
   const questions = Object.fromEntries(REVIEW_DIMENSIONS.map(dimension => {
@@ -123,8 +174,8 @@ export function buildDecisionPayload(task: Task) {
       type: "choice",
       instructions: [rubric.question, GATE_INSTRUCTIONS].join("\n\n"),
       criteria: {
-        ok: rubric.clear,
-        not_ok: rubric.gap,
+        ok: rubric.clear + " " + GEMINI_BOUNDARIES[dimension].clear,
+        not_ok: rubric.gap + " " + GEMINI_BOUNDARIES[dimension].gap,
         not_applicable: rubric.not_applicable,
       },
     }];
