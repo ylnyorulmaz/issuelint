@@ -79,8 +79,10 @@ function literalEvidence(quote: string, source: ReturnType<typeof evidenceSource
 }
 
 export class ExplanationError extends Error {
-  constructor(readonly code: "provider" | "timeout" | "truncated" | "invalid_json" | "invalid_shape" | "all_unavailable") {
+  readonly code: "provider" | "timeout" | "truncated" | "invalid_json" | "invalid_shape" | "all_unavailable";
+  constructor(code: ExplanationError["code"]) {
     super(code);
+    this.code = code;
     this.name = "ExplanationError";
   }
 }

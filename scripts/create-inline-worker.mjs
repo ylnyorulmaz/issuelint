@@ -28,7 +28,7 @@ worker += '\nconst SITE_HTML=' + JSON.stringify(html) + ';\n';
 worker += `export default {
   async fetch(request,env,ctx){
     const pathname=new URL(request.url).pathname;
-    if(pathname.startsWith('/api/')) return workerEntry.fetch(request,env,ctx);
+    if(pathname.startsWith('/api/')||pathname==='/mcp'||pathname==='/mcp/') return workerEntry.fetch(request,env,ctx);
     if((request.method==='GET'||request.method==='HEAD')&&(pathname==='/'||pathname==='/index.html')){
       return new Response(request.method==='HEAD'?null:SITE_HTML,{headers:{
         'Content-Type':'text/html; charset=utf-8',

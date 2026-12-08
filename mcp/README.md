@@ -1,6 +1,35 @@
 # issuelint-mcp
 
-A stdio [Model Context Protocol](https://modelcontextprotocol.io) server that lets AI coding agents
+## Remote MCP (recommended after deployment)
+
+Connect directly to `https://issuelint.com/mcp` using Streamable HTTP. No local clone, Node.js or npm installation is needed for HTTP-capable clients. Send `Authorization: Bearer <your private preview code>` on every request; do not put the code in the URL. This is private preview authentication, not OAuth. Clients that require OAuth-only discovery are not supported yet. The endpoint is stateless and does not support legacy SSE sessions, server-initiated messages or background jobs.
+
+### Claude Code
+
+```bash
+claude mcp add --transport http issuelint https://issuelint.com/mcp --header "Authorization: Bearer YOUR_PREVIEW_CODE"
+```
+
+Then run `claude mcp list` and invoke `lint_task` or `lint_markdown` with `mode: quick` or `detailed`. Prefer the client's secure credential storage; do not commit the access code or publish it in examples.
+
+### Cursor (mcp.json)
+
+```json
+{
+  "mcpServers": {
+    "issuelint": {
+      "url": "https://issuelint.com/mcp",
+      "headers": { "Authorization": "Bearer YOUR_PREVIEW_CODE" }
+    }
+  }
+}
+```
+
+Use the remote address only after the PR is merged and the Cloudflare Worker deployment has been verified. A browser navigation to the address is not an MCP handshake. In MCP Inspector, choose Streamable HTTP and supply the same Authorization header. Cross-origin browser calls are rejected; use the Inspector's proxy or a native HTTP client.
+
+## Optional local stdio
+
+An optional stdio [Model Context Protocol](https://modelcontextprotocol.io) server that lets AI coding agents
 (Claude Code, Cursor, Windsurf, Claude Desktop) run an **IssueLint pre-flight check** on a task, ticket, spec or
 PRD **before writing code**. Detailed mode returns source evidence, clarification questions and suggested fixes when available.
 
