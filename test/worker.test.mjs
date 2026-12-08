@@ -1054,3 +1054,33 @@ test('explanation failure is correlated and logs only typed diagnostics', async(
     assert.doesNotMatch(JSON.stringify(logs),/PRIVATE_RAW_MODEL_ERROR|Users want dark mode/);
   } finally {Object.assign(console,old);}
 });
+
+test("dedicated benchmark Bearer authorizes only Quick Scan and preserves existing authentication", async () => {
+  const benchmark = "test-dedicated-benchmark-token-123";
+  const {env,calls}=makeEnv({ISSUELINT_PREVIEW_TOKEN:benchmark,GEMINI_API_KEY:"server-only-test-key"});
+  const original=globalThis.fetch;
+  let modelCalls=0;
+  globalThis.fetch=async()=>{
+    modelCalls++;
+    return Response.json({answers:Object.fromEntries(REVIEW_DIMENSIONS.map(d=>[d,
+      {choice:"ok",confidence:1,probabilities:{ok:1,not_ok:0,not_applicable:0}}]))});
+  };
+  const req=(path,token,body=originalTask)=>new Request(url+path,{method:"POST",
+    headers:{"content-type":"application/json",authorization:"Bearer "+token},body:JSON.stringify(body)});
+  try {
+    const res=await worker.fetch(req("/api/quick-scan",benchmark),env);
+    assert.equal(res.status,200);
+    assert.equal((await res.json()).scan.gates.length,11);
+    assert.equal((await worker.fetch(req("/api/quick-scan",env.PREVIEW_TOKEN),env)).status,200);
+    for(const path of ["/api/analyze","/api/analyze-v2","/api/explain-scan","/api/client-events","/mcp"])
+      assert.equal((await worker.fetch(req(path,benchmark),env)).status,401,path);
+    assert.equal((await worker.fetch(req("/api/quick-scan","wrong-token"),env)).status,401);
+    assert.equal((await worker.fetch(req("/api/quick-scan",benchmark),{...env,ISSUELINT_PREVIEW_TOKEN:undefined})).status,401);
+    assert.equal((await worker.fetch(req("/api/quick-scan",benchmark),{...env,ISSUELINT_PREVIEW_TOKEN:"short"})).status,401);
+    assert.equal((await worker.fetch(req("/api/quick-scan",benchmark),{...env,PREVIEW_TOKEN:undefined})).status,503);
+    assert.equal((await worker.fetch(req("/api/quick-scan",benchmark),{...env,ANALYZE_ENABLED:"false"})).status,503);
+    assert.equal((await worker.fetch(req("/api/quick-scan",benchmark,{}),env)).status,422);
+    assert.equal(modelCalls,2);
+    assert.equal(calls.length,0);
+  } finally {globalThis.fetch=original;}
+});

@@ -35,7 +35,7 @@ test("inline export preserves literal JS/CSS substitution tokens and Solid event
   assert.ok(html.includes('<script type="module">'+js.replace(/<\/script/gi,'<\\/script')+'</script>'));
   assert.ok(html.includes('<style>'+css+'</style>'));
   assert.ok(html.includes('<div id="root"></div>'));
-  assert.match(output,/pathname==='/mcp'/);
+  assert.ok(output.includes("pathname==='/mcp'"));
   assert.equal(spawnSync(process.execPath,["--input-type=module","--check"],{input:output,encoding:"utf8"}).status,0);
 });
 

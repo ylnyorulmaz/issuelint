@@ -19,6 +19,8 @@ interface WorkerEnv extends AdminEnv {
   ASSETS: { fetch(request: Request): Promise<Response> };
   ANALYZE_ENABLED?: string;
   PREVIEW_TOKEN?: string;
+  /** Dedicated benchmark credential, accepted only by Quick Scan. */
+  ISSUELINT_PREVIEW_TOKEN?: string;
   AI_MODEL?: string;
   SAYGM_API_KEY?: string;
   GEMINI_API_KEY?: string;
@@ -313,7 +315,12 @@ async function handleApi(request: Request, env: WorkerEnv, requestId: string): P
         if (!example) {
           if (!previewTokenConfigured(env.PREVIEW_TOKEN))
             return error("PREVIEW_AUTH_MISCONFIGURED", "Private preview authentication is not configured correctly.", 503);
+          // A separately provisioned benchmark token is valid only for Quick Scan.
+          const benchmarkAuthorized = quickScan &&
+            previewTokenConfigured(env.ISSUELINT_PREVIEW_TOKEN) &&
+            await verifiedToken(request, env.ISSUELINT_PREVIEW_TOKEN!);
           if (!(await verifiedToken(request, env.PREVIEW_TOKEN!)) &&
+              !benchmarkAuthorized &&
               !(sameOriginPost(request) && await adminSession(request, env)))
             return error("PREVIEW_AUTH_REQUIRED", "A valid preview code or admin session is required.", 401);
         }
