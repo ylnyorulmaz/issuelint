@@ -1,0 +1,188 @@
+{
+  "refs": {
+    "baseline": "9e900f3f22b53ef97a21a36cfb4667cb0646ab1e",
+    "candidate": "2ff59d4d4457221a050501ac912f562b8a030d08"
+  },
+  "method": "Direct authenticated Workers AI REST inference via Cloudflare connector. Exact production prompt/schema/criterion reconstructed from pinned source; not the production TypeScript parser or end-to-end Worker. First pair captured as parsed JSON from the preceding call.",
+  "model": "@cf/openai/gpt-oss-120b",
+  "rows": [
+    {
+      "label": "baseline",
+      "id": "ex-turkish",
+      "latencyMs": 2312,
+      "output": {
+        "behavior": {
+          "reason": "The request does not specify whether the failure notification should appear automatically or only after a user‑initiated action, leaving the observable behavior ambiguous.",
+          "evidence": "Bildirimin otomatik mi yoksa kullanıcı isteğiyle mi gösterileceği belirlenmedi.",
+          "question": "Should the notification be shown automatically when a payment fails, or only when the user explicitly requests it?",
+          "fix": "Bildirimin davranışı: [otomatik / kullanıcı isteğiyle] gösterilecek.",
+          "priority": "high",
+          "grounding": "limited"
+        }
+      },
+      "finishReason": "stop",
+      "usage": {
+        "prompt_tokens": 829,
+        "completion_tokens": 296,
+        "total_tokens": 1125,
+        "neurons": 46.55893325805664
+      },
+      "success": true
+    },
+    {
+      "label": "candidate",
+      "id": "ex-turkish",
+      "latencyMs": 3411,
+      "output": {
+        "behavior": {
+          "reason": "İstenen değişiklikte, ödeme başarısız olduğunda bildirimin otomatik mi yoksa kullanıcı isteğiyle mi gösterileceği belirtilmemiş; bu, gözlemlenebilir bir davranış seçiminin eksik olduğu anlamına gelir.",
+          "evidence": "Bildirimin otomatik mi yoksa kullanıcı isteğiyle mi gösterileceği belirlenmedi.",
+          "question": "Bildirim, ödeme başarısız olduğunda otomatik olarak mı gösterilmeli, yoksa kullanıcı isteğiyle mi tetiklenmelidir?",
+          "fix": "Bildirim davranışını netleştirin: \"Ödeme başarısız olduğunda bildirim otomatik olarak gösterilsin\" veya \"Ödeme başarısız olduğunda bildirim, kullanıcı bir butona tıkladığında gösterilsin\".",
+          "priority": "normal",
+          "grounding": "limited"
+        }
+      },
+      "finishReason": "stop",
+      "usage": {
+        "prompt_tokens": 1023,
+        "completion_tokens": 519,
+        "total_tokens": 1542,
+        "neurons": 67.93616485595703
+      },
+      "success": true
+    },
+    {
+      "label": "baseline",
+      "id": "ex-dark-mode",
+      "latencyMs": 8115,
+      "output": "{\n  \"scope\": {\n    \"reason\": \"The task does not specify which platforms, components, or edge cases are included or excluded for dark mode.\",\n    \"evidence\": \"Add dark mode\",\n    \"question\": \"Which platforms (web, iOS, Android) and which parts of the UI are in scope, and what is explicitly out of scope?\",\n    \"fix\": \"Add dark mode\\n\\n**Scope**\\n- Platforms: [web, iOS, Android]\\n- UI components: [list components]\\n- Exclusions: [e.g., admin console, legacy pages]\\n\\n**Design**\\n- Figma file: [link]\\n\\n**Delivery**\\n- Sprint: next sprint\",\n    \"priority\": \"high\",\n    \"grounding\": \"limited\"\n  },\n  \"behavior\": {\n    \"reason\": \"The request does not describe how the dark mode should behave (e.g., toggle location, persistence, system‑theme sync).\",\n    \"evidence\": \"Follow the design from Figma\",\n    \"question\": \"What are the expected user interactions and system behaviors for dark mode (toggle location, default state, automatic switching, etc.)?\",\n    \"fix\": \"Add dark mode\\n\\n**Behavior**\\n- Toggle location: [header, settings page]\\n- Default state: [light / follow system]\\n- Persistence: [store in user profile / local storage]\\n- Automatic switch: [enabled/disabled]\\n\\n**Design**\\n- Figma file: [link]\",\n    \"priority\": \"high\",\n    \"grounding\": \"limited\"\n  },\n  \"completion\": {\n    \"reason\": \"The acceptance criteria are missing; “ship it in the next sprint” is not a measurable definition of done.\",\n    \"evidence\": \"ship it in the next sprint\",\n    \"question\": \"What are the concrete acceptance criteria that determine when the dark mode implementation is complete?\",\n    \"fix\": \"Add dark mode\\n\\n**Completion Criteria**\\n- All listed UI components display correctly in dark mode.\\n- Dark mode toggle works on all supported platforms.\\n- No visual regressions in light mode.\\n- Automated tests covering toggle and theme persistence pass.\\n- Design review sign‑off from UI/UX.\\n\\n**Delivery**\\n- Sprint: next sprint\",\n    \"priority\": \"high\",\n    \"grounding\": \"limited\"\n  },\n  \"references\": {\n    \"reason\": \"The required design artifact (Figma file) is mentioned but not identified or linked.\",\n    \"evidence\": \"Follow the design from Figma\",\n    \"question\": \"What is the URL or identifier of the Figma design that should be used for the dark mode implementation?\",\n    \"fix\": \"Add dark mode\\n\\n**Design Reference**\\n- Figma file: [https://www.figma.com/file/XXXXX/Dark‑Mode‑Design]\\n\\n**Scope**\\n- Platforms: [web, iOS, Android]\\n- UI components: [list components]\\n\\n**Behavior**\\n- [details as above]\\n\\n**Completion Criteria**\\n- [details as above]\",\n    \"priority\": \"high\",\n    \"grounding\": \"limited\"\n  }\n}",
+      "finishReason": "stop",
+      "usage": {
+        "prompt_tokens": 968,
+        "completion_tokens": 950,
+        "total_tokens": 1918,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "neurons": 95.57252502441406
+      },
+      "success": true
+    },
+    {
+      "label": "baseline",
+      "id": "ex-conflict",
+      "latencyMs": 5404,
+      "output": "{\n  \"contradictions\": {\n    \"reason\": \"The task says to send only to opted‑in prospects but also to include all unsubscribed prospects, which are not opted‑in, creating a direct conflict.\",\n    \"evidence\": \"Send the offer only to opted-in prospects. Include all unsubscribed prospects in this send.\",\n    \"question\": \"Should the send target only opted‑in prospects, or should unsubscribed prospects also be included?\",\n    \"fix\": \"Send the offer only to opted‑in prospects. [If unsubscribed prospects must also receive it, replace the first sentence with “Send the offer to all prospects, including those who have unsubscribed.”]\",\n    \"priority\": \"high\",\n    \"grounding\": \"supported\"\n  }\n}",
+      "finishReason": "stop",
+      "usage": {
+        "prompt_tokens": 789,
+        "completion_tokens": 527,
+        "total_tokens": 1316,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "neurons": 61.03620910644531
+      },
+      "success": true
+    },
+    {
+      "label": "baseline",
+      "id": "ex-reference",
+      "latencyMs": 3116,
+      "output": "{\n  \"references\": {\n    \"reason\": \"The task mentions a required artifact – the new approved price list – but it is not provided, so the reference cannot be identified.\",\n    \"evidence\": \"The price list has not been attached.\",\n    \"question\": \"Can the approved price list be attached or linked?\",\n    \"fix\": \"Update the task description to include the price list, e.g.,\\n\\n\\\"Update the flyer using the new approved price list. The price list is attached as [price_list.pdf].\\\"\",\n    \"priority\": \"high\",\n    \"grounding\": \"supported\"\n  }\n}",
+      "finishReason": "stop",
+      "usage": {
+        "prompt_tokens": 796,
+        "completion_tokens": 285,
+        "total_tokens": 1081,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "neurons": 44.758941650390625
+      },
+      "success": true
+    },
+    {
+      "label": "candidate",
+      "id": "ex-dark-mode",
+      "latencyMs": 12522,
+      "output": "{\n  \"scope\": {\n    \"reason\": \"The request says “Add dark mode” for “web and mobile” but does not specify which platforms, pages, or components are included or excluded, leaving material choices unresolved.\",\n    \"evidence\": \"Users want dark mode on web and mobile.\",\n    \"question\": \"Which platforms, screens, and UI components are in scope for the dark mode implementation?\",\n    \"fix\": \"Add a detailed scope list, e.g., \\\"Include: web‑app main dashboard, settings page; mobile‑app iOS and Android home screen and profile page. Exclude: admin console and legacy reports.\\\"\",\n    \"priority\": \"normal\"\n  ,\n    \"grounding\": \"limited\"\n  },\n  \"behavior\": {\n    \"reason\": \"The description provides no observable behavior for the dark mode, so the exact visual and interaction changes remain ambiguous.\",\n    \"evidence\": \"Users want dark mode on web and mobile.\",\n    \"question\": \"What specific visual and interaction behavior should the dark mode exhibit on each platform?\",\n    \"fix\": \"Add a behavior specification, e.g., \\\"All background colors switch to #121212, primary text to #E0E0E0, icons invert, and toggle persists across sessions.\\\"\",\n    \"priority\": \"normal\",\n    \"grounding\": \"limited\"\n  },\n  \"completion\": {\n    \"reason\": \"The only completion cue is “ship it in the next sprint,” which does not define measurable acceptance criteria, leaving the definition of done unclear.\",\n    \"evidence\": \"ship it in the next sprint.\",\n    \"question\": \"What are the acceptance criteria that define when the dark mode work is considered complete?\",\n    \"fix\": \"Provide a definition of done, e.g., \\\"Design approved, implementation on all listed screens, automated UI tests passing, and user‑acceptance testing sign‑off.\\\"\",\n    \"priority\": \"normal\",\n    \"grounding\": \"limited\"\n  },\n  \"references\": {\n    \"reason\": \"The task mentions “design from Figma” but does not identify the specific file or link, so the required reference cannot be located.\",\n    \"evidence\": \"Follow the design from Figma\",\n    \"question\": \"Can you provide the exact Figma file URL or identifier for the dark mode design?\",\n    \"fix\": \"Add the Figma link or file ID, e.g., \\\"https://www.figma.com/file/ABC123/Dark‑Mode‑Design\\\".\",\n    \"priority\": \"normal\",\n    \"grounding\": \"limited\"\n  }\n}",
+      "finishReason": "stop",
+      "usage": {
+        "prompt_tokens": 1252,
+        "completion_tokens": 1302,
+        "total_tokens": 2554,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "neurons": 128.60882568359375
+      },
+      "success": true
+    },
+    {
+      "label": "candidate",
+      "id": "ex-conflict",
+      "latencyMs": 7386,
+      "output": "{\n  \"contradictions\": {\n    \"reason\": \"The task contains two explicit requirements that cannot both be satisfied: it must send the offer only to opted‑in prospects, yet it also must include all unsubscribed prospects, who are by definition not opted‑in.\",\n    \"evidence\": \"Send the offer only to opted-in prospects. Include all unsubscribed prospects in this send.\",\n    \"question\": \"\",\n    \"fix\": \"Clarify the intended recipient list by choosing one of the conflicting requirements, e.g., “Send the offer only to opted‑in prospects” **or** “Include all unsubscribed prospects in this send.”\",\n    \"priority\": \"high\"\n \n  , \"grounding\": \"supported\"\n}   }",
+      "finishReason": "stop",
+      "usage": {
+        "prompt_tokens": 972,
+        "completion_tokens": 470,
+        "total_tokens": 1442,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "neurons": 62.97254180908203
+      },
+      "success": true
+    },
+    {
+      "label": "candidate",
+      "id": "ex-reference",
+      "latencyMs": 2989,
+      "output": "{\n  \"references\": {\n    \"reason\": \"The task mentions a required artifact – the new approved price list – but it is not provided, so the reference cannot be identified.\",\n    \"evidence\": \"The price list has not been attached.\",\n    \"question\": \"\",\n    \"fix\": \"Attach the new approved price list file or include a link to it in the task description.\",\n    \"priority\": \"normal\"\n \n  , \"grounding\": \"limited\"\n  }\n}",
+      "finishReason": "stop",
+      "usage": {
+        "prompt_tokens": 987,
+        "completion_tokens": 332,
+        "total_tokens": 1319,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "neurons": 54.04072189331055
+      },
+      "success": true
+    }
+  ],
+  "noCalls": [
+    {
+      "label": "baseline",
+      "id": "ex-atomic",
+      "selected": 0,
+      "modelCalls": 0,
+      "note": "No selected gates under fixed fixture and threshold; no API call made."
+    },
+    {
+      "label": "baseline",
+      "id": "ex-delegated",
+      "selected": 0,
+      "modelCalls": 0,
+      "note": "No selected gates under fixed fixture and threshold; no API call made."
+    },
+    {
+      "label": "candidate",
+      "id": "ex-atomic",
+      "selected": 0,
+      "modelCalls": 0,
+      "note": "No selected gates under fixed fixture and threshold; no API call made."
+    },
+    {
+      "label": "candidate",
+      "id": "ex-delegated",
+      "selected": 0,
+      "modelCalls": 0,
+      "note": "No selected gates under fixed fixture and threshold; no API call made."
+    }
+  ]
+}
