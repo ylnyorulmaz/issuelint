@@ -21,6 +21,7 @@ export default defineConfig(({ mode, isPreview }) => {
         // Login requires a separate admin identity; do not reuse PREVIEW_TOKEN.
         // Secrets are provisioned in Cloudflare, never committed to Git.
         ...(privateProduction ? {
+          ISSUELINT_PREVIEW_TOKEN: bindings.secret(),
           ADMIN_USERNAME: bindings.secret(),
           ADMIN_PASSWORD_HASH: bindings.secret(),
           ADMIN_SESSION_SECRET: bindings.secret(),
