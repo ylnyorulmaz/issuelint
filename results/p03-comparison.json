@@ -1,0 +1,761 @@
+{
+  "date": "2026-12-08",
+  "refs": {
+    "baseline": "9e900f3f22b53ef97a21a36cfb4667cb0646ab1e",
+    "candidate": "2ff59d4d4457221a050501ac912f562b8a030d08"
+  },
+  "gemini": {
+    "status": "blocked",
+    "baselineRuns": 0,
+    "candidateRuns": 0,
+    "reason": "Missing GEMINI_API_KEY in authorized GitHub Actions environment"
+  },
+  "explanation": {
+    "status": "live_provider_only_comparison",
+    "method": "Direct authenticated Workers AI REST inference via Cloudflare connector. Exact production prompt/schema/criterion reconstructed from pinned source; not the production TypeScript parser or end-to-end Worker. First pair captured as parsed JSON from the preceding call.",
+    "validation": "Independent JS reproduction of structural and literal-evidence rules; not execution of pinned production TypeScript. Zero-call cases are inferred from fixed assessments, not exercised over Worker HTTP.",
+    "summaries": {
+      "baseline": {
+        "providerCalls": 8,
+        "successfulCalls": 8,
+        "zeroCallFixtures": 2,
+        "selected": 16,
+        "retained": 16,
+        "verifiedQuotes": 13,
+        "unverifiedEvidence": 0,
+        "limited": 13,
+        "emptyQuestions": 0,
+        "emptyFixes": 0,
+        "totalTokens": 11323,
+        "promptTokens": 6817,
+        "completionTokens": 4506,
+        "meanLatencyMs": 5135.375
+      },
+      "candidate": {
+        "providerCalls": 8,
+        "successfulCalls": 8,
+        "zeroCallFixtures": 2,
+        "selected": 16,
+        "retained": 16,
+        "verifiedQuotes": 13,
+        "unverifiedEvidence": 0,
+        "limited": 14,
+        "emptyQuestions": 8,
+        "emptyFixes": 0,
+        "totalTokens": 14164,
+        "promptTokens": 8531,
+        "completionTokens": 5633,
+        "meanLatencyMs": 7734.75
+      }
+    },
+    "rows": [
+      {
+        "id": "ex-turkish",
+        "label": "baseline",
+        "selected": 1,
+        "providerSucceeded": true,
+        "latencyMs": 2312,
+        "usage": {
+          "prompt_tokens": 829,
+          "completion_tokens": 296,
+          "total_tokens": 1125,
+          "neurons": 46.55893325805664
+        },
+        "retained": 1,
+        "verifiedQuotes": 1,
+        "unverifiedQuotes": 0,
+        "limited": 1,
+        "emptyQuestions": 0,
+        "emptyFixes": 0,
+        "items": [
+          {
+            "gate": "behavior",
+            "retained": true,
+            "verifiedQuote": true,
+            "unverifiedEvidence": false,
+            "grounding": "limited",
+            "questionEmpty": false,
+            "fixEmpty": false
+          }
+        ]
+      },
+      {
+        "id": "ex-turkish",
+        "label": "candidate",
+        "selected": 1,
+        "providerSucceeded": true,
+        "latencyMs": 3411,
+        "usage": {
+          "prompt_tokens": 1023,
+          "completion_tokens": 519,
+          "total_tokens": 1542,
+          "neurons": 67.93616485595703
+        },
+        "retained": 1,
+        "verifiedQuotes": 1,
+        "unverifiedQuotes": 0,
+        "limited": 1,
+        "emptyQuestions": 0,
+        "emptyFixes": 0,
+        "items": [
+          {
+            "gate": "behavior",
+            "retained": true,
+            "verifiedQuote": true,
+            "unverifiedEvidence": false,
+            "grounding": "limited",
+            "questionEmpty": false,
+            "fixEmpty": false
+          }
+        ]
+      },
+      {
+        "id": "ex-dark-mode",
+        "label": "baseline",
+        "selected": 4,
+        "providerSucceeded": true,
+        "latencyMs": 8115,
+        "usage": {
+          "prompt_tokens": 968,
+          "completion_tokens": 950,
+          "total_tokens": 1918,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "neurons": 95.57252502441406
+        },
+        "retained": 4,
+        "verifiedQuotes": 4,
+        "unverifiedQuotes": 0,
+        "limited": 4,
+        "emptyQuestions": 0,
+        "emptyFixes": 0,
+        "items": [
+          {
+            "gate": "scope",
+            "retained": true,
+            "verifiedQuote": true,
+            "unverifiedEvidence": false,
+            "grounding": "limited",
+            "questionEmpty": false,
+            "fixEmpty": false
+          },
+          {
+            "gate": "behavior",
+            "retained": true,
+            "verifiedQuote": true,
+            "unverifiedEvidence": false,
+            "grounding": "limited",
+            "questionEmpty": false,
+            "fixEmpty": false
+          },
+          {
+            "gate": "completion",
+            "retained": true,
+            "verifiedQuote": true,
+            "unverifiedEvidence": false,
+            "grounding": "limited",
+            "questionEmpty": false,
+            "fixEmpty": false
+          },
+          {
+            "gate": "references",
+            "retained": true,
+            "verifiedQuote": true,
+            "unverifiedEvidence": false,
+            "grounding": "limited",
+            "questionEmpty": false,
+            "fixEmpty": false
+          }
+        ]
+      },
+      {
+        "id": "ex-conflict",
+        "label": "baseline",
+        "selected": 1,
+        "providerSucceeded": true,
+        "latencyMs": 5404,
+        "usage": {
+          "prompt_tokens": 789,
+          "completion_tokens": 527,
+          "total_tokens": 1316,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "neurons": 61.03620910644531
+        },
+        "retained": 1,
+        "verifiedQuotes": 1,
+        "unverifiedQuotes": 0,
+        "limited": 0,
+        "emptyQuestions": 0,
+        "emptyFixes": 0,
+        "items": [
+          {
+            "gate": "contradictions",
+            "retained": true,
+            "verifiedQuote": true,
+            "unverifiedEvidence": false,
+            "grounding": "supported",
+            "questionEmpty": false,
+            "fixEmpty": false
+          }
+        ]
+      },
+      {
+        "id": "ex-reference",
+        "label": "baseline",
+        "selected": 1,
+        "providerSucceeded": true,
+        "latencyMs": 3116,
+        "usage": {
+          "prompt_tokens": 796,
+          "completion_tokens": 285,
+          "total_tokens": 1081,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "neurons": 44.758941650390625
+        },
+        "retained": 1,
+        "verifiedQuotes": 1,
+        "unverifiedQuotes": 0,
+        "limited": 0,
+        "emptyQuestions": 0,
+        "emptyFixes": 0,
+        "items": [
+          {
+            "gate": "references",
+            "retained": true,
+            "verifiedQuote": true,
+            "unverifiedEvidence": false,
+            "grounding": "supported",
+            "questionEmpty": false,
+            "fixEmpty": false
+          }
+        ]
+      },
+      {
+        "id": "ex-dark-mode",
+        "label": "candidate",
+        "selected": 4,
+        "providerSucceeded": true,
+        "latencyMs": 12522,
+        "usage": {
+          "prompt_tokens": 1252,
+          "completion_tokens": 1302,
+          "total_tokens": 2554,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "neurons": 128.60882568359375
+        },
+        "retained": 4,
+        "verifiedQuotes": 4,
+        "unverifiedQuotes": 0,
+        "limited": 4,
+        "emptyQuestions": 0,
+        "emptyFixes": 0,
+        "items": [
+          {
+            "gate": "scope",
+            "retained": true,
+            "verifiedQuote": true,
+            "unverifiedEvidence": false,
+            "grounding": "limited",
+            "questionEmpty": false,
+            "fixEmpty": false
+          },
+          {
+            "gate": "behavior",
+            "retained": true,
+            "verifiedQuote": true,
+            "unverifiedEvidence": false,
+            "grounding": "limited",
+            "questionEmpty": false,
+            "fixEmpty": false
+          },
+          {
+            "gate": "completion",
+            "retained": true,
+            "verifiedQuote": true,
+            "unverifiedEvidence": false,
+            "grounding": "limited",
+            "questionEmpty": false,
+            "fixEmpty": false
+          },
+          {
+            "gate": "references",
+            "retained": true,
+            "verifiedQuote": true,
+            "unverifiedEvidence": false,
+            "grounding": "limited",
+            "questionEmpty": false,
+            "fixEmpty": false
+          }
+        ]
+      },
+      {
+        "id": "ex-conflict",
+        "label": "candidate",
+        "selected": 1,
+        "providerSucceeded": true,
+        "latencyMs": 7386,
+        "usage": {
+          "prompt_tokens": 972,
+          "completion_tokens": 470,
+          "total_tokens": 1442,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "neurons": 62.97254180908203
+        },
+        "retained": 1,
+        "verifiedQuotes": 1,
+        "unverifiedQuotes": 0,
+        "limited": 0,
+        "emptyQuestions": 1,
+        "emptyFixes": 0,
+        "items": [
+          {
+            "gate": "contradictions",
+            "retained": true,
+            "verifiedQuote": true,
+            "unverifiedEvidence": false,
+            "grounding": "supported",
+            "questionEmpty": true,
+            "fixEmpty": false
+          }
+        ]
+      },
+      {
+        "id": "ex-reference",
+        "label": "candidate",
+        "selected": 1,
+        "providerSucceeded": true,
+        "latencyMs": 2989,
+        "usage": {
+          "prompt_tokens": 987,
+          "completion_tokens": 332,
+          "total_tokens": 1319,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "neurons": 54.04072189331055
+        },
+        "retained": 1,
+        "verifiedQuotes": 1,
+        "unverifiedQuotes": 0,
+        "limited": 1,
+        "emptyQuestions": 1,
+        "emptyFixes": 0,
+        "items": [
+          {
+            "gate": "references",
+            "retained": true,
+            "verifiedQuote": true,
+            "unverifiedEvidence": false,
+            "grounding": "limited",
+            "questionEmpty": true,
+            "fixEmpty": false
+          }
+        ]
+      },
+      {
+        "id": "ex-infeasible",
+        "label": "baseline",
+        "selected": 1,
+        "providerSucceeded": true,
+        "latencyMs": 3209,
+        "usage": {
+          "prompt_tokens": 806,
+          "completion_tokens": 368,
+          "total_tokens": 1174,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "neurons": 50.736209869384766
+        },
+        "retained": 1,
+        "verifiedQuotes": 1,
+        "unverifiedQuotes": 0,
+        "limited": 0,
+        "emptyQuestions": 0,
+        "emptyFixes": 0,
+        "items": [
+          {
+            "gate": "feasibility",
+            "retained": true,
+            "verifiedQuote": true,
+            "unverifiedEvidence": false,
+            "grounding": "supported",
+            "questionEmpty": false,
+            "fixEmpty": false
+          }
+        ]
+      },
+      {
+        "id": "ex-mismatch",
+        "label": "baseline",
+        "selected": 1,
+        "providerSucceeded": true,
+        "latencyMs": 1456,
+        "usage": {
+          "prompt_tokens": 789,
+          "completion_tokens": 238,
+          "total_tokens": 1027,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "neurons": 41.331668853759766
+        },
+        "retained": 1,
+        "verifiedQuotes": 0,
+        "unverifiedQuotes": 0,
+        "limited": 1,
+        "emptyQuestions": 0,
+        "emptyFixes": 0,
+        "items": [
+          {
+            "gate": "references",
+            "retained": true,
+            "verifiedQuote": false,
+            "unverifiedEvidence": false,
+            "grounding": "limited",
+            "questionEmpty": false,
+            "fixEmpty": false
+          }
+        ]
+      },
+      {
+        "id": "ex-uncertain-ok-na",
+        "label": "baseline",
+        "selected": 2,
+        "providerSucceeded": true,
+        "latencyMs": 4657,
+        "usage": {
+          "prompt_tokens": 832,
+          "completion_tokens": 716,
+          "total_tokens": 1548,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "neurons": 75.29074096679688
+        },
+        "retained": 2,
+        "verifiedQuotes": 1,
+        "unverifiedQuotes": 0,
+        "limited": 2,
+        "emptyQuestions": 0,
+        "emptyFixes": 0,
+        "items": [
+          {
+            "gate": "scope",
+            "retained": true,
+            "verifiedQuote": true,
+            "unverifiedEvidence": false,
+            "grounding": "limited",
+            "questionEmpty": false,
+            "fixEmpty": false
+          },
+          {
+            "gate": "references",
+            "retained": true,
+            "verifiedQuote": false,
+            "unverifiedEvidence": false,
+            "grounding": "limited",
+            "questionEmpty": false,
+            "fixEmpty": false
+          }
+        ]
+      },
+      {
+        "id": "ex-uncertain-gap",
+        "label": "baseline",
+        "selected": 5,
+        "providerSucceeded": true,
+        "latencyMs": 12814,
+        "usage": {
+          "prompt_tokens": 1008,
+          "completion_tokens": 1126,
+          "total_tokens": 2134,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "neurons": 108.84524536132812
+        },
+        "retained": 5,
+        "verifiedQuotes": 4,
+        "unverifiedQuotes": 0,
+        "limited": 5,
+        "emptyQuestions": 0,
+        "emptyFixes": 0,
+        "items": [
+          {
+            "gate": "scope",
+            "retained": true,
+            "verifiedQuote": true,
+            "unverifiedEvidence": false,
+            "grounding": "limited",
+            "questionEmpty": false,
+            "fixEmpty": false
+          },
+          {
+            "gate": "behavior",
+            "retained": true,
+            "verifiedQuote": true,
+            "unverifiedEvidence": false,
+            "grounding": "limited",
+            "questionEmpty": false,
+            "fixEmpty": false
+          },
+          {
+            "gate": "completion",
+            "retained": true,
+            "verifiedQuote": true,
+            "unverifiedEvidence": false,
+            "grounding": "limited",
+            "questionEmpty": false,
+            "fixEmpty": false
+          },
+          {
+            "gate": "references",
+            "retained": true,
+            "verifiedQuote": true,
+            "unverifiedEvidence": false,
+            "grounding": "limited",
+            "questionEmpty": false,
+            "fixEmpty": false
+          },
+          {
+            "gate": "dependencies",
+            "retained": true,
+            "verifiedQuote": false,
+            "unverifiedEvidence": false,
+            "grounding": "limited",
+            "questionEmpty": false,
+            "fixEmpty": false
+          }
+        ]
+      },
+      {
+        "id": "ex-infeasible",
+        "label": "candidate",
+        "selected": 1,
+        "providerSucceeded": true,
+        "latencyMs": 3324,
+        "usage": {
+          "prompt_tokens": 1002,
+          "completion_tokens": 367,
+          "total_tokens": 1369,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "neurons": 56.90435791015625
+        },
+        "retained": 1,
+        "verifiedQuotes": 1,
+        "unverifiedQuotes": 0,
+        "limited": 0,
+        "emptyQuestions": 1,
+        "emptyFixes": 0,
+        "items": [
+          {
+            "gate": "feasibility",
+            "retained": true,
+            "verifiedQuote": true,
+            "unverifiedEvidence": false,
+            "grounding": "supported",
+            "questionEmpty": true,
+            "fixEmpty": false
+          }
+        ]
+      },
+      {
+        "id": "ex-mismatch",
+        "label": "candidate",
+        "selected": 1,
+        "providerSucceeded": true,
+        "latencyMs": 5702,
+        "usage": {
+          "prompt_tokens": 980,
+          "completion_tokens": 689,
+          "total_tokens": 1669,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "neurons": 78.15889739990234
+        },
+        "retained": 1,
+        "verifiedQuotes": 0,
+        "unverifiedQuotes": 0,
+        "limited": 1,
+        "emptyQuestions": 0,
+        "emptyFixes": 0,
+        "items": [
+          {
+            "gate": "references",
+            "retained": true,
+            "verifiedQuote": false,
+            "unverifiedEvidence": false,
+            "grounding": "limited",
+            "questionEmpty": false,
+            "fixEmpty": false
+          }
+        ]
+      },
+      {
+        "id": "ex-uncertain-ok-na",
+        "label": "candidate",
+        "selected": 2,
+        "providerSucceeded": true,
+        "latencyMs": 9253,
+        "usage": {
+          "prompt_tokens": 1023,
+          "completion_tokens": 676,
+          "total_tokens": 1699,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "neurons": 78.64070892333984
+        },
+        "retained": 2,
+        "verifiedQuotes": 1,
+        "unverifiedQuotes": 0,
+        "limited": 2,
+        "emptyQuestions": 0,
+        "emptyFixes": 0,
+        "items": [
+          {
+            "gate": "scope",
+            "retained": true,
+            "verifiedQuote": true,
+            "unverifiedEvidence": false,
+            "grounding": "limited",
+            "questionEmpty": false,
+            "fixEmpty": false
+          },
+          {
+            "gate": "references",
+            "retained": true,
+            "verifiedQuote": false,
+            "unverifiedEvidence": false,
+            "grounding": "limited",
+            "questionEmpty": false,
+            "fixEmpty": false
+          }
+        ]
+      },
+      {
+        "id": "ex-uncertain-gap",
+        "label": "candidate",
+        "selected": 5,
+        "providerSucceeded": true,
+        "latencyMs": 17291,
+        "usage": {
+          "prompt_tokens": 1292,
+          "completion_tokens": 1278,
+          "total_tokens": 2570,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "neurons": 128.2451934814453
+        },
+        "retained": 5,
+        "verifiedQuotes": 4,
+        "unverifiedQuotes": 0,
+        "limited": 5,
+        "emptyQuestions": 5,
+        "emptyFixes": 0,
+        "items": [
+          {
+            "gate": "scope",
+            "retained": true,
+            "verifiedQuote": true,
+            "unverifiedEvidence": false,
+            "grounding": "limited",
+            "questionEmpty": true,
+            "fixEmpty": false
+          },
+          {
+            "gate": "behavior",
+            "retained": true,
+            "verifiedQuote": true,
+            "unverifiedEvidence": false,
+            "grounding": "limited",
+            "questionEmpty": true,
+            "fixEmpty": false
+          },
+          {
+            "gate": "completion",
+            "retained": true,
+            "verifiedQuote": true,
+            "unverifiedEvidence": false,
+            "grounding": "limited",
+            "questionEmpty": true,
+            "fixEmpty": false
+          },
+          {
+            "gate": "references",
+            "retained": true,
+            "verifiedQuote": true,
+            "unverifiedEvidence": false,
+            "grounding": "limited",
+            "questionEmpty": true,
+            "fixEmpty": false
+          },
+          {
+            "gate": "dependencies",
+            "retained": true,
+            "verifiedQuote": false,
+            "unverifiedEvidence": false,
+            "grounding": "limited",
+            "questionEmpty": true,
+            "fixEmpty": false
+          }
+        ]
+      }
+    ],
+    "noCalls": [
+      {
+        "label": "baseline",
+        "id": "ex-atomic",
+        "selected": 0,
+        "modelCalls": 0,
+        "note": "No selected gates under fixed fixture and threshold; no API call made."
+      },
+      {
+        "label": "baseline",
+        "id": "ex-delegated",
+        "selected": 0,
+        "modelCalls": 0,
+        "note": "No selected gates under fixed fixture and threshold; no API call made."
+      },
+      {
+        "label": "candidate",
+        "id": "ex-atomic",
+        "selected": 0,
+        "modelCalls": 0,
+        "note": "No selected gates under fixed fixture and threshold; no API call made."
+      },
+      {
+        "label": "candidate",
+        "id": "ex-delegated",
+        "selected": 0,
+        "modelCalls": 0,
+        "note": "No selected gates under fixed fixture and threshold; no API call made."
+      }
+    ]
+  },
+  "semanticReview": {
+    "status": "qualitative spot review, not full blinded review",
+    "observations": [
+      "Turkish explanation language improved in ex-turkish, but candidate introduced an unsupported button-specific trigger.",
+      "Both versions wrongly rationalized the intentionally unsupported references NOT OK in ex-mismatch and invented example identifiers.",
+      "Candidate ex-dark-mode still invents colors, example URLs, scope and acceptance criteria; no verified semantic improvement.",
+      "Candidate ex-uncertain-gap omits all five questions; empty questions are allowed mechanically, but whether useful clarification was lost requires review.",
+      "Candidate ex-conflict and ex-infeasible omit explicit clarification questions even where decisions remain unresolved."
+    ]
+  },
+  "conclusion": "No measured Gemini comparison, no demonstrated end-to-end or semantic quality improvement. Do not certify release from this result."
+}
