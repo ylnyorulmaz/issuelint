@@ -6,12 +6,14 @@ import { checkApiUrl } from "./api-url.ts";
 import type { BackendMode, Settings } from "./settings.ts";
 import type { AnalyzeRequest } from "./types.ts";
 
-export const ISSUELINT_LIMITS = { title: 180, description: 6_500, total: 8_000, minPreviewCode: 24 } as const;
+export const ISSUELINT_LIMITS = { title: 180, description: 6_500, total: 8_000, minPreviewCode: 24, maxPreviewCode: 256 } as const;
 
 export const ISSUELINT_PATHS = {
   quick_scan: "/api/quick-scan",
-  analyze_v2: "/api/analyze-v2",
+  analyze_v2: "/api/quick-scan",
 } as const;
+
+export const EXPLAIN_SCAN_PATH = "/api/explain-scan";
 
 export interface IssueLintTask {
   title: string;
@@ -57,6 +59,7 @@ export function checkPreviewCode(code: string): string | null {
   if (value.length < ISSUELINT_LIMITS.minPreviewCode) {
     return `The preview access code is at least ${ISSUELINT_LIMITS.minPreviewCode} characters long.`;
   }
+  if (value.length > ISSUELINT_LIMITS.maxPreviewCode) return "The preview access code cannot exceed 256 characters.";
   return null;
 }
 
