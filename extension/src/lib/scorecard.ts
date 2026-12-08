@@ -1,38 +1,30 @@
-/**
- * Normalizes a backend response into what the side panel renders.
- *
- * Three shapes are understood:
- *  - IssueLint Quick Scan  (POST /api/quick-scan):  { mode: "quick_scan", scan: { gates: [{dimension, assessment}] } }
- *  - IssueLint Decision    (POST /api/analyze-v2):  { mode: "decision", decision: { gates, audit } }
- *  - Generic custom backend contract (see README):
- *   { status, summary?, counts?, checks?: Check[], findings?: Finding[] }
- * `checks` carries one assessment per dimension (clear | gap | not_applicable);
- * `findings` is accepted on its own for backends that only report gaps.
- * The response may also be wrapped as { analysis: {...} } or { result: {...} }.
+/** Normalize fixed Gemini screening and optional explanation-only output, or the custom backend contract.
+ * GPT-OSS never decides marks. The detailed envelope is assembled locally from the two shared API routes.
  */
-
 export type ReadinessStatus = "ready" | "needs_clarification" | "blocked" | "unknown";
 export type Assessment = "gap" | "clear" | "not_applicable";
-export type ScorecardKind = "quick_scan" | "decision" | "generic";
-/** What the UI shows per dimension. `unverified` is never a pass. */
-export type Mark = "pass" | "issue" | "not_applicable" | "unverified";
+export type ScorecardKind = "quick_scan" | "detailed" | "generic";
+export const REVIEW_THRESHOLD = 0.70;
+export const DIMENSIONS = ["contradictions","actionability","scope","granularity","behavior","completion","outcome","references","dependencies","clarity","feasibility"] as const;
+export type Dimension = typeof DIMENSIONS[number];
+export type Mark = "pass" | "issue" | "not_applicable" | "review";
+export type Gate = { dimension: Dimension; assessment: Assessment; confidence: number };
+export type Scan = { model: "gemini-decision-1"; checked: 11; durationMs: number; gates: Gate[] };
+export type DecisionLabel = "OK" | "NOT OK" | "N/A";
 
 export interface DimensionResult {
   dimension: string;
   mark: Mark;
-  /** Who decided the mark (Decision mode only). */
-  source?: "gpt-oss" | "gemini" | "unverified";
-  /** Gemini screening probability P(clear), Decision mode only. Not a verified accuracy. */
-  pClear?: number;
+  source?: "gemini";
+  decision?: DecisionLabel;
+  confidence?: number;
 }
 
-export interface AuditSummary {
-  status: "complete" | "partial" | "unavailable";
-  selected: string[];
-  unverified: string[];
-  threshold: number;
+export interface ExplanationSummary {
+  status: "not_needed" | "complete" | "partial" | "unavailable";
+  selected: Dimension[];
+  unavailable: Dimension[];
 }
-
 export interface ScorecardFinding {
   dimension: string;
   severity: string;
@@ -40,6 +32,8 @@ export interface ScorecardFinding {
   detail: string;
   evidence: string[];
   question: string;
+  fix?: string;
+  priority?: "high" | "normal" | "none";
 }
 
 export interface Scorecard {
@@ -47,11 +41,11 @@ export interface Scorecard {
   /** Only the generic contract carries a readiness status; IssueLint screens do not. */
   status: ReadinessStatus;
   summary: string;
-  counts: { gaps: number; clear: number; notApplicable: number; unverified: number };
+  counts: { gaps: number; clear: number; notApplicable: number; needsReview: number };
   findings: ScorecardFinding[];
   /** Per-dimension result when the backend reported one. */
   dimensions: DimensionResult[];
-  audit?: AuditSummary;
+  explanation?: ExplanationSummary;
 }
 
 export class ScorecardError extends Error {}
@@ -64,8 +58,8 @@ export const DIMENSION_LABELS: Record<string, string> = {
   actionability: "Actionability",
   scope: "Scope",
   granularity: "Granularity",
-  behavior: "Expected behavior",
-  completion: "Definition of done",
+  behavior: "Behavior",
+  completion: "Completion",
   outcome: "Outcome",
   references: "References",
   dependencies: "Dependencies",
@@ -185,7 +179,7 @@ function normalizeGeneric(input: unknown): Scorecard {
     gaps: count(c.gaps) ?? (dimensions.length ? fromDims("gap") : findings.length),
     clear: count(c.clear) ?? fromDims("clear"),
     notApplicable: count(c.not_applicable) ?? count(c.notApplicable) ?? count(c.na) ?? fromDims("not_applicable"),
-    unverified: 0,
+    needsReview: 0,
   };
 
   return {
@@ -202,96 +196,89 @@ function markOf(a: Assessment): Mark {
   return a === "gap" ? "issue" : a === "clear" ? "pass" : "not_applicable";
 }
 
-function strictAssessment(v: unknown): Assessment | undefined {
-  return v === "clear" || v === "gap" || v === "not_applicable" ? v : undefined;
+function strictAssessment(v: unknown): v is Assessment {
+  return v === "clear" || v === "gap" || v === "not_applicable";
+}
+
+export function originalDecision(a: Assessment): DecisionLabel {
+  return a === "gap" ? "NOT OK" : a === "not_applicable" ? "N/A" : "OK";
+}
+
+export function gateMark(g: Gate): Mark {
+  return g.confidence < REVIEW_THRESHOLD ? "review" : markOf(g.assessment);
+}
+
+export function selectedGates(scan: Scan): Dimension[] {
+  return scan.gates.filter(g => gateMark(g) === "issue" || gateMark(g) === "review").map(g => g.dimension);
 }
 
 function countMarks(dimensions: DimensionResult[]): Scorecard["counts"] {
-  const n = (m: Mark) => dimensions.filter((d) => d.mark === m).length;
-  return { gaps: n("issue"), clear: n("pass"), notApplicable: n("not_applicable"), unverified: n("unverified") };
+  const n = (m: Mark) => dimensions.filter(d => d.mark === m).length;
+  return { gaps: n("issue"), clear: n("pass"), notApplicable: n("not_applicable"), needsReview: n("review") };
 }
 
-function stringList(v: unknown): string[] {
-  return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, MAX_ITEMS) : [];
+/** Strictly mirror the Worker and MCP scan contract. Never present an incomplete vector as a pass. */
+export function parseScan(raw: unknown): Scan {
+  if (!isObj(raw) || raw.mode !== "quick_scan" || raw.analyzed !== true || !isObj(raw.scan))
+    throw new ScorecardError("Unexpected Quick Scan response.");
+  const s = raw.scan;
+  if (s.model !== "gemini-decision-1" || s.checked !== 11 || typeof s.durationMs !== "number" ||
+      !Number.isFinite(s.durationMs) || s.durationMs < 0 || !Array.isArray(s.gates) || s.gates.length !== DIMENSIONS.length)
+    throw new ScorecardError("Incomplete Gemini scorecard.");
+  const gates: Gate[] = s.gates.map((g: unknown, i: number) => {
+    if (!isObj(g) || g.dimension !== DIMENSIONS[i] || !strictAssessment(g.assessment) ||
+        typeof g.confidence !== "number" || !Number.isFinite(g.confidence) || g.confidence < 0 || g.confidence > 1)
+      throw new ScorecardError("Invalid or out-of-order Gemini gate.");
+    return { dimension: DIMENSIONS[i], assessment: g.assessment, confidence: g.confidence };
+  });
+  return { model: "gemini-decision-1", checked: 11, durationMs: s.durationMs, gates };
 }
 
-/** IssueLint POST /api/quick-scan: Gemini-only screen. ✓ = clear or N/A, ✕ = gap. No evidence, no status. */
-function normalizeQuickScan(scan: Record<string, unknown>): Scorecard {
-  const gates = Array.isArray(scan.gates) ? scan.gates.slice(0, MAX_ITEMS) : [];
-  const dimensions: DimensionResult[] = [];
-  for (const g of gates) {
-    if (!isObj(g)) continue;
-    const assessment = strictAssessment(g.assessment);
-    const dimension = text(g.dimension);
-    if (!assessment || !dimension) throw new ScorecardError("Quick Scan returned an invalid gate.");
-    dimensions.push({ dimension, mark: markOf(assessment) });
+function normalizeIssueLint(scan: Scan, detailed: boolean, response?: unknown): Scorecard {
+  const dimensions: DimensionResult[] = scan.gates.map(g => ({
+    dimension: g.dimension, mark: gateMark(g), source: "gemini",
+    decision: originalDecision(g.assessment), confidence: g.confidence,
+  }));
+  const card: Scorecard = { kind: detailed ? "detailed" : "quick_scan", status: "unknown", summary: "",
+    counts: countMarks(dimensions), findings: [], dimensions };
+  if (!detailed) return card;
+
+  const selected = selectedGates(scan);
+  const unavailable: Dimension[] = [];
+  const reasons = isObj(response) && isObj(response.explanations) ? response.explanations : null;
+  const details = isObj(response) && isObj(response.details) ? response.details : null;
+  const declared = isObj(response) ? response.unavailable ?? [] : [];
+  const validEnvelope = reasons && details && Array.isArray(declared) &&
+    !declared.some(d => !selected.includes(d as Dimension)) && new Set(declared).size === declared.length &&
+    [...Object.keys(reasons), ...Object.keys(details)].every(d => selected.includes(d as Dimension));
+  for (const d of selected) {
+    const reason = reasons?.[d], note = details?.[d];
+    if (!validEnvelope || (declared as unknown[]).includes(d) || typeof reason !== "string" || !reason.trim() ||
+        !isObj(note) || typeof note.evidence !== "string" || typeof note.question !== "string" || typeof note.fix !== "string" ||
+        (note.priority !== "high" && note.priority !== "normal" && note.priority !== "none")) {
+      unavailable.push(d);
+      continue;
+    }
+    const gate = scan.gates.find(g => g.dimension === d)!;
+    // The Worker has already checked evidence. Retain its warning, and do not escalate priority.
+    const unverified = reason.startsWith("⚠ [Source evidence not verified] ");
+    card.findings.push({ dimension: d, severity: "", issue: "Explanation", detail: reason,
+      evidence: !unverified && note.evidence ? [note.evidence] : [],
+      question: note.question, fix: note.fix,
+      priority: gate.assessment === "gap" && !unverified ? note.priority : "none" });
   }
-  if (!dimensions.length) throw new ScorecardError("Quick Scan returned no gates.");
-  return { kind: "quick_scan", status: "unknown", summary: "", counts: countMarks(dimensions), findings: [], dimensions };
-}
-
-/**
- * IssueLint POST /api/analyze-v2. Mirrors presentDecisionGate() in the web app (src/decision-presentation.ts):
- * a validated GPT-OSS check wins; a gate selected for audit but not validated is unverified;
- * a Gemini "clear" counts only when P(clear) >= threshold; everything else is unverified.
- */
-function normalizeDecision(decision: Record<string, unknown>): Scorecard {
-  const gates = Array.isArray(decision.gates) ? decision.gates.slice(0, MAX_ITEMS) : [];
-  const rawAudit = isObj(decision.audit) ? decision.audit : {};
-  const auditStatus = rawAudit.status === "complete" || rawAudit.status === "partial" ? rawAudit.status : "unavailable";
-  const threshold = typeof rawAudit.threshold === "number" && rawAudit.threshold > 0 && rawAudit.threshold <= 1
-    ? rawAudit.threshold : 0.85;
-  const audit: AuditSummary = {
-    status: auditStatus,
-    selected: stringList(rawAudit.selected),
-    unverified: stringList(rawAudit.unverified),
-    threshold,
+  card.explanation = {
+    status: !selected.length ? "not_needed" : !unavailable.length ? "complete" :
+      unavailable.length === selected.length ? "unavailable" : "partial",
+    selected, unavailable,
   };
-  const checks = (Array.isArray(rawAudit.checks) ? rawAudit.checks.slice(0, MAX_ITEMS) : [])
-    .filter(isObj)
-    .flatMap((c) => {
-      const assessment = strictAssessment(c.assessment);
-      const dimension = text(c.dimension);
-      return assessment && dimension ? [{ raw: c as Record<string, unknown>, assessment, dimension }] : [];
-    });
-
-  const dimensions: DimensionResult[] = [];
-  for (const g of gates) {
-    if (!isObj(g)) continue;
-    const assessment = strictAssessment(g.assessment);
-    const dimension = text(g.dimension);
-    if (!assessment || !dimension) throw new ScorecardError("Decision review returned an invalid gate.");
-    const probs = isObj(g.probabilities) ? g.probabilities : {};
-    const pClear = typeof probs.clear === "number" && probs.clear >= 0 && probs.clear <= 1 ? probs.clear : undefined;
-    const reviewed = checks.find((c) => c.dimension === dimension);
-    let result: DimensionResult;
-    if (reviewed) result = { dimension, mark: markOf(reviewed.assessment), source: "gpt-oss" };
-    else if (audit.selected.includes(dimension)) result = { dimension, mark: "unverified", source: "unverified" };
-    else if (assessment === "not_applicable") result = { dimension, mark: "not_applicable", source: "gemini" };
-    else if (assessment === "clear" && pClear !== undefined && pClear >= threshold) {
-      result = { dimension, mark: "pass", source: "gemini" };
-    } else result = { dimension, mark: "unverified", source: "unverified" };
-    dimensions.push({ ...result, pClear });
-  }
-  if (!dimensions.length) throw new ScorecardError("Decision review returned no gates.");
-
-  const findings = checks
-    .filter((c) => c.assessment === "gap")
-    .map((c) => ({
-      dimension: c.dimension,
-      severity: text(c.raw.severity).toLowerCase(),
-      issue: text(c.raw.title) || "Gap found",
-      detail: text(c.raw.reason),
-      evidence: evidenceList(c.raw.evidence),
-      question: text(c.raw.question),
-    }));
-
-  return { kind: "decision", status: "unknown", summary: "", counts: countMarks(dimensions), findings, dimensions, audit };
+  return card;
 }
 
+/** The detailed mode is a client envelope, not the legacy /api/analyze-v2 audit response. */
 export function normalizeScorecard(input: unknown): Scorecard {
-  if (isObj(input) && input.mode === "quick_scan" && isObj(input.scan)) return normalizeQuickScan(input.scan);
-  if (isObj(input) && input.mode === "decision" && isObj(input.decision)) return normalizeDecision(input.decision);
+  if (isObj(input) && input.mode === "quick_scan") return normalizeIssueLint(parseScan(input), false);
+  if (isObj(input) && input.mode === "detailed") return normalizeIssueLint(parseScan(input.screening), true, input.explanation);
   return normalizeGeneric(input);
 }
 
