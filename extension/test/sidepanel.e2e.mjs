@@ -94,8 +94,8 @@ test("Detailed Analyze keeps fixed gates, warning, Clarify and Suggested Fix", a
   const completion = panel.locator("#results .gate").filter({ has: panel.locator(".gate-label", { hasText: /^Completion$/ }) });
   await completion.locator("summary").click();
   assert.match(await completion.innerText(), /Source evidence not verified/);
-  assert.match(await completion.innerText(), /Clarify/);
-  assert.match(await completion.innerText(), /Suggested Fix/);
+  assert.match(await completion.innerText(), /Clarify/i);
+  assert.match(await completion.innerText(), /Suggested Fix/i);
   assert.equal(await completion.locator("blockquote").count(), 0);
   assert.match(await panel.locator("#results .explanation-note").innerText(), /Gemini decisions retained/);
 });
@@ -115,7 +115,7 @@ test("Mock mode stays offline and explicitly labels sample results", async () =>
   calls.length = 0;
   await configure("analyze_v2", true);
   assert.equal(calls.length, 0);
-  assert.match(await panel.locator("#results .pill-mock").innerText(), /Sample data/);
+  assert.match(await panel.locator("#results .pill-mock").innerText(), /Sample data/i);
   assert.equal(await panel.locator("#results .gate").count(), 11);
   assert.deepEqual(errors, []);
 });

@@ -21,3 +21,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Run Worker tests and compile
         run: npm run check
+      - name: Verify standalone export before merge
+        run: |
+          node --test test/inline-export.test.mjs
+          node scripts/create-inline-worker.mjs
+          node --input-type=module --check < deploy-inline/index.js
