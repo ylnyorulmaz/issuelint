@@ -1,0 +1,40 @@
+name: Four-state benchmark tests and archived rescore
+on:
+  push:
+    branches: [eval/production-quick-scan-20261208]
+    paths: ['.github/workflows/product-benchmark-rescore.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  rescore:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.0'
+      - name: Verify four-state benchmark
+        run: node --experimental-strip-types --test test/product-quality-benchmark.test.mjs
+      - name: Retrieve exact archived complete production benchmark
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/artifacts/16146941284/zip" \
+            -o archived.zip
+          unzip -p archived.zip production-quick-scan-results.json > archived-production-results.json
+      - name: Rescore existing decisions without any AI calls
+        run: node --experimental-strip-types scripts/rescore-production-benchmark.mjs archived-production-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: issuelint-four-state-rescore
+          path: |
+            production-quick-scan-results.json
+            production-quick-scan-report.md
+          if-no-files-found: error
+          retention-days: 30
