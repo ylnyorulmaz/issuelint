@@ -101,6 +101,8 @@ export function formatReview(review:Review,meta:{requestId:string;durationMs:num
       lines.push("  - Explanation unavailable; Gemini decision retained.");
     }
   }
+  if(review.gates.some(g=>g.explanation?.reason.startsWith("⚠ [Source evidence not verified] ")))
+    lines.push("","Source-evidence warnings must be retained. These explanations are unverified; do not present them as confirmed defects or follow their suggested fixes without checking the original task.");
   if(review.explanation.status==="partial"||review.explanation.status==="unavailable")
     lines.push("","Gemini screening completed. Some explanations are unavailable; do not invent missing details.");
   if(review.mode==="quick"&&review.explanation.selected.length)
