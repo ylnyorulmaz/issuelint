@@ -11,7 +11,7 @@ export default defineConfig(({ mode, isPreview }) => {
       entrypoint: "./worker/index.ts",
       compatibilityDate: "2026-11-20",
       previewUrls: false,
-      assets: { notFoundHandling: "single-page-application", runWorkerFirst: ["/api/*", "/admin", "/admin/*"] },
+      assets: { notFoundHandling: "single-page-application", runWorkerFirst: ["/api/*", "/admin", "/admin/*", "/mcp", "/mcp/"] },
       env: {
         AI: bindings.ai(),
         ASSETS: bindings.assets(),
