@@ -81,7 +81,7 @@ Markdown plus structuredContent with all eleven ordered gates:
 - `readiness`: needs_clarification, needs_review or no_issues_flagged; these are derived recommendations, not verified readiness.
 - `requestId`, optional `explanationRequestId`, `durationMs`, `endpoint` and optional `sourceUrl`.
 
-A screening failure is a tool error and explicitly says the task has not been checked. A failed or partial explanation is **not** a failed screening: retain the original decisions and any valid explanations. Blank question/fix and priority none are valid. Do not assume a NEEDS REVIEW gate is defective or fill missing details. No issues flagged does not prove correctness.
+A screening failure is a tool error and explicitly says the task has not been checked. A failed or partial explanation is **not** a failed screening: retain the original decisions and any valid explanations. Blank question/fix and priority none are valid. If a source quote cannot be verified, the Worker removes it, retains the reason with a source-evidence warning and sets priority to none. Preserve that warning; verify against the original task before relying on the explanation or its suggested fix. Do not assume a NEEDS REVIEW gate is defective or fill missing details. No issues flagged does not prove correctness.
 
 **Compatibility:** the old structured output (audit, pClear, mark, gaps, legacy readiness values) is replaced by the homepage-aligned contract above. Existing calls using the two tool names and task input fields still work. Consumers that parse the old result must update their parsing.
 
