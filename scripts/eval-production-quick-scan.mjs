@@ -7,12 +7,12 @@ const json=async name=>JSON.parse(await readFile(new URL('../eval/'+name,import.
 const gold=await json('golden.json'), labels=await json('decision-golden-labels.json'), reg=await json('decision-regression.json');
 const fixtures=[...sensitivityCases,...gold.cases.map(c=>({id:'gold-'+c.id,task:c.task,expected:labels.cases[c.id].expected})),...reg.cases];
 if(fixtures.length!==116||new Set(fixtures.map(c=>c.id)).size!==116)throw Error('Frozen fixture count changed');
-const token=process.env.ISSUELINT_PREVIEW_TOKEN;
+const token=process.env.ISSUELINT_PREVIEW_TOKEN?.trim();
 const report={endpoint,fixtureCount:fixtures.length,fixtureHash:createHash('sha256').update(JSON.stringify(fixtures)).digest('hex'),repeat:1,expectedCalls:116,attempted:0,decisionRuns:[],errors:[],status:'not_started'};
 const out='production-quick-scan-results.json';
 const save=async()=>writeFile(out,JSON.stringify(report,null,2)+'\n',{mode:0o600});
 if(!token){report.status='blocked_missing_preview_token';await save();console.error('BLOCKED: repository preview credential is unavailable. No API calls made.');process.exit(1);}
-if(token.trim()!==token||/\s/.test(token)||token.length<24||token.length>256){report.status='blocked_invalid_token_shape';await save();console.error('BLOCKED: invalid preview credential shape. No API calls made.');process.exit(1);}
+if(/\s/.test(token)||token.length<24||token.length>256){report.status='blocked_invalid_token_shape';await save();console.error('BLOCKED: invalid preview credential shape. No API calls made.');process.exit(1);}
 const taskKeys=['title','description','type','domain','criteria','context','scope','outcome','references'];
 let stop=false;
 for(const c of fixtures){
