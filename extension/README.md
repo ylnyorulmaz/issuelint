@@ -8,7 +8,7 @@ This folder is a self-contained package. It does not change the IssueLint web ap
 
 ## Build and load
 
-Requires Node.js >= 22 and Chrome 116+.
+Private preview version **0.2.0**. Requires Node.js >= 22.23.0 and Chrome 116+ for use (modern Chromium for tests).
 
 ```bash
 cd extension
@@ -31,10 +31,34 @@ Other scripts:
 | --- | --- |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | Unit tests: Markdown cleanup, URL validation, IssueLint request mapping and limits, Quick Scan / Detailed Analyze / generic normalization, API client (mocked `fetch`) |
-| `npm run test:e2e` | Runs the built `dist/content.js` in headless Chromium (Playwright) against fixture pages: extraction modes and the Pick card picker |
+| `npm run test:e2e` | Runs extraction, picker and the unpacked extension panel in headless Chromium against local fixtures and a mocked API |
 | `npm run check` | build + unit + e2e |
-| `npm run zip` | Zips `dist/` for upload to the Chrome Web Store |
+| `npm run zip` | Zips `dist/` for private preview distribution or later Chrome Web Store submission |
 | `node scripts/make-icons.mjs` | Regenerates `public/icons/*.png` |
+
+### Test and package
+
+```bash
+cd extension
+npm ci
+npm run build
+npm test
+npm install --no-save --package-lock=false playwright@1.56.1
+npx playwright install chromium
+npm run test:e2e
+npm run zip
+```
+
+On Linux CI, install browser system dependencies with `npx playwright install --with-deps chromium`.
+Playwright is installed only for testing and is not bundled. The panel test uses a temporary copy of the
+built extension with a local test origin pre-granted; the shipped manifest retains optional host access only.
+Tests use local fixture responses, not real preview credentials or live AI calls.
+
+The path-scoped **Clipper build, test and package** GitHub Actions workflow produces
+`issuelint-clipper-v0.2.0.zip` and its SHA-256 checksum after build, unit and Chromium tests pass.
+Download the workflow artifact, unzip the package into a folder, then Load unpacked in Chrome.
+For an existing unpacked install, rebuild or replace files in its existing directory and click Reload.
+The package is not automatically published to the Chrome Web Store.
 
 ## How it works
 
