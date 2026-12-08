@@ -1,7 +1,8 @@
 import { ApiError, postAnalysis } from "./lib/api.ts";
-import { backendLabel, charsLabel, gapLabel, gatesLabel } from "./lib/format.ts";
+import { backendLabel, charsLabel, gapLabel } from "./lib/format.ts";
 import { buildRequestBody, checkPreviewCode, ISSUELINT_LIMITS, resolveTarget } from "./lib/issuelint.ts";
 import { mockAnalyze } from "./lib/mock.ts";
+import { reviewIssueLint } from "./lib/review.ts";
 import {
   dimensionLabel, groupByDimension, normalizeScorecard, ScorecardError, STATUS_LABELS,
   type Mark, type Scorecard, type ScorecardFinding,
@@ -347,7 +348,8 @@ function requestOrigin(pattern: string): Promise<boolean> {
 async function analyzeTask() {
   if (!ui.markdown.value.trim() || analysis) return;
   cancelPicker();
-  const mode = settings.mode;
+  const current = { ...settings };
+  const mode = current.mode;
 
   // Everything before the permission prompt stays synchronous to keep the click's user gesture.
   const body = buildRequestBody(mode, {
@@ -360,15 +362,15 @@ async function analyzeTask() {
     return;
   }
   let target: { url: string; originPattern: string } | null = null;
-  if (!settings.mockMode) {
-    const resolved = resolveTarget(settings);
+  if (!current.mockMode) {
+    const resolved = resolveTarget(current);
     if (!resolved.ok) {
       openSettings();
       showNotice(`${resolved.error} Or turn on Mock mode in Settings to try the UI.`);
       return;
     }
     if (isIssueLintMode(mode)) {
-      const codeError = checkPreviewCode(settings.apiKey);
+      const codeError = checkPreviewCode(current.apiKey);
       if (codeError) {
         openSettings();
         showNotice(codeError);
@@ -387,10 +389,17 @@ async function analyzeTask() {
   analysis = controller;
   setLoading(true);
   try {
-    const raw = target
-      ? await postAnalysis({ url: target.url, body: body.value, apiKey: settings.apiKey, signal: controller.signal })
+    const request = target ? { url: target.url, body: body.value, apiKey: current.apiKey, signal: controller.signal } : null;
+    const raw = request
+      ? isIssueLintMode(mode)
+        ? await reviewIssueLint({ ...request, detailed: mode === "analyze_v2", onExplaining: () => {
+          const progress = ui.results.querySelector(".loading span:last-child");
+          if (progress) progress.textContent = "Explaining NOT OK and NEEDS REVIEW gates…";
+        } })
+        : await postAnalysis(request)
       : await mockAnalyze(mode, controller.signal);
-    renderScorecard(normalizeScorecard(raw), raw);
+    controller.signal.throwIfAborted();
+    renderScorecard(normalizeScorecard(raw), raw, current.mockMode);
   } catch (err) {
     if (controller.signal.aborted) {
       ui.results.hidden = true;
@@ -430,7 +439,7 @@ function setLoading(loading: boolean) {
 
 function loadingText(mode: BackendMode): string {
   if (mode === "quick_scan") return "Running Quick Scan…";
-  if (mode === "analyze_v2") return "Running the Decision review… this can take a minute.";
+  if (mode === "analyze_v2") return "Running Gemini Quick Scan…";
   return "Waiting for the API…";
 }
 
@@ -453,138 +462,133 @@ function renderError(message: string, requestId?: string) {
 
 const ENGINE_KICKER: Record<Scorecard["kind"], string> = {
   quick_scan: "Gemini screen",
-  decision: "Decision engine",
+  detailed: "Gemini + explanations",
   generic: "Custom backend",
 };
 
-function renderScorecard(card: Scorecard, raw: unknown) {
+function renderScorecard(card: Scorecard, raw: unknown, mockMode: boolean) {
+  const issueLint = card.kind !== "generic";
   const modePill = h("span", { class: "pill" }, h("i", { class: "dot" }),
-    document.createTextNode(card.kind === "quick_scan" ? "Quick Scan" : card.kind === "decision" ? "Decision v2" : "Custom"));
-  const sample = settings.mockMode ? h("span", { class: "pill pill-mock" }, h("i", { class: "dot" }), document.createTextNode("Sample data")) : null;
-
-  const headline = card.kind === "generic" && card.status !== "unknown"
-    ? h("p", { class: `headline status-${card.status}`, text: STATUS_LABELS[card.status] })
-    : h("p", { class: `headline ${card.counts.gaps ? "status-needs_clarification" : "status-quiet"}`,
-        text: card.counts.gaps
-          ? `${card.counts.gaps} ${gapLabel(card.counts.gaps).toLowerCase()} flagged`
-          : card.kind === "quick_scan" ? "Nothing flagged" : "No gaps found" });
-
+    document.createTextNode(card.kind === "quick_scan" ? "Quick Scan" : card.kind === "detailed" ? "Detailed Analyze" : "Custom"));
+  const sample = mockMode ? h("span", { class: "pill pill-mock" }, h("i", { class: "dot" }), document.createTextNode("Sample data")) : null;
+  const needsAttention = card.counts.gaps > 0 || card.counts.needsReview > 0;
+  const headlineText = issueLint
+    ? card.counts.gaps ? card.counts.gaps + " NOT OK" + (card.counts.needsReview ? " · " + card.counts.needsReview + " NEEDS REVIEW" : "")
+      : card.counts.needsReview ? card.counts.needsReview + " NEEDS REVIEW" : "No issues flagged"
+    : card.counts.gaps ? card.counts.gaps + " " + gapLabel(card.counts.gaps).toLowerCase() + " flagged" : "No gaps found";
+  const headline = !issueLint && card.status !== "unknown"
+    ? h("p", { class: "headline status-" + card.status, text: STATUS_LABELS[card.status] })
+    : h("p", { class: "headline " + (card.counts.gaps ? "status-needs_clarification" : needsAttention ? "status-review" : "status-quiet"), text: headlineText });
   const parts: (Node | null)[] = [
     resultsHead(),
     h("div", { class: "engine-row" }, h("span", { class: "kicker kicker-khaki", text: ENGINE_KICKER[card.kind] }), modePill, sample),
     headline,
     stats(card),
-    card.counts.unverified
-      ? h("p", { class: "unverified-note" }, h("span", { class: "mark-dot mark-unverified", attrs: { "aria-hidden": "true" } }),
-          document.createTextNode(`${gatesLabel(card.counts.unverified)} not verified — not counted as clear.`))
-      : null,
-    auditNote(card),
+    issueLint && card.counts.needsReview
+      ? h("p", { class: "unverified-note", text: "NEEDS REVIEW means Gemini confidence below 70%, not a confirmed defect." }) : null,
+    explanationNote(card),
     card.summary ? h("p", { class: "summary", text: card.summary }) : null,
     gateList(card),
   ];
-
-  if (card.kind === "quick_scan") {
-    parts.push(h("p", { class: "note", text: "✓ means nothing was flagged for that gate, not that the task is correct. Quick Scan gives no evidence; switch to Analyze v2 in Settings for reasons and quotes." }));
-  } else if (card.kind === "decision") {
-    parts.push(h("p", { class: "note", text: "P(Clear) is Gemini's screening probability, not a verified accuracy." }));
+  if (issueLint) {
+    parts.push(h("p", { class: "note", text: card.kind === "quick_scan"
+      ? "Gemini confidence is not a task quality score. No issue flagged does not prove correctness. Detailed Analyze adds explanations."
+      : "Gemini alone decides the gates. GPT-OSS only explains; it cannot change a decision. No issue flagged does not prove correctness." }));
   }
-
   parts.push(h("details", { class: "raw" },
     h("summary", { text: "Raw response" }),
     h("pre", { class: "mono", text: JSON.stringify(raw, null, 2).slice(0, 50_000) })));
-
   ui.results.hidden = false;
   ui.results.replaceChildren(...parts.filter((p): p is Node => !!p));
 }
 
 function stats(card: Scorecard) {
   const tile = (value: number, label: string, kind: string) =>
-    h("div", { class: `stat stat-${kind}` },
+    h("div", { class: "stat stat-" + kind },
       h("span", { class: "stat-value", text: String(value) }),
       h("span", { class: "stat-label", text: label }));
-  return h("div", { class: "stats" },
-    tile(card.counts.gaps, gapLabel(card.counts.gaps), "gap"),
-    tile(card.counts.clear, "Clear", "clear"),
-    tile(card.counts.notApplicable, "Not applicable", "na"));
+  if (card.kind === "generic") {
+    return h("div", { class: "stats" },
+      tile(card.counts.gaps, gapLabel(card.counts.gaps), "gap"),
+      tile(card.counts.clear, "Clear", "clear"),
+      tile(card.counts.notApplicable, "Not applicable", "na"));
+  }
+  return h("div", { class: "stats stats-four" },
+    tile(card.counts.clear, "OK", "clear"),
+    tile(card.counts.gaps, "NOT OK", "gap"),
+    tile(card.counts.needsReview, "NEEDS REVIEW", "review"),
+    tile(card.counts.notApplicable, "N/A", "na"));
 }
 
-function auditNote(card: Scorecard) {
-  const audit = card.audit;
-  if (!audit) return null;
-  if (audit.status === "unavailable") {
+function explanationNote(card: Scorecard) {
+  const explanation = card.explanation;
+  if (!explanation || explanation.status === "not_needed") return null;
+  if (explanation.status === "unavailable" || explanation.status === "partial") {
     return h("p", { class: "audit-note audit-warn",
-      text: audit.selected.length
-        ? "The second-pass GPT-OSS audit was unavailable, so gates that needed review are shown as not verified."
-        : "Gemini was confident on every gate, so no second-pass audit ran." });
+      text: "Explanation unavailable for " + explanation.unavailable.map(dimensionLabel).join(", ") + ". Gemini decisions retained." });
   }
-  if (audit.status === "partial") {
-    return h("p", { class: "audit-note audit-warn",
-      text: `Audit partially completed: ${audit.unverified.map(dimensionLabel).join(", ") || "some gates"} could not be verified.` });
-  }
-  return audit.selected.length
-    ? h("p", { class: "audit-note", text: `GPT-OSS independently reviewed ${gatesLabel(audit.selected.length)} with P(Clear) < ${audit.threshold}.` })
-    : null;
+  return h("p", { class: "audit-note", text: "GPT-OSS explained the selected gates without changing Gemini's decisions." });
 }
 
-type PillMark = Mark | "flag_free";
-const PILL: Record<PillMark, { icon: string; text: string }> = {
-  issue: { icon: "✕", text: "Gap" },
-  pass: { icon: "✓", text: "Clear" },
+const PILL: Record<Mark, { icon: string; text: string }> = {
+  issue: { icon: "✕", text: "NOT OK" },
+  pass: { icon: "✓", text: "OK" },
   not_applicable: { icon: "–", text: "N/A" },
-  unverified: { icon: "?", text: "Not verified" },
-  flag_free: { icon: "✓", text: "Nothing flagged" },
+  review: { icon: "?", text: "NEEDS REVIEW" },
 };
 
-function statusPill(mark: PillMark) {
+function statusPill(mark: Mark, generic: boolean) {
   const p = PILL[mark];
-  return h("span", { class: `gate-pill gate-${mark}` },
-    h("span", { attrs: { "aria-hidden": "true" }, text: p.icon }),
-    document.createTextNode(p.text));
+  const label = generic && mark === "issue" ? "Gap" : generic && mark === "pass" ? "Clear" : p.text;
+  return h("span", { class: "gate-pill gate-" + mark },
+    h("span", { attrs: { "aria-hidden": "true" }, text: p.icon }), document.createTextNode(label));
 }
 
-/** One hairline-divided list of gates. Gap gates with findings expand to reasons, quotes and questions. */
+/** Display all fixed Gemini gates; expand either red or yellow explanations. */
 function gateList(card: Scorecard) {
   const byDim = new Map(groupByDimension(card.findings));
-  const rows: { dimension: string; mark: Mark; meta: string }[] = card.dimensions.map((d) => ({
-    dimension: d.dimension,
-    mark: d.mark,
-    meta: card.kind === "decision"
-      ? [d.source === "gpt-oss" ? "GPT-OSS" : d.source === "gemini" ? "Gemini" : "",
-         d.pClear !== undefined ? `P(Clear) ${Math.round(d.pClear * 100)}%` : ""].filter(Boolean).join(" · ")
-      : "",
+  const rows: { dimension: string; mark: Mark; meta: string }[] = card.dimensions.map(d => ({
+    dimension: d.dimension, mark: d.mark,
+    meta: d.confidence !== undefined ? (d.confidence * 100).toFixed(1) + "%" +
+      (d.mark === "review" ? " · " + d.decision : "") : "",
   }));
-  // Findings whose dimension has no gate row (generic backends) still get a row.
   for (const dim of byDim.keys()) {
-    if (!rows.some((r) => r.dimension === dim)) rows.push({ dimension: dim, mark: "issue", meta: "" });
+    if (!rows.some(r => r.dimension === dim)) rows.push({ dimension: dim, mark: "issue", meta: "" });
   }
   if (!rows.length) return h("p", { class: "note", text: "No findings reported." });
-
   let opened = false;
-  return h("ul", { class: "gates" }, ...rows.map((r) => {
-    // Quick Scan folds N/A into "nothing flagged", as the web app does.
-    const pill: PillMark = card.kind === "quick_scan" && r.mark !== "issue" ? "flag_free" : r.mark;
+  return h("ul", { class: "gates" }, ...rows.map(r => {
     const label = h("span", { class: "gate-label", text: dimensionLabel(r.dimension) });
     const meta = r.meta ? h("span", { class: "gate-meta", text: r.meta }) : null;
     const findings = byDim.get(r.dimension);
-    if (findings?.length) {
+    const missing = card.explanation?.unavailable.some(d => d === r.dimension);
+    const pill = statusPill(r.mark, card.kind === "generic");
+    const className = "gate mark-" + r.mark;
+    if (findings?.length || missing) {
       const details = h("details", { class: "gate-details" },
-        h("summary", { class: "gate-row" }, h("span", { class: "chev", attrs: { "aria-hidden": "true" }, text: "›" }), label, meta, statusPill(pill)),
-        h("div", { class: "gate-body" }, ...findings.map(findingItem)));
+        h("summary", { class: "gate-row" }, h("span", { class: "chev", attrs: { "aria-hidden": "true" }, text: "›" }), label, meta, pill),
+        h("div", { class: "gate-body" }, ...(findings ?? []).map(findingItem),
+          missing ? h("p", { class: "note", text: "Explanation unavailable; Gemini decision retained." }) : null));
       if (!opened) details.open = opened = true;
-      return h("li", { class: `gate gate-has-findings mark-${r.mark}` }, details);
+      return h("li", { class: className + " gate-has-findings" }, details);
     }
-    return h("li", { class: `gate mark-${r.mark}` }, h("div", { class: "gate-row" }, h("span", { class: "chev chev-blank", attrs: { "aria-hidden": "true" } }), label, meta, statusPill(pill)));
+    return h("li", { class: className }, h("div", { class: "gate-row" }, h("span", { class: "chev chev-blank", attrs: { "aria-hidden": "true" } }), label, meta, pill));
   }));
 }
 
 function findingItem(f: ScorecardFinding) {
+  const unverified = f.detail.startsWith("⚠ [Source evidence not verified] ");
   return h("article", { class: "finding" },
     h("div", { class: "finding-head" },
-      f.severity ? h("span", { class: `sev sev-${f.severity.replace(/[^a-z]/g, "")}`, text: f.severity }) : null,
+      f.severity ? h("span", { class: "sev sev-" + f.severity.replace(/[^a-z]/g, ""), text: f.severity }) : null,
+      f.priority && f.priority !== "none" ? h("span", { class: "sev", text: "Priority: " + f.priority }) : null,
       h("h4", { text: f.issue })),
-    f.detail ? h("p", { class: "finding-detail", text: f.detail }) : null,
-    ...f.evidence.map((q) => h("blockquote", { text: q })),
-    f.question ? h("p", { class: "question" }, h("span", { class: "question-label", text: "Ask" }), document.createTextNode(f.question)) : null);
+    f.detail ? h("p", { class: unverified ? "finding-detail audit-warn" : "finding-detail", text: f.detail }) : null,
+    ...f.evidence.map(q => h("blockquote", { text: q })),
+    unverified ? h("p", { class: "note", text: "Verify the explanation against the original task before acting on it." }) : null,
+    f.question ? h("p", { class: "question" }, h("span", { class: "question-label", text: f.priority === undefined ? "Ask" : "Clarify" }), document.createTextNode(f.question)) : null,
+    f.fix ? h("div", { class: "suggested-fix" }, h("span", { class: "question-label", text: "Suggested Fix" }),
+      h("p", { text: f.fix })) : null);
 }
 
 // ---------- Settings ----------
@@ -614,7 +618,7 @@ function syncModeFields(mode: BackendMode) {
   ui.privacyHint.textContent = mode === "quick_scan"
     ? "Quick Scan sends the title and text to IssueLint, which asks Google Gemini to screen it. Nothing is sent in Mock mode."
     : mode === "analyze_v2"
-      ? "Analyze v2 sends the title and text to IssueLint, which uses Google Gemini and Cloudflare Workers AI (GPT-OSS). Nothing is sent in Mock mode."
+      ? "Detailed Analyze sends the title and text to IssueLint for Gemini screening and, only if needed, GPT-OSS explanations. Nothing is sent in Mock mode."
       : "Sends the page URL, title and Markdown to your endpoint. Nothing is sent in Mock mode.";
 }
 
