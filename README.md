@@ -262,6 +262,7 @@ Mocked tests prove contracts—not actual model correctness or deployed behavior
 | `AI_MODEL` | Default `@cf/openai/gpt-oss-120b` |
 | `ANALYZE_ENABLED` | Explicit private inference switch |
 | `PREVIEW_TOKEN` | Server-side secret for protected endpoints |
+| `ISSUELINT_PREVIEW_TOKEN` | Dedicated benchmark Bearer secret for `/api/quick-scan` only; regular preview and admin credentials are unchanged |
 | `GEMINI_API_KEY` | Server-side secret for Google Decisions; required for Quick Scan and full v2 |
 | `SAYGM_API_KEY` | Server-side secret for optional Original AI verifier |
 | `FEEDBACK_VERIFIER_MODE` | `off` / `shadow` / `on` for Original AI only |
