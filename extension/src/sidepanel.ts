@@ -387,7 +387,7 @@ async function analyzeTask() {
   clearNotice();
   const controller = new AbortController();
   analysis = controller;
-  setLoading(true);
+  setLoading(true, current);
   try {
     const request = target ? { url: target.url, body: body.value, apiKey: current.apiKey, signal: controller.signal } : null;
     const raw = request
@@ -417,7 +417,7 @@ async function analyzeTask() {
   }
 }
 
-function setLoading(loading: boolean) {
+function setLoading(loading: boolean, current: Settings = settings) {
   ui.cancel.hidden = !loading;
   ui.analyze.textContent = loading ? "Analyzing…" : "Analyze Task";
   ui.analyze.classList.toggle("is-busy", loading);
@@ -431,7 +431,7 @@ function setLoading(loading: boolean) {
       resultsHead(),
       h("div", { class: "loading" },
         h("span", { class: "spinner", attrs: { "aria-hidden": "true" } }),
-        h("span", { text: settings.mockMode ? "Generating sample review…" : loadingText(settings.mode) })),
+        h("span", { text: current.mockMode ? "Generating sample review…" : loadingText(current.mode) })),
       h("div", { class: "skeleton" }), h("div", { class: "skeleton short" }), h("div", { class: "skeleton" }),
     );
   }
@@ -485,7 +485,7 @@ function renderScorecard(card: Scorecard, raw: unknown, mockMode: boolean) {
     headline,
     stats(card),
     issueLint && card.counts.needsReview
-      ? h("p", { class: "unverified-note", text: "NEEDS REVIEW means Gemini confidence below 70%, not a confirmed defect." }) : null,
+      ? h("p", { class: "review-note", text: "NEEDS REVIEW means Gemini confidence below 70%, not a confirmed defect." }) : null,
     explanationNote(card),
     card.summary ? h("p", { class: "summary", text: card.summary }) : null,
     gateList(card),
@@ -524,10 +524,10 @@ function explanationNote(card: Scorecard) {
   const explanation = card.explanation;
   if (!explanation || explanation.status === "not_needed") return null;
   if (explanation.status === "unavailable" || explanation.status === "partial") {
-    return h("p", { class: "audit-note audit-warn",
+    return h("p", { class: "explanation-note explanation-warn",
       text: "Explanation unavailable for " + explanation.unavailable.map(dimensionLabel).join(", ") + ". Gemini decisions retained." });
   }
-  return h("p", { class: "audit-note", text: "GPT-OSS explained the selected gates without changing Gemini's decisions." });
+  return h("p", { class: "explanation-note", text: "GPT-OSS explained the selected gates without changing Gemini's decisions." });
 }
 
 const PILL: Record<Mark, { icon: string; text: string }> = {
@@ -583,7 +583,7 @@ function findingItem(f: ScorecardFinding) {
       f.severity ? h("span", { class: "sev sev-" + f.severity.replace(/[^a-z]/g, ""), text: f.severity }) : null,
       f.priority && f.priority !== "none" ? h("span", { class: "sev", text: "Priority: " + f.priority }) : null,
       h("h4", { text: f.issue })),
-    f.detail ? h("p", { class: unverified ? "finding-detail audit-warn" : "finding-detail", text: f.detail }) : null,
+    f.detail ? h("p", { class: unverified ? "finding-detail explanation-warn" : "finding-detail", text: f.detail }) : null,
     ...f.evidence.map(q => h("blockquote", { text: q })),
     unverified ? h("p", { class: "note", text: "Verify the explanation against the original task before acting on it." }) : null,
     f.question ? h("p", { class: "question" }, h("span", { class: "question-label", text: f.priority === undefined ? "Ask" : "Clarify" }), document.createTextNode(f.question)) : null,
