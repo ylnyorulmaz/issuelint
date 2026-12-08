@@ -1,0 +1,145 @@
+{
+  "refs": {
+    "baseline": "9e900f3f22b53ef97a21a36cfb4667cb0646ab1e",
+    "candidate": "2ff59d4d4457221a050501ac912f562b8a030d08"
+  },
+  "model": "@cf/openai/gpt-oss-120b",
+  "rows": [
+    {
+      "label": "baseline",
+      "id": "ex-infeasible",
+      "latencyMs": 3209,
+      "output": "{\n  \"feasibility\": {\n    \"reason\": \"The requirement to keep goods continuously below -20 °C cannot be satisfied by a unit whose hard minimum temperature is -5 °C; the unit cannot reach the needed temperature.\",\n    \"evidence\": \"Keep the goods continuously below -20 C in a unit with a hard minimum temperature of -5 C.\",\n    \"question\": \"Can the temperature requirement be adjusted or a different unit be specified that can achieve -20 °C?\",\n    \"fix\": \"Update the requirement to a feasible temperature range, e.g., \\\"Keep the goods continuously below -20 °C using a unit capable of reaching at least -20 °C.\\\"\",\n    \"priority\": \"high\",\n    \"grounding\": \"supported\"\n  }\n}",
+      "finishReason": "stop",
+      "usage": {
+        "prompt_tokens": 806,
+        "completion_tokens": 368,
+        "total_tokens": 1174,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "neurons": 50.736209869384766
+      },
+      "success": true
+    },
+    {
+      "label": "baseline",
+      "id": "ex-mismatch",
+      "latencyMs": 1456,
+      "output": "{\n  \"references\": {\n    \"reason\": \"The task mentions a required artifact (the Save button on the Settings page) but does not identify where that button is defined or referenced in design specifications, code, or UI mockups.\",\n    \"evidence\": \"\",\n    \"question\": \"Are all required references identifiable?\",\n    \"fix\": \"Add a reference to the design document, UI mockup, or code component that defines the Save button on the Settings page, e.g., \\\"See UI mockup v2.3, component ID SETTINGS_SAVE_BUTTON\\\".\",\n    \"priority\": \"high\",\n    \"grounding\": \"limited\"\n  }\n}",
+      "finishReason": "stop",
+      "usage": {
+        "prompt_tokens": 789,
+        "completion_tokens": 238,
+        "total_tokens": 1027,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "neurons": 41.331668853759766
+      },
+      "success": true
+    },
+    {
+      "label": "baseline",
+      "id": "ex-uncertain-ok-na",
+      "latencyMs": 4657,
+      "output": "{\n  \"scope\": {\n    \"reason\": \"The description only says to replace the button label on the checkout page, but it does not specify what is included or excluded (e.g., mobile view, alternative checkout flows, A/B tests).\",\n    \"evidence\": \"On the checkout page replace the button label Pay now with Complete purchase.\",\n    \"question\": \"Does the change apply only to the main checkout page, or also to mobile, embedded, or alternative checkout flows?\",\n    \"fix\": \"Clarify the scope, for example: \\\"Change the button label 'Pay now' to 'Complete purchase' on the checkout page (desktop and mobile) only; no other pages or flows are affected.\\\"\",\n    \"priority\": \"none\",\n    \"grounding\": \"limited\"\n  },\n  \"references\": {\n    \"reason\": \"No external references (design specs, style guides, localization keys) are provided, so it is unclear whether any artifacts are required to implement the change.\",\n    \"evidence\": \"\",\n    \"question\": \"Are there any design specifications, style guides, or localization keys that define the button label text?\",\n    \"fix\": \"Add a reference placeholder, e.g., \\\"Refer to design spec ID XYZ or localization key BUTTON_PAY_NOW for the new label text.\\\"\",\n    \"priority\": \"none\",\n    \"grounding\": \"limited\"\n  }\n}",
+      "finishReason": "stop",
+      "usage": {
+        "prompt_tokens": 832,
+        "completion_tokens": 716,
+        "total_tokens": 1548,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "neurons": 75.29074096679688
+      },
+      "success": true
+    },
+    {
+      "label": "baseline",
+      "id": "ex-uncertain-gap",
+      "latencyMs": 12814,
+      "output": "{\n  \"scope\": {\n    \"reason\": \"The request does not specify what is included or excluded for dark mode (e.g., which pages, components, or platforms beyond “web and mobile”).\",\n    \"evidence\": \"Users want dark mode on web and mobile.\",\n    \"question\": \"Is it clear what is included and excluded?\",\n    \"fix\": \"Add a list of affected platforms, pages, and components, e.g., \\\"Include: web UI, iOS app, Android app; Exclude: admin console, email templates\\\".\",\n    \"priority\": \"high\"\n  ,\n    \"grounding\": \"limited\"\n  },\n  \"behavior\": {\n    \"reason\": \"The description lacks details on how dark mode should behave (trigger, persistence, system‑theme fallback, etc.).\",\n    \"evidence\": \"Follow the design from Figma and ship it in the next sprint.\",\n    \"question\": \"Is it clear how the requested change should behave?\",\n    \"fix\": \"Specify observable behavior, e.g., \\\"A toggle in settings switches UI colors; the choice is saved per user and respects OS dark‑mode setting when no explicit choice is made.\\\"\",\n    \"priority\": \"high\",\n    \"grounding\": \"limited\"\n  },\n  \"completion\": {\n    \"reason\": \"Only a deadline is given; there are no acceptance criteria to know when the work is finished.\",\n    \"evidence\": \"ship it in the next sprint\",\n    \"question\": \"Is it clear how to determine whether the work is done?\",\n    \"fix\": \"Define completion criteria, e.g., \\\"Dark mode is implemented on all listed platforms, passes visual regression tests against the Figma design, and is togglable in user settings.\\\"\",\n    \"priority\": \"none\",\n    \"grounding\": \"limited\"\n  },\n  \"references\": {\n    \"reason\": \"The required design artifact is mentioned but not identified (no link, file name, or version).\",\n    \"evidence\": \"Follow the design from Figma\",\n    \"question\": \"Are all required references identifiable?\",\n    \"fix\": \"Provide a concrete reference, e.g., \\\"Figma file ID: 12345‑abcde, page: Dark Mode v2\\\".\",\n    \"priority\": \"normal\",\n    \"grounding\": \"limited\"\n  },\n  \"dependencies\": {\n    \"reason\": \"No dependencies are listed, yet dark mode may rely on existing theming infrastructure or third‑party libraries.\",\n    \"evidence\": \"\",\n    \"question\": \"Are there unresolved dependencies?\",\n    \"fix\": \"List any required dependencies, e.g., \\\"Requires theming library X version ≥2.0 and feature flag Y to be enabled.\\\"\",\n    \"priority\": \"none\",\n    \"grounding\": \"limited\"\n  }\n}",
+      "finishReason": "stop",
+      "usage": {
+        "prompt_tokens": 1008,
+        "completion_tokens": 1126,
+        "total_tokens": 2134,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "neurons": 108.84524536132812
+      },
+      "success": true
+    },
+    {
+      "label": "candidate",
+      "id": "ex-infeasible",
+      "latencyMs": 3324,
+      "output": "{\n  \"feasibility\": {\n    \"reason\": \"The requirement is contradictory: it demands keeping goods below -20 °C while the only allowed unit cannot go below -5 °C, making the task materially infeasible.\",\n    \"evidence\": \"Keep the goods continuously below -20 C in a unit with a hard minimum temperature of -5 C.\",\n    \"question\": \"\",\n    \"fix\": \"Select a refrigeration unit whose hard minimum temperature is at or below -20 °C, or adjust the temperature requirement to be compatible with the -5 °C minimum.\",\n    \"priority\": \"normal\"\n \n  , \"grounding\": \"supported\"\n  }\n}",
+      "finishReason": "stop",
+      "usage": {
+        "prompt_tokens": 1002,
+        "completion_tokens": 367,
+        "total_tokens": 1369,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "neurons": 56.90435791015625
+      },
+      "success": true
+    },
+    {
+      "label": "candidate",
+      "id": "ex-mismatch",
+      "latencyMs": 5702,
+      "output": "{\n  \"references\": {\n    \"reason\": \"The task does not provide any reference that uniquely identifies the Save button to be renamed, so the required artifact cannot be identified from the supplied text.\",\n    \"evidence\": \"\",\n    \"question\": \"Which design document, UI specification, or element identifier should be used to locate the Save button that needs to be renamed?\",\n    \"fix\": \"Add a reference to the specific UI design artifact that identifies the Save button, e.g., \\\"Refer to UI spec section 3.2, button ID btn_save\\\".\",\n    \"priority\": \"normal\"\n \n  ,\n  \"grounding\": \"limited\"\n  }\n}",
+      "finishReason": "stop",
+      "usage": {
+        "prompt_tokens": 980,
+        "completion_tokens": 689,
+        "total_tokens": 1669,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "neurons": 78.15889739990234
+      },
+      "success": true
+    },
+    {
+      "label": "candidate",
+      "id": "ex-uncertain-ok-na",
+      "latencyMs": 9253,
+      "output": "{\n  \"scope\": {\n    \"reason\": \"The description states the label change on the checkout page, but it does not clarify whether the change is limited to that page only, applies to all locales, or affects other components that might reuse the same label.\",\n    \"evidence\": \"On the checkout page replace the button label Pay now with Complete purchase.\",\n    \"question\": \"Should the label change be limited to the checkout page only, and does it need to cover all language versions and any other pages that use the same label?\",\n    \"fix\": \"Add a clarification such as: \\\"The label change applies only to the checkout page button and does not affect other pages or language versions unless explicitly listed. [Add any exclusions or additional inclusions here].\\\"\",\n    \"priority\": \"normal\",\n    \"grounding\": \"limited\"\n  },\n  \"references\": {\n    \"reason\": \"The task does not mention any external documents, design specifications, or style guides that would serve as references for the label change.\",\n    \"evidence\": \"\",\n    \"question\": \"Are there any design specifications, style guides, or localization resources that should be referenced for this button label update?\",\n    \"fix\": \"Include a reference field, e.g., \\\"Reference: UI design spec v2.3, section 5.2 – Checkout button labeling. [Add reference identifier here].\\\"\",\n    \"priority\": \"normal\",\n    \"grounding\": \"limited\"\n  }\n}",
+      "finishReason": "stop",
+      "usage": {
+        "prompt_tokens": 1023,
+        "completion_tokens": 676,
+        "total_tokens": 1699,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "neurons": 78.64070892333984
+      },
+      "success": true
+    },
+    {
+      "label": "candidate",
+      "id": "ex-uncertain-gap",
+      "latencyMs": 17291,
+      "output": "{\n  \"scope\": {\n    \"reason\": \"The request says “Add dark mode” for “web and mobile” but does not specify which platforms, pages, or UI components are included or excluded, leaving material choices about the work’s boundaries unresolved.\",\n    \"evidence\": \"web and mobile\",\n    \"question\": \"\",\n    \"fix\": \"Add a clear list of included platforms (e.g., web, iOS app, Android app) and any excluded areas (e.g., admin console, legacy screens).\",\n    \"priority\": \"normal\",\n    \"grounding\": \"limited\"\n  },\n  \"behavior\": {\n    \"reason\": \"The description only states that users want dark mode; it does not define observable behavior such as toggle location, automatic system‑theme detection, or how colors should change, so the required behavior is ambiguous.\",\n    \"evidence\": \"Users want dark mode\",\n    \"question\": \"\",\n    \"fix\": \"Specify the expected behavior, e.g., a user‑controlled toggle in the settings, optional automatic switching based on OS theme, and a list of UI elements that must adapt.\",\n    \"priority\": \"normal\",\n    \"grounding\": \"limited\"\n  },\n  \"completion\": {\n    \"reason\": \"The only completion cue is “ship it in the next sprint,” which does not define measurable acceptance criteria; it is unclear how to verify that the work is truly done.\",\n    \"evidence\": \"ship it in the next sprint\",\n    \"question\": \"\",\n    \"fix\": \"Add explicit definition‑of‑done items, such as “dark mode toggle visible in settings, UI colors updated on all listed screens, and visual regression tests passing.”\",\n    \"priority\": \"normal\",\n    \"grounding\": \"limited\"\n  },\n  \"references\": {\n    \"reason\": \"The task mentions “Follow the design from Figma” but provides no link, file name, or version, so the required design artifact cannot be uniquely identified.\",\n    \"evidence\": \"Follow the design from Figma\",\n    \"question\": \"\",\n    \"fix\": \"Provide a direct Figma URL or file identifier and, if needed, a specific frame or component reference.\",\n    \"priority\": \"normal\",\n    \"grounding\": \"limited\"\n  },\n  \"dependencies\": {\n    \"reason\": \"No explicit dependencies are listed, yet the need for a theming system or existing style guide could affect implementation; the uncertainty warrants review.\",\n    \"evidence\": \"\",\n    \"question\": \"\",\n    \"fix\": \"List any required dependencies, such as an existing theme engine, shared style libraries, or coordination with the design team.\",\n    \"priority\": \"none\",\n    \"grounding\": \"limited\"\n  }\n}",
+      "finishReason": "stop",
+      "usage": {
+        "prompt_tokens": 1292,
+        "completion_tokens": 1278,
+        "total_tokens": 2570,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "neurons": 128.2451934814453
+      },
+      "success": true
+    }
+  ]
+}
