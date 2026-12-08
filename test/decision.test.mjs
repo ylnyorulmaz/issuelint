@@ -4,7 +4,7 @@ import worker from "../worker/index.ts";
 import { REVIEW_DIMENSIONS } from "../worker/review-v2.ts";
 import {
   callGeminiDecisions, buildDecisionPayload, parseDecisionResponse,
-  DecisionError, DECISION_MODEL, DECISION_ENDPOINT,
+  DecisionError, DECISION_MODEL, DECISION_ENDPOINT, DECISION_RUBRICS,
 } from "../worker/decision.ts";
 
 const token="private-preview-test-secret-123456789";
@@ -41,6 +41,39 @@ test("buildDecisionPayload sends all eleven independent choice questions in one 
   assert.match(payload.questions.dependencies.criteria.not_ok,/unresolved/);
   assert.match(payload.questions.feasibility.criteria.not_ok,/obstacle/);
   assert.match(payload.questions.behavior.criteria.not_ok,/observable behaviors/);
+});
+
+// These are offline prompt-contract assertions, not a claim that Gemini obeys the criteria.
+test("Gemini criteria distinguish independent gate defects without changing shared explanation/audit rubrics",()=>{
+  const {questions}=buildDecisionPayload(task);
+  for(const dimension of REVIEW_DIMENSIONS){
+    const {instructions,criteria}=questions[dimension];
+    assert.match(instructions,/not the overall quality of the task/);
+    assert.match(instructions,/independently meets each gate's NOT OK criterion/);
+    assert.ok(criteria.ok.startsWith(DECISION_RUBRICS[dimension].clear+" "));
+    assert.ok(criteria.not_ok.startsWith(DECISION_RUBRICS[dimension].gap+" "));
+    assert.equal(criteria.not_applicable,DECISION_RUBRICS[dimension].not_applicable);
+  }
+  assert.match(questions.actionability.criteria.ok,/first step.*verification, preparation or approval request/);
+  assert.match(questions.actionability.criteria.not_ok,/Distinguish starting the work from completing/);
+  assert.match(questions.granularity.criteria.ok,/one work unit even when vague, contradictory, blocked or infeasible/);
+  assert.match(questions.completion.criteria.not_ok,/definition of done that permits skipping mandatory work is insufficient/);
+  assert.match(questions.outcome.criteria.ok,/identifiable even when the plan is incomplete, contradictory or impossible/);
+  assert.match(questions.clarity.criteria.not_ok,/wording itself supports materially different reasonable interpretations/);
+  assert.match(questions.feasibility.criteria.ok,/absent budget, resources or technical details alone do not establish impossibility/);
+  assert.match(questions.references.criteria.not_ok,/uncertain access alone is not an identification defect/);
+  assert.match(questions.dependencies.criteria.ok,/need not already be completed/);
+  assert.equal(DECISION_RUBRICS.actionability.clear,"A meaningful first step is possible.");
+  assert.equal(DECISION_RUBRICS.completion.gap,"Different materially incomplete outcomes could be accepted as done. A deadline alone is not an acceptance condition.");
+});
+
+test("Gemini rubrics remain domain independent and never include fixture expectations",()=>{
+  const sales={title:"Review renewal requests",description:"Confirm the account list, then send the agreed notice.",type:"Request",domain:"Sales",criteria:"",context:""};
+  const payload=buildDecisionPayload(sales);
+  assert.deepEqual(payload.questions,buildDecisionPayload(task).questions);
+  assert.deepEqual(JSON.parse(payload.input).task,sales);
+  assert.ok(!payload.input.includes('"expected"'));
+  assert.ok(!JSON.stringify(payload.questions).includes(sales.title));
 });
 
 test("Gemini API request uses server secret header and one POST, not eleven calls",async()=>{

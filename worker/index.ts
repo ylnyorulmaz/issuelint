@@ -338,10 +338,15 @@ async function handleApi(request: Request, env: WorkerEnv, requestId: string): P
         const started = Date.now();
         logApi("info", "issuelint.explanation_started", {requestId, checked:gates.length, selected:gates.filter((g,i)=>needsGateExplanation(g.assessment,confidences?.[i])).length});
         try {
-          const result = await explainDecisions(task, gates, env.AI, env.AI_MODEL, ({dimension, code}) =>
-            logApi("warn", "issuelint.explanation_gate_rejected", {requestId, dimension, category: code}), 120_000, confidences);
-          logApi(result.unavailable?.length ? "warn" : "info", "issuelint.explanation_result", {requestId, durationMs: Date.now()-started,
-            unavailable: result.unavailable?.length ?? 0, outcome: result.unavailable?.length ? "partial" : "complete"});
+          let unverifiedEvidence = 0;
+          const result = await explainDecisions(task, gates, env.AI, env.AI_MODEL, ({dimension, code}) => {
+            const evidenceOnly = code === "missing_evidence" || code === "non_literal_evidence";
+            if (evidenceOnly) unverifiedEvidence++;
+            logApi("warn", evidenceOnly ? "issuelint.explanation_evidence_unverified" : "issuelint.explanation_gate_rejected",
+              {requestId, dimension, category: code});
+          }, 120_000, confidences);
+          logApi(result.unavailable?.length || unverifiedEvidence ? "warn" : "info", "issuelint.explanation_result", {requestId, durationMs: Date.now()-started,
+            unavailable: result.unavailable?.length ?? 0, unverifiedEvidence, outcome: result.unavailable?.length ? "partial" : "complete"});
           return json(result);
         } catch (cause) {
           logApi("warn", "issuelint.explanation_failed", {requestId, durationMs: Date.now()-started,

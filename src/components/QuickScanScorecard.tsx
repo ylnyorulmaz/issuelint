@@ -43,7 +43,7 @@ function GateHint(props: {dimension: DecisionDimension}) {
       onBlur={()=>{setFocused(false);setPinned(false);}}
       onClick={event=>{event.stopPropagation();if(pinned()&&!dismissed())close();else{setPinned(true);setDismissed(false);}}}
       onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close();}}}>
-      <svg class="gate-hint-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <svg class="gate-hint-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="9.5"/>
         <path d="M12 11v5"/>
         <circle cx="12" cy="7.5" r=".9" fill="currentColor" stroke="none"/>
