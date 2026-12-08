@@ -1,0 +1,54 @@
+name: P0.3 one-shot private benchmark
+on:
+  push:
+    branches: [eval/p03-one-shot-20261208]
+    paths: ['.github/workflows/p03-one-shot.yml']
+permissions:
+  contents: read
+concurrency:
+  group: issuelint-p03-one-shot
+  cancel-in-progress: false
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.0'
+      - name: Prepare immutable engine versions and execution status
+        shell: bash
+        run: |
+          mkdir -p p03-results
+          git worktree add --detach "$RUNNER_TEMP/p03-baseline" 9e900f3f22b53ef97a21a36cfb4667cb0646ab1e
+          git worktree add --detach "$RUNNER_TEMP/p03-candidate" 2ff59d4d4457221a050501ac912f562b8a030d08
+          node --input-type=module -e 'import {writeFileSync} from "node:fs";const gemini=!!process.env.GEMINI_API_KEY;const explanations=!!process.env.CLOUDFLARE_API_TOKEN&&!!process.env.CLOUDFLARE_ACCOUNT_ID;const status={gemini:gemini?"configured":"missing GEMINI_API_KEY",explanation:explanations?"configured":"missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID"};writeFileSync("p03-results/execution-status.json",JSON.stringify(status,null,2));console.log(JSON.stringify(status));'
+      - name: Execute baseline and candidate exactly once per fixture
+        shell: bash
+        run: |
+          for mode in gemini explanation; do
+            if [[ "$mode" == gemini && -z "$GEMINI_API_KEY" ]]; then echo "Gemini skipped: missing credentials"; continue; fi
+            if [[ "$mode" == explanation && ( -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ) ]]; then echo "GPT-OSS skipped: missing credentials"; continue; fi
+            for label in baseline candidate; do
+              node --experimental-strip-types scripts/eval-decision-quality.mjs --mode "$mode" --engine-root "$RUNNER_TEMP/p03-$label" --repeat 1 --label "$label" --out "p03-results/$mode-$label.json" || echo "$mode $label returned errors; retain available report"
+            done
+          done
+      - name: Compare results without imposing repeat-consistency requirement
+        if: always()
+        run: node --experimental-strip-types scripts/compare-one-shot.mjs p03-results
+      - name: Upload one-time result files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: issuelint-p03-results
+          path: p03-results/
+          if-no-files-found: error
+          retention-days: 7
