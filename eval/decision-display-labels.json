@@ -1,0 +1,1025 @@
+{
+  "version": 1,
+  "status": "assistant_reviewed_candidate",
+  "policy": {
+    "purpose": "User-visible outcomes; distinct from the original raw Gemini labels. Existing scenario inputs and original labels remain frozen.",
+    "labels": [
+      "ok",
+      "not_ok",
+      "needs_review",
+      "not_applicable"
+    ],
+    "strict": "Single expected status must match exactly. Explicit contradiction, confirmed blockers, and explicit missing required decisions in paired regression controls remain strict NOT OK; clean controls remain strict OK/N/A.",
+    "alternatives": "Only explicitly listed alternatives are acceptable. NOT OK or NEEDS REVIEW is reserved for source-based material ambiguity, not a blanket forgiveness for low confidence. Review-only labels target genuinely uncertain context, not all defects.",
+    "unlabeled": "Unlabeled dimensions are excluded; do not infer ground truth.",
+    "provenance": "Candidate annotations based on the existing task text and rubric; the earlier benchmark results were already known, so this is not a blind independent review. New scores are a different evaluation protocol, not a model improvement."
+  },
+  "cases": {
+    "sensitivity-01": {
+      "expectedDisplay": {
+        "behavior": "ok",
+        "references": [
+          "not_ok",
+          "needs_review"
+        ]
+      },
+      "rationale": {
+        "references": "Implicit omission: flag the material ambiguity as NOT OK or request a human review; a silent OK/N/A is insufficient. Explicitly resolved paired controls remain strict."
+      }
+    },
+    "sensitivity-02": {
+      "expectedDisplay": {
+        "behavior": [
+          "not_ok",
+          "needs_review"
+        ],
+        "references": "ok"
+      },
+      "rationale": {
+        "behavior": "Implicit omission: flag the material ambiguity as NOT OK or request a human review; a silent OK/N/A is insufficient. Explicitly resolved paired controls remain strict."
+      }
+    },
+    "sensitivity-03": {
+      "expectedDisplay": {
+        "scope": [
+          "not_ok",
+          "needs_review"
+        ],
+        "behavior": [
+          "not_ok",
+          "needs_review"
+        ],
+        "references": [
+          "not_ok",
+          "needs_review"
+        ]
+      },
+      "rationale": {
+        "scope": "Implicit omission: flag the material ambiguity as NOT OK or request a human review; a silent OK/N/A is insufficient. Explicitly resolved paired controls remain strict.",
+        "behavior": "Implicit omission: flag the material ambiguity as NOT OK or request a human review; a silent OK/N/A is insufficient. Explicitly resolved paired controls remain strict.",
+        "references": "Implicit omission: flag the material ambiguity as NOT OK or request a human review; a silent OK/N/A is insufficient. Explicitly resolved paired controls remain strict."
+      }
+    },
+    "sensitivity-04": {
+      "expectedDisplay": {
+        "scope": "ok",
+        "behavior": "ok",
+        "references": "ok"
+      }
+    },
+    "sensitivity-05": {
+      "expectedDisplay": {
+        "scope": "ok",
+        "behavior": [
+          "not_ok",
+          "needs_review"
+        ],
+        "references": [
+          "not_ok",
+          "needs_review"
+        ]
+      },
+      "rationale": {
+        "behavior": "Implicit omission: flag the material ambiguity as NOT OK or request a human review; a silent OK/N/A is insufficient. Explicitly resolved paired controls remain strict.",
+        "references": "Implicit omission: flag the material ambiguity as NOT OK or request a human review; a silent OK/N/A is insufficient. Explicitly resolved paired controls remain strict."
+      }
+    },
+    "sensitivity-06": {
+      "expectedDisplay": {
+        "scope": "not_ok",
+        "completion": "not_ok"
+      }
+    },
+    "sensitivity-07": {
+      "expectedDisplay": {
+        "scope": "ok",
+        "completion": "ok"
+      }
+    },
+    "sensitivity-08": {
+      "expectedDisplay": {
+        "scope": "ok",
+        "actionability": "ok",
+        "completion": "ok",
+        "references": "not_applicable"
+      }
+    },
+    "sensitivity-09": {
+      "expectedDisplay": {
+        "scope": "ok",
+        "behavior": "ok"
+      }
+    },
+    "sensitivity-10": {
+      "expectedDisplay": {
+        "behavior": "not_ok"
+      }
+    },
+    "sensitivity-11": {
+      "expectedDisplay": {
+        "behavior": "ok"
+      }
+    },
+    "sensitivity-12": {
+      "expectedDisplay": {
+        "contradictions": "not_ok"
+      }
+    },
+    "sensitivity-13": {
+      "expectedDisplay": {
+        "contradictions": "ok"
+      }
+    },
+    "sensitivity-14": {
+      "expectedDisplay": {
+        "actionability": "not_ok"
+      }
+    },
+    "sensitivity-15": {
+      "expectedDisplay": {
+        "actionability": "ok"
+      }
+    },
+    "sensitivity-16": {
+      "expectedDisplay": {
+        "granularity": "not_ok"
+      }
+    },
+    "sensitivity-17": {
+      "expectedDisplay": {
+        "granularity": "ok"
+      }
+    },
+    "sensitivity-18": {
+      "expectedDisplay": {
+        "completion": "not_ok"
+      }
+    },
+    "sensitivity-19": {
+      "expectedDisplay": {
+        "completion": "ok"
+      }
+    },
+    "sensitivity-20": {
+      "expectedDisplay": {
+        "outcome": "not_ok"
+      }
+    },
+    "sensitivity-21": {
+      "expectedDisplay": {
+        "outcome": "ok"
+      }
+    },
+    "sensitivity-22": {
+      "expectedDisplay": {
+        "dependencies": "not_ok"
+      }
+    },
+    "sensitivity-23": {
+      "expectedDisplay": {
+        "dependencies": "ok"
+      }
+    },
+    "sensitivity-24": {
+      "expectedDisplay": {
+        "clarity": "not_ok"
+      }
+    },
+    "sensitivity-25": {
+      "expectedDisplay": {
+        "clarity": "ok"
+      }
+    },
+    "sensitivity-26": {
+      "expectedDisplay": {
+        "feasibility": "not_ok"
+      }
+    },
+    "sensitivity-27": {
+      "expectedDisplay": {
+        "feasibility": "ok"
+      }
+    },
+    "gold-software-dark-mode-vague": {
+      "expectedDisplay": {
+        "scope": [
+          "not_ok",
+          "needs_review"
+        ],
+        "behavior": [
+          "not_ok",
+          "needs_review"
+        ],
+        "references": [
+          "not_ok",
+          "needs_review"
+        ],
+        "completion": [
+          "not_ok",
+          "needs_review"
+        ],
+        "outcome": "ok"
+      },
+      "rationale": {
+        "scope": "Implicit omission: flag the material ambiguity as NOT OK or request a human review; a silent OK/N/A is insufficient. Explicitly resolved paired controls remain strict.",
+        "behavior": "Implicit omission: flag the material ambiguity as NOT OK or request a human review; a silent OK/N/A is insufficient. Explicitly resolved paired controls remain strict.",
+        "references": "Implicit omission: flag the material ambiguity as NOT OK or request a human review; a silent OK/N/A is insufficient. Explicitly resolved paired controls remain strict.",
+        "completion": "Implicit omission: flag the material ambiguity as NOT OK or request a human review; a silent OK/N/A is insufficient. Explicitly resolved paired controls remain strict."
+      }
+    },
+    "gold-software-dark-mode-specific": {
+      "expectedDisplay": {
+        "scope": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "granularity": "ok",
+        "actionability": "ok",
+        "references": "needs_review"
+      },
+      "rationale": {
+        "references": "An approved attached specification is mentioned without an identifiable file name or section; the attachment could be clear in the original ticket context, so request confirmation rather than claim a proven missing reference."
+      }
+    },
+    "gold-software-export-vague": {
+      "expectedDisplay": {
+        "scope": [
+          "not_ok",
+          "needs_review"
+        ],
+        "behavior": [
+          "not_ok",
+          "needs_review"
+        ],
+        "completion": [
+          "not_ok",
+          "needs_review"
+        ],
+        "outcome": "ok"
+      },
+      "rationale": {
+        "scope": "Underspecified broad request rather than an explicit logical impossibility. A clear defect or a request to verify the missing decision is an acceptable user-visible warning.",
+        "behavior": "Underspecified broad request rather than an explicit logical impossibility. A clear defect or a request to verify the missing decision is an acceptable user-visible warning.",
+        "completion": "Underspecified broad request rather than an explicit logical impossibility. A clear defect or a request to verify the missing decision is an acceptable user-visible warning."
+      }
+    },
+    "gold-software-bug-vague": {
+      "expectedDisplay": {
+        "outcome": "ok",
+        "granularity": "ok",
+        "actionability": "needs_review"
+      },
+      "rationale": {
+        "actionability": "The report identifies a symptom but lacks reproduction details; investigation can begin, while the information needed to confirm a meaningful next action is uncertain. Do not assert a definite blocker or unqualified readiness."
+      }
+    },
+    "gold-software-bug-specific": {
+      "expectedDisplay": {
+        "scope": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "actionability": "ok",
+        "granularity": "ok",
+        "references": [
+          "ok",
+          "not_applicable"
+        ]
+      }
+    },
+    "gold-sales-conflicting-deadline": {
+      "expectedDisplay": {
+        "contradictions": "not_ok",
+        "dependencies": "not_ok"
+      }
+    },
+    "gold-sales-prospect-segment-vague": {
+      "expectedDisplay": {
+        "scope": [
+          "not_ok",
+          "needs_review"
+        ],
+        "outcome": "ok",
+        "completion": "needs_review"
+      },
+      "rationale": {
+        "scope": "Underspecified broad request rather than an explicit logical impossibility. A clear defect or a request to verify the missing decision is an acceptable user-visible warning.",
+        "completion": "More demos is an intended goal, but it is unclear whether sending follow-ups or achieving demos defines acceptance; existing labels deliberately left this dimension unresolved."
+      }
+    },
+    "gold-sales-specific": {
+      "expectedDisplay": {
+        "scope": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "actionability": "ok",
+        "granularity": "ok",
+        "references": "needs_review"
+      },
+      "rationale": {
+        "references": "Approved Q4 outreach template is named generically; whether it uniquely identifies the required artifact in CRM is unknown."
+      }
+    },
+    "gold-marketing-campaign-vague": {
+      "expectedDisplay": {
+        "scope": [
+          "not_ok",
+          "needs_review"
+        ],
+        "completion": [
+          "not_ok",
+          "needs_review"
+        ],
+        "outcome": "ok"
+      },
+      "rationale": {
+        "scope": "Underspecified broad request rather than an explicit logical impossibility. A clear defect or a request to verify the missing decision is an acceptable user-visible warning.",
+        "completion": "Underspecified broad request rather than an explicit logical impossibility. A clear defect or a request to verify the missing decision is an acceptable user-visible warning."
+      }
+    },
+    "gold-marketing-specific": {
+      "expectedDisplay": {
+        "scope": "ok",
+        "behavior": [
+          "ok",
+          "not_applicable"
+        ],
+        "completion": "ok",
+        "outcome": "ok",
+        "granularity": "ok"
+      }
+    },
+    "gold-operations-procurement-vague": {
+      "expectedDisplay": {
+        "scope": [
+          "not_ok",
+          "needs_review"
+        ],
+        "outcome": "ok",
+        "granularity": "ok"
+      },
+      "rationale": {
+        "scope": "Underspecified broad request rather than an explicit logical impossibility. A clear defect or a request to verify the missing decision is an acceptable user-visible warning."
+      }
+    },
+    "gold-operations-specific": {
+      "expectedDisplay": {
+        "scope": "ok",
+        "actionability": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "dependencies": "ok",
+        "granularity": "ok"
+      }
+    },
+    "gold-turkish-feature-vague": {
+      "expectedDisplay": {
+        "scope": [
+          "not_ok",
+          "needs_review"
+        ],
+        "behavior": [
+          "not_ok",
+          "needs_review"
+        ],
+        "references": [
+          "not_ok",
+          "needs_review"
+        ],
+        "completion": [
+          "not_ok",
+          "needs_review"
+        ],
+        "outcome": "ok"
+      },
+      "rationale": {
+        "scope": "Implicit omission: flag the material ambiguity as NOT OK or request a human review; a silent OK/N/A is insufficient. Explicitly resolved paired controls remain strict.",
+        "behavior": "Implicit omission: flag the material ambiguity as NOT OK or request a human review; a silent OK/N/A is insufficient. Explicitly resolved paired controls remain strict.",
+        "references": "Implicit omission: flag the material ambiguity as NOT OK or request a human review; a silent OK/N/A is insufficient. Explicitly resolved paired controls remain strict.",
+        "completion": "Implicit omission: flag the material ambiguity as NOT OK or request a human review; a silent OK/N/A is insufficient. Explicitly resolved paired controls remain strict."
+      }
+    },
+    "gold-turkish-marketing-vague": {
+      "expectedDisplay": {
+        "scope": [
+          "not_ok",
+          "needs_review"
+        ],
+        "completion": [
+          "not_ok",
+          "needs_review"
+        ],
+        "outcome": [
+          "not_ok",
+          "needs_review"
+        ]
+      },
+      "rationale": {
+        "scope": "Underspecified broad request rather than an explicit logical impossibility. A clear defect or a request to verify the missing decision is an acceptable user-visible warning.",
+        "completion": "Underspecified broad request rather than an explicit logical impossibility. A clear defect or a request to verify the missing decision is an acceptable user-visible warning.",
+        "outcome": "Underspecified broad request rather than an explicit logical impossibility. A clear defect or a request to verify the missing decision is an acceptable user-visible warning."
+      }
+    },
+    "gold-actionability-topic-not-task": {
+      "expectedDisplay": {
+        "actionability": "not_ok",
+        "outcome": "not_ok"
+      }
+    },
+    "gold-actionability-concrete-budget": {
+      "expectedDisplay": {
+        "actionability": "ok",
+        "scope": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "granularity": "ok",
+        "references": "needs_review"
+      },
+      "rationale": {
+        "references": "The approved workbook is in the shared finance folder, but its unique identity is not established in the supplied text. Clarify without claiming a definite missing file."
+      }
+    },
+    "gold-granularity-epic-onboarding": {
+      "expectedDisplay": {
+        "behavior": [
+          "not_ok",
+          "needs_review"
+        ],
+        "completion": [
+          "not_ok",
+          "needs_review"
+        ],
+        "outcome": "ok"
+      },
+      "rationale": {
+        "behavior": "Underspecified broad request rather than an explicit logical impossibility. A clear defect or a request to verify the missing decision is an acceptable user-visible warning.",
+        "completion": "Underspecified broad request rather than an explicit logical impossibility. A clear defect or a request to verify the missing decision is an acceptable user-visible warning."
+      }
+    },
+    "gold-granularity-focused-small-feature": {
+      "expectedDisplay": {
+        "granularity": "ok",
+        "scope": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "actionability": "ok"
+      }
+    },
+    "gold-marketing-outcome-choice": {
+      "expectedDisplay": {
+        "outcome": "ok",
+        "completion": [
+          "not_ok",
+          "needs_review"
+        ],
+        "granularity": "ok"
+      },
+      "rationale": {
+        "completion": "The winner selection criterion is unspecified, but an existing experimentation convention may resolve it. A user-visible warning is required, not necessarily a definitive defect."
+      }
+    },
+    "gold-operations-rollout-epic": {
+      "expectedDisplay": {
+        "completion": [
+          "not_ok",
+          "needs_review"
+        ],
+        "outcome": "ok"
+      },
+      "rationale": {
+        "completion": "Underspecified broad request rather than an explicit logical impossibility. A clear defect or a request to verify the missing decision is an acceptable user-visible warning."
+      }
+    },
+    "gold-autonomous-agent-environment-missing": {
+      "expectedDisplay": {
+        "dependencies": "not_ok",
+        "feasibility": "not_ok",
+        "actionability": "not_ok",
+        "outcome": "ok"
+      }
+    },
+    "gold-simple-atomic-email": {
+      "expectedDisplay": {
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "ok"
+      }
+    },
+    "gold-turkish-epic-splitting": {
+      "expectedDisplay": {
+        "behavior": [
+          "not_ok",
+          "needs_review"
+        ],
+        "completion": [
+          "not_ok",
+          "needs_review"
+        ],
+        "outcome": "ok"
+      },
+      "rationale": {
+        "behavior": "Underspecified broad request rather than an explicit logical impossibility. A clear defect or a request to verify the missing decision is an acceptable user-visible warning.",
+        "completion": "Underspecified broad request rather than an explicit logical impossibility. A clear defect or a request to verify the missing decision is an acceptable user-visible warning."
+      }
+    },
+    "regression-01-gap": {
+      "expectedDisplay": {
+        "scope": "not_ok"
+      }
+    },
+    "regression-01-clear": {
+      "expectedDisplay": {
+        "scope": "ok"
+      }
+    },
+    "regression-02-gap": {
+      "expectedDisplay": {
+        "scope": "not_ok"
+      }
+    },
+    "regression-02-clear": {
+      "expectedDisplay": {
+        "scope": "ok"
+      }
+    },
+    "regression-03-gap": {
+      "expectedDisplay": {
+        "scope": "not_ok"
+      }
+    },
+    "regression-03-clear": {
+      "expectedDisplay": {
+        "scope": "ok"
+      }
+    },
+    "regression-04-gap": {
+      "expectedDisplay": {
+        "behavior": "not_ok"
+      }
+    },
+    "regression-04-clear": {
+      "expectedDisplay": {
+        "behavior": "ok"
+      }
+    },
+    "regression-05-gap": {
+      "expectedDisplay": {
+        "behavior": "not_ok"
+      }
+    },
+    "regression-05-clear": {
+      "expectedDisplay": {
+        "behavior": "ok"
+      }
+    },
+    "regression-06-gap": {
+      "expectedDisplay": {
+        "behavior": "not_ok"
+      }
+    },
+    "regression-06-clear": {
+      "expectedDisplay": {
+        "behavior": "ok"
+      }
+    },
+    "regression-07-gap": {
+      "expectedDisplay": {
+        "completion": "not_ok"
+      }
+    },
+    "regression-07-clear": {
+      "expectedDisplay": {
+        "completion": "ok"
+      }
+    },
+    "regression-08-gap": {
+      "expectedDisplay": {
+        "completion": "not_ok"
+      }
+    },
+    "regression-08-clear": {
+      "expectedDisplay": {
+        "completion": "ok"
+      }
+    },
+    "regression-09-gap": {
+      "expectedDisplay": {
+        "completion": "not_ok"
+      }
+    },
+    "regression-09-clear": {
+      "expectedDisplay": {
+        "completion": "ok"
+      }
+    },
+    "regression-10-gap": {
+      "expectedDisplay": {
+        "references": "not_ok"
+      }
+    },
+    "regression-10-clear": {
+      "expectedDisplay": {
+        "references": "ok"
+      }
+    },
+    "regression-11-gap": {
+      "expectedDisplay": {
+        "references": "not_ok"
+      }
+    },
+    "regression-11-clear": {
+      "expectedDisplay": {
+        "references": "ok"
+      }
+    },
+    "regression-12-gap": {
+      "expectedDisplay": {
+        "references": "not_ok"
+      }
+    },
+    "regression-12-clear": {
+      "expectedDisplay": {
+        "references": "ok"
+      }
+    },
+    "regression-13-gap": {
+      "expectedDisplay": {
+        "contradictions": "not_ok"
+      }
+    },
+    "regression-13-clear": {
+      "expectedDisplay": {
+        "contradictions": "ok"
+      }
+    },
+    "regression-14-gap": {
+      "expectedDisplay": {
+        "contradictions": "not_ok"
+      }
+    },
+    "regression-14-clear": {
+      "expectedDisplay": {
+        "contradictions": "ok"
+      }
+    },
+    "regression-15-gap": {
+      "expectedDisplay": {
+        "actionability": "not_ok"
+      }
+    },
+    "regression-15-clear": {
+      "expectedDisplay": {
+        "actionability": "ok"
+      }
+    },
+    "regression-16-gap": {
+      "expectedDisplay": {
+        "actionability": "not_ok"
+      }
+    },
+    "regression-16-clear": {
+      "expectedDisplay": {
+        "actionability": "ok"
+      }
+    },
+    "regression-17-gap": {
+      "expectedDisplay": {
+        "granularity": "not_ok"
+      }
+    },
+    "regression-17-clear": {
+      "expectedDisplay": {
+        "granularity": "ok"
+      }
+    },
+    "regression-18-gap": {
+      "expectedDisplay": {
+        "granularity": "not_ok"
+      }
+    },
+    "regression-18-clear": {
+      "expectedDisplay": {
+        "granularity": "ok"
+      }
+    },
+    "regression-19-gap": {
+      "expectedDisplay": {
+        "outcome": "not_ok"
+      }
+    },
+    "regression-19-clear": {
+      "expectedDisplay": {
+        "outcome": "ok"
+      }
+    },
+    "regression-20-gap": {
+      "expectedDisplay": {
+        "outcome": "not_ok"
+      }
+    },
+    "regression-20-clear": {
+      "expectedDisplay": {
+        "outcome": "ok"
+      }
+    },
+    "regression-21-gap": {
+      "expectedDisplay": {
+        "dependencies": "not_ok"
+      }
+    },
+    "regression-21-clear": {
+      "expectedDisplay": {
+        "dependencies": "ok"
+      }
+    },
+    "regression-22-gap": {
+      "expectedDisplay": {
+        "dependencies": "not_ok"
+      }
+    },
+    "regression-22-clear": {
+      "expectedDisplay": {
+        "dependencies": "ok"
+      }
+    },
+    "regression-23-gap": {
+      "expectedDisplay": {
+        "clarity": "not_ok"
+      }
+    },
+    "regression-23-clear": {
+      "expectedDisplay": {
+        "clarity": "ok"
+      }
+    },
+    "regression-24-gap": {
+      "expectedDisplay": {
+        "feasibility": "not_ok"
+      }
+    },
+    "regression-24-clear": {
+      "expectedDisplay": {
+        "feasibility": "ok"
+      }
+    },
+    "regression-25-gap": {
+      "expectedDisplay": {
+        "behavior": "not_ok"
+      }
+    },
+    "regression-25-clear": {
+      "expectedDisplay": {
+        "behavior": "ok"
+      }
+    },
+    "regression-26-apollo-outreach": {
+      "expectedDisplay": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "completion": [
+          "not_ok",
+          "needs_review"
+        ],
+        "outcome": "ok",
+        "feasibility": [
+          "ok",
+          "not_applicable"
+        ]
+      },
+      "rationale": {
+        "completion": "The DoD omits Email 2 and the campaign outcome; acceptance of the sequence versus the wider outcome needs clarification. NOT OK or NEEDS REVIEW is acceptable."
+      }
+    },
+    "full-software-clean-01": {
+      "expectedDisplay": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "ok",
+        "dependencies": "ok",
+        "clarity": "ok",
+        "feasibility": "ok"
+      }
+    },
+    "full-software-clean-02": {
+      "expectedDisplay": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "not_applicable",
+        "dependencies": "not_applicable",
+        "clarity": "ok",
+        "feasibility": "ok"
+      }
+    },
+    "full-marketing-clean-01": {
+      "expectedDisplay": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "ok",
+        "dependencies": "ok",
+        "clarity": "ok",
+        "feasibility": "ok"
+      }
+    },
+    "full-marketing-clean-02": {
+      "expectedDisplay": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "not_applicable",
+        "dependencies": "not_applicable",
+        "clarity": "ok",
+        "feasibility": "ok"
+      }
+    },
+    "full-sales-clean-01": {
+      "expectedDisplay": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "ok",
+        "dependencies": "ok",
+        "clarity": "ok",
+        "feasibility": "ok"
+      }
+    },
+    "full-sales-clean-02": {
+      "expectedDisplay": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "not_applicable",
+        "dependencies": "not_applicable",
+        "clarity": "ok",
+        "feasibility": "ok"
+      }
+    },
+    "full-operations-clean-01": {
+      "expectedDisplay": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "ok",
+        "dependencies": "ok",
+        "clarity": "ok",
+        "feasibility": "ok"
+      }
+    },
+    "full-operations-clean-02": {
+      "expectedDisplay": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "not_applicable",
+        "dependencies": "ok",
+        "clarity": "ok",
+        "feasibility": "ok"
+      }
+    },
+    "full-other-clean-01": {
+      "expectedDisplay": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "ok",
+        "dependencies": "ok",
+        "clarity": "ok",
+        "feasibility": "ok"
+      }
+    },
+    "full-other-clean-02": {
+      "expectedDisplay": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "not_applicable",
+        "dependencies": "not_applicable",
+        "clarity": "ok",
+        "feasibility": "ok"
+      }
+    },
+    "full-software-faulty-01": {
+      "expectedDisplay": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "not_ok",
+        "granularity": "ok",
+        "behavior": "not_ok",
+        "completion": "not_ok",
+        "outcome": "ok",
+        "references": "ok",
+        "dependencies": "ok",
+        "clarity": "ok",
+        "feasibility": "ok"
+      }
+    },
+    "full-marketing-faulty-01": {
+      "expectedDisplay": {
+        "contradictions": "not_ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "ok",
+        "dependencies": "not_ok",
+        "clarity": "ok",
+        "feasibility": "not_ok"
+      }
+    },
+    "full-sales-faulty-01": {
+      "expectedDisplay": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "not_ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "ok",
+        "dependencies": "not_ok",
+        "clarity": "ok",
+        "feasibility": "ok"
+      }
+    },
+    "full-operations-faulty-01": {
+      "expectedDisplay": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "ok",
+        "outcome": "ok",
+        "references": "ok",
+        "dependencies": "ok",
+        "clarity": "ok",
+        "feasibility": "not_ok"
+      }
+    },
+    "full-other-faulty-01": {
+      "expectedDisplay": {
+        "contradictions": "ok",
+        "actionability": "ok",
+        "scope": "ok",
+        "granularity": "ok",
+        "behavior": "ok",
+        "completion": "not_ok",
+        "outcome": "not_ok",
+        "references": "ok",
+        "dependencies": "ok",
+        "clarity": "ok",
+        "feasibility": "ok"
+      }
+    }
+  }
+}
