@@ -1,0 +1,30 @@
+name: Clipper build and unit tests
+on:
+  pull_request:
+    paths:
+      - 'extension/**'
+      - '.github/workflows/clipper-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'extension/**'
+      - '.github/workflows/clipper-ci.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: extension
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.0'
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
