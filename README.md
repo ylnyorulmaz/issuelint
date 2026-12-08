@@ -16,7 +16,7 @@ IssueLint works with text copied from Jira, GitHub Issues, Linear, email, docume
 
 Two **companion clients** live in this repository as separate packages and call the same protected Worker routes (see [section 5](#5-companion-clients-extension-and-mcp)):
 
-- [`extension/`](extension/README.md): **IssueLint Clipper**, a Chrome (Manifest V3) side-panel extension that clips clean Markdown from the open page and runs Quick Scan or Analyze v2 on it.
+- [`extension/`](extension/README.md): **IssueLint Clipper**, a Chrome (Manifest V3) side-panel extension that clips clean Markdown from the open page and runs Quick Scan or Detailed Analyze on it.
 - [`mcp/`](mcp/README.md): **issuelint-mcp**, a remote Streamable HTTP MCP server at `/mcp` plus an optional local stdio client for AI coding agents.
 
 ## 1. The experience today
@@ -205,7 +205,7 @@ Both are **separate npm packages** with their own `package.json`, lockfile, test
 | Mock mode | Built-in sample data per backend shape (default on) | Tests use a local mock Worker |
 | Published | No (unpacked developer install) | No (not on npm; run by path or `npm link`) |
 
-Shared rules: the source page URL is **not** injected into task text; text over the Worker's 6,500-character description cap is rejected client-side, not truncated; Clipper's independent audit gate marks mirror `presentDecisionGate`; MCP mirrors homepage `gate-status.ts` and never replaces Gemini decisions. **If `worker/schema.ts` limits/enums or the Quick Scan/Decision response shapes change, update `extension/src/lib/issuelint.ts`, `extension/src/lib/scorecard.ts`, `mcp/src/task.ts`, `mcp/src/formatter.ts` and their tests in the same PR.**
+Shared rules: the source page URL is **not** injected into task text; text over the Worker's 6,500-character description cap is rejected client-side, not truncated; Clipper and MCP mirror homepage `gate-status.ts` and never replace Gemini decisions. Detailed mode reuses the original screening and adds only explanations. **If `worker/schema.ts` limits/enums or the Quick Scan/Decision response shapes change, update `extension/src/lib/issuelint.ts`, `extension/src/lib/scorecard.ts`, `mcp/src/task.ts`, `mcp/src/formatter.ts` and their tests in the same PR.**
 
 **Clipper details** (`extension/README.md`): extraction priority is selection → largest visible open dialog → Defuddle full-page cleanup. A fourth, explicit **Pick card** mode (`sourceMode: "card"`) lets the user hover and click one card, drawer or container; the page never receives that click. Everything is converted with Turndown + GFM. Permissions are `activeTab`, `scripting`, `sidePanel`, `storage`; host access is optional and requested per origin at runtime. The content script is injected on demand, makes no network requests and does not change page content; while picking it adds only a temporary overlay (closed shadow root) and capture listeners, removed on pick, cancel, tab switch or navigation.
 

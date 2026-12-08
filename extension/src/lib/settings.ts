@@ -23,7 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export const MODE_LABELS: Record<BackendMode, string> = {
   quick_scan: "IssueLint · Quick Scan",
-  analyze_v2: "IssueLint · Analyze v2 (Decision)",
+  analyze_v2: "IssueLint · Detailed Analyze",
   custom: "Custom endpoint",
 };
 

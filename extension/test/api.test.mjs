@@ -44,7 +44,7 @@ test("Worker errors use the server message and keep the server request ID", asyn
 
 test("401 points at the access code and never echoes it", async () => {
   globalThis.fetch = async () => new Response(JSON.stringify({ error: "PREVIEW_AUTH_REQUIRED", message: "A valid preview token is required." }), { status: 401 });
-  await assert.rejects(postAnalysis({ url: "https://issuelint.com/api/analyze-v2", body, apiKey: "secret-code-value-xxxxxxxxxx", signal: signal() }),
+  await assert.rejects(postAnalysis({ url: "https://issuelint.com/api/explain-scan", body, apiKey: "secret-code-value-xxxxxxxxxx", signal: signal() }),
     (err) => err.status === 401 && /access code was rejected/.test(err.message) && !err.message.includes("secret-code-value"));
 });
 
@@ -65,4 +65,14 @@ test("invalid JSON, network failure and cancellation are reported", async () => 
   const p = postAnalysis({ url: "https://api.example.com", body, apiKey: "", signal: ctrl.signal });
   ctrl.abort();
   await assert.rejects(p, /cancelled/);
+});
+
+test("explanation request forwards the original scan headers", async () => {
+  let seen;
+  globalThis.fetch = async (_url, init) => { seen = init; return Response.json({ explanations: {}, details: {} }); };
+  const scan = { assessments: "clear,gap", confidences: "0.95,0.65" };
+  await postAnalysis({ url: "https://issuelint.com/api/explain-scan", body, apiKey: "k", signal: signal(), scan });
+  assert.equal(seen.headers["X-Scan-Assessments"], scan.assessments);
+  assert.equal(seen.headers["X-Scan-Confidence"], scan.confidences);
+  assert.deepEqual(JSON.parse(seen.body), body);
 });

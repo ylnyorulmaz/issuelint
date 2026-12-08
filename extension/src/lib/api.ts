@@ -41,6 +41,7 @@ export async function postAnalysis(opts: {
   body: unknown;
   apiKey: string;
   signal: AbortSignal;
+  scan?: { assessments: string; confidences: string };
 }): Promise<unknown> {
   // A UUID satisfies the IssueLint Worker's X-Request-ID allowlist, so logs correlate.
   const requestId = crypto.randomUUID();
@@ -51,6 +52,10 @@ export async function postAnalysis(opts: {
     Accept: "application/json",
     "X-Request-ID": requestId,
   };
+  if (opts.scan) {
+    headers["X-Scan-Assessments"] = opts.scan.assessments;
+    headers["X-Scan-Confidence"] = opts.scan.confidences;
+  }
   if (opts.apiKey.trim()) headers.Authorization = `Bearer ${opts.apiKey.trim()}`;
 
   let res: Response;

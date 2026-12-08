@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "IssueLint Clipper",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Clip clean Markdown from the current page and check whether the task is ready to work on.",
   "minimum_chrome_version": "116",
   "permissions": ["activeTab", "scripting", "sidePanel", "storage"],

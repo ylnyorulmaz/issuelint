@@ -113,7 +113,7 @@ All secondary segments are **exploration hypotheses**; none has a confirmed acqu
 
 **Other entry points (implemented, private, unpublished):**
 
-- **Browser (IssueLint Clipper, `extension/`):** in Chrome, open the side panel on a ticket page, clip the selection, open modal or cleaned page as Markdown, edit it, and run Quick Scan or Analyze v2 without copy-pasting. It requires the same preview code and is installed unpacked by developers. There is no Chrome Web Store listing.
+- **Browser (IssueLint Clipper, `extension/`):** in Chrome, open the side panel on a ticket page, clip the selection, open modal or cleaned page as Markdown, edit it, and run Quick Scan or Detailed Analyze without copy-pasting. It requires the same preview code and is installed unpacked by developers. There is no Chrome Web Store listing.
 - **AI coding agents (issuelint-mcp, `mcp/`):** an agent calls `lint_task` / `lint_markdown` before writing code and is instructed to ask the user the returned clarification questions when gaps or contradictions are found. It mirrors homepage Quick Scan and optional fixed-decision explanations, requires the preview code, and supports remote Streamable HTTP at `/mcp` on the existing Worker, with optional local stdio (not published to npm).
 
 Both still leave the actual ticket edit to the user; neither writes back to Jira, Linear or GitHub.
@@ -161,7 +161,7 @@ A single root problem can surface across dimensions. Future quality work should 
 - Light/Dark Minimalist UI, responsive layout, branded loading states and basic privacy-safe diagnostics.
 - Shared preview Bearer gate and consent-gated optional analytics.
 - Static, crawlable About page and “How to write a clear task” guide with shared header/footer, sitemap and robots rules.
-- **IssueLint Clipper** Chrome side-panel extension (`extension/`): selection / modal / full-page Markdown extraction, editable clip, Quick Scan or Analyze v2 results, Mock mode. Developer install only.
+- **IssueLint Clipper** Chrome side-panel extension (`extension/`): selection / modal / full-page Markdown extraction, editable clip, Quick Scan or Detailed Analyze results, Mock mode. Developer install only.
 - **issuelint-mcp** remote MCP endpoint and optional local stdio server (`mcp/`): `lint_task`, `lint_markdown` and a `preflight_check` prompt for coding agents, backed by Gemini Quick Scan and optional GPT-OSS explanations. Remote access remains private preview.
 
 ### Not implemented
@@ -278,7 +278,7 @@ The following sections are intentionally **headings and decisions to make later*
 | Primary analysis path | Gemini-only eleven-dimension checklist | Implemented |
 | Deeper analysis path | Gemini + selective GPT-OSS audit | Implemented |
 | Original AI verifier/rewrite | Retained as separate internal comparison path | Implemented |
-| Browser clipper (Chrome extension) | Private developer install calling Quick Scan / Analyze v2 | Implemented; not published, not in root CI |
+| Browser clipper (Chrome extension) | Private developer install calling Quick Scan / optional explanation | Implemented; not published, not in root CI |
 | MCP server for coding agents | Remote Streamable HTTP and optional local stdio using homepage screening and optional explanations | Implemented in source; deployment and live client verification required |
 | Initial ICP | Software/product delivery teams | **Hypothesis, not validated** |
 | Secondary audiences | Agencies, QA, builders, marketing, sales and operations | **Hypothesis, not validated** |

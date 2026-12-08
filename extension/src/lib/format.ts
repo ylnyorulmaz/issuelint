@@ -16,5 +16,5 @@ export function gatesLabel(n: number): string {
 
 /** Short backend name for pills. */
 export function backendLabel(mode: "quick_scan" | "analyze_v2" | "custom"): string {
-  return mode === "quick_scan" ? "Quick Scan" : mode === "analyze_v2" ? "Decision v2" : "Custom";
+  return mode === "quick_scan" ? "Quick Scan" : mode === "analyze_v2" ? "Detailed Analyze" : "Custom";
 }

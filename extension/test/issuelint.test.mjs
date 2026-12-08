@@ -37,7 +37,7 @@ test("targets resolve to the real IssueLint routes", () => {
   assert.deepEqual(resolveTarget({ ...base, mode: "quick_scan" }),
     { ok: true, value: { url: "https://issuelint.com/api/quick-scan", originPattern: "https://issuelint.com/*" } });
   assert.equal(resolveTarget({ ...base, serverUrl: "https://issuelint.com/some/path/", mode: "analyze_v2" }).value.url,
-    "https://issuelint.com/api/analyze-v2");
+    "https://issuelint.com/api/quick-scan");
   assert.equal(resolveTarget({ ...base, serverUrl: "http://localhost:8787", mode: "quick_scan" }).value.url,
     "http://localhost:8787/api/quick-scan");
   assert.equal(resolveTarget({ ...base, serverUrl: "http://issuelint.com", mode: "quick_scan" }).ok, false);
@@ -49,6 +49,7 @@ test("preview code check mirrors the Worker's shape rule", () => {
   assert.match(checkPreviewCode("short"), /at least 24/);
   assert.match(checkPreviewCode("a".repeat(12) + " " + "b".repeat(12)), /spaces/);
   assert.equal(checkPreviewCode("a".repeat(24)), null);
+  assert.match(checkPreviewCode("a".repeat(257)), /cannot exceed 256/);
 });
 
 test("mock mode returns each backend shape without any network call", async () => {
@@ -57,7 +58,7 @@ test("mock mode returns each backend shape without any network call", async () =
   try {
     const signal = new AbortController().signal;
     assert.equal(normalizeScorecard(await mockAnalyze("quick_scan", signal)).kind, "quick_scan");
-    assert.equal(normalizeScorecard(await mockAnalyze("analyze_v2", signal)).kind, "decision");
+    assert.equal(normalizeScorecard(await mockAnalyze("analyze_v2", signal)).kind, "detailed");
     assert.equal(normalizeScorecard(await mockAnalyze("custom", signal)).kind, "generic");
   } finally {
     globalThis.fetch = realFetch;

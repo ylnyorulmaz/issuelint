@@ -33,7 +33,7 @@ test("checkApiUrl accepts https and localhost http only", () => {
 test("mock response normalizes to a full 11-dimension scorecard", () => {
   const card = normalizeScorecard(structuredClone(MOCK_RESPONSE));
   assert.equal(card.status, "needs_clarification");
-  assert.deepEqual(card.counts, { gaps: 3, clear: 7, notApplicable: 1, unverified: 0 });
+  assert.deepEqual(card.counts, { gaps: 3, clear: 7, notApplicable: 1, needsReview: 0 });
   assert.equal(card.dimensions.length, 11);
   assert.equal(card.findings.length, 3);
   for (const f of card.findings) {
@@ -53,7 +53,7 @@ test("counts are derived from checks when the backend omits them", () => {
     ],
   });
   assert.equal(card.status, "ready");
-  assert.deepEqual(card.counts, { gaps: 1, clear: 1, notApplicable: 1, unverified: 0 });
+  assert.deepEqual(card.counts, { gaps: 1, clear: 1, notApplicable: 1, needsReview: 0 });
   assert.deepEqual(card.findings[0].evidence, ["the thing"]);
 });
 
@@ -88,60 +88,73 @@ test("cleanupMarkdown tightens list markers but leaves code fences alone", () =>
   assert.equal(cleanupMarkdown(md), "- one\n    - nested\n1. first\n- [x] done\n```\n-   literal\n```");
 });
 
-const DIMS = ["contradictions", "actionability", "scope", "granularity", "behavior", "completion", "outcome", "references", "dependencies", "clarity", "feasibility"];
-
-test("Quick Scan: gap is the only issue; N/A is not a gap; no status or findings", async () => {
+test("Quick Scan keeps all four statuses; 70% is not review", async () => {
   const { MOCK_QUICK_SCAN } = await import("../src/lib/mock.ts");
   const card = normalizeScorecard(structuredClone(MOCK_QUICK_SCAN));
   assert.equal(card.kind, "quick_scan");
   assert.equal(card.status, "unknown");
   assert.deepEqual(card.findings, []);
-  assert.deepEqual(card.counts, { gaps: 3, clear: 7, notApplicable: 1, unverified: 0 });
+  assert.deepEqual(card.counts, { gaps: 2, clear: 7, notApplicable: 1, needsReview: 1 });
   assert.equal(card.dimensions.length, 11);
-  assert.throws(() => normalizeScorecard({ mode: "quick_scan", scan: { gates: [{ dimension: "scope", assessment: "maybe" }] } }), ScorecardError);
-  assert.throws(() => normalizeScorecard({ mode: "quick_scan", scan: { gates: [] } }), ScorecardError);
+  const refs = card.dimensions.find(d => d.dimension === "references");
+  assert.equal(refs.decision, "NOT OK");
+  assert.equal(refs.mark, "review");
+  assert.equal(refs.confidence, 0.6);
+  assert.equal(card.dimensions.find(d => d.dimension === "dependencies").mark, "pass");
+  for (const mutate of [
+    r => r.scan.gates.pop(),
+    r => { r.scan.gates[1] = r.scan.gates[0]; },
+    r => { delete r.scan.gates[0].confidence; },
+    r => { r.scan.gates[0].confidence = 1.1; },
+    r => { r.scan.gates[0].assessment = "maybe"; },
+  ]) {
+    const raw = structuredClone(MOCK_QUICK_SCAN);
+    mutate(raw);
+    assert.throws(() => normalizeScorecard(raw), ScorecardError);
+  }
 });
 
-const g = (dimension, assessment, clear) => ({ dimension, assessment, confidence: 0.9, probabilities: { clear, gap: 1 - clear, not_applicable: 0 } });
-
-test("Decision: mirrors presentDecisionGate (GPT-OSS wins, selected-but-unchecked is unverified)", () => {
-  const card = normalizeScorecard({
-    mode: "decision",
-    decision: {
-      gates: [
-        g("scope", "clear", 0.95),            // confident Gemini clear → pass
-        g("clarity", "clear", 0.6),           // selected, GPT says clear → pass (gpt-oss)
-        g("completion", "gap", 0.1),          // selected, GPT says gap → issue
-        g("references", "gap", 0.2),          // selected, not returned → unverified
-        g("outcome", "not_applicable", 0.9),  // Gemini N/A, not selected → N/A
-        g("behavior", "gap", 0.9),            // not selected, Gemini gap ≥ threshold → unverified (never a pass)
-      ],
-      audit: {
-        status: "partial", threshold: 0.85, selected: ["clarity", "completion", "references"], unverified: ["references"],
-        checks: [
-          { dimension: "clarity", assessment: "clear", reason: "", title: "", evidence: [], question: "" },
-          { dimension: "completion", assessment: "gap", severity: "important", title: "No definition of done", reason: "Why", evidence: ["Fix rounding"], question: "What is done?" },
-        ],
-      },
-    },
-  });
-  const marks = Object.fromEntries(card.dimensions.map((d) => [d.dimension, [d.mark, d.source]]));
-  assert.deepEqual(marks, {
-    scope: ["pass", "gemini"], clarity: ["pass", "gpt-oss"], completion: ["issue", "gpt-oss"],
-    references: ["unverified", "unverified"], outcome: ["not_applicable", "gemini"], behavior: ["unverified", "unverified"],
-  });
-  assert.deepEqual(card.counts, { gaps: 1, clear: 2, notApplicable: 1, unverified: 2 });
-  assert.equal(card.audit.status, "partial");
-  assert.deepEqual(card.findings, [{ dimension: "completion", severity: "important", issue: "No definition of done", detail: "Why", evidence: ["Fix rounding"], question: "What is done?" }]);
-  assert.equal(card.dimensions[0].pClear, 0.95);
+test("Detailed Analyze preserves screening, source warnings and missing explanations", async () => {
+  const { MOCK_QUICK_SCAN, MOCK_DECISION } = await import("../src/lib/mock.ts");
+  const card = normalizeScorecard(structuredClone(MOCK_DECISION));
+  assert.equal(card.kind, "detailed");
+  const scan = normalizeScorecard(MOCK_QUICK_SCAN);
+  assert.deepEqual(card.dimensions, scan.dimensions);
+  assert.deepEqual(card.counts, scan.counts);
+  assert.equal(card.explanation.status, "partial");
+  assert.deepEqual(card.explanation.selected, ["contradictions", "completion", "references"]);
+  assert.deepEqual(card.explanation.unavailable, ["references"]);
+  assert.equal(card.findings.length, 2);
+  const completion = card.findings.find(f => f.dimension === "completion");
+  assert.match(completion.detail, /Source evidence not verified/);
+  assert.deepEqual(completion.evidence, []);
+  assert.equal(completion.priority, "none");
+  assert.match(completion.fix, /Acceptance criteria/);
 });
 
-test("Decision: unavailable audit leaves routed gates unverified", () => {
-  const card = normalizeScorecard({
-    mode: "decision",
-    decision: { gates: DIMS.map((d) => g(d, "clear", d === "scope" ? 0.5 : 0.99)), audit: { status: "unavailable", selected: ["scope"], unverified: [], checks: [], threshold: 0.85 } },
-  });
-  assert.equal(card.dimensions.find((d) => d.dimension === "scope").mark, "unverified");
-  assert.deepEqual(card.counts, { gaps: 0, clear: 10, notApplicable: 0, unverified: 1 });
-  assert.equal(card.findings.length, 0);
+test("Detailed Analyze supports low-confidence OK/N/A and does not escalate them", async () => {
+  const { MOCK_QUICK_SCAN } = await import("../src/lib/mock.ts");
+  const screening = structuredClone(MOCK_QUICK_SCAN);
+  screening.scan.gates = screening.scan.gates.map(g => ({ ...g, assessment: "clear", confidence: 0.95 }));
+  screening.scan.gates[0].confidence = 0.69;
+  screening.scan.gates[10] = { ...screening.scan.gates[10], assessment: "not_applicable", confidence: 0.69 };
+  const note = { evidence: "", question: "", fix: "", priority: "high" };
+  const response = { explanations: { contradictions: "No established conflict.", feasibility: "Insufficient source context." },
+    details: { contradictions: note, feasibility: note } };
+  const card = normalizeScorecard({ mode: "detailed", screening, explanation: response });
+  assert.deepEqual(card.counts, { gaps: 0, clear: 9, notApplicable: 0, needsReview: 2 });
+  assert.equal(card.dimensions[0].decision, "OK");
+  assert.equal(card.dimensions[10].decision, "N/A");
+  assert.equal(card.explanation.status, "complete");
+  assert.ok(card.findings.every(f => f.priority === "none" && f.question === "" && f.fix === ""));
+});
+
+test("Explanation failure or malformed extra keys cannot erase or change fixed Gemini gates", async () => {
+  const { MOCK_QUICK_SCAN, MOCK_DECISION } = await import("../src/lib/mock.ts");
+  for (const response of [null, {}, { ...MOCK_DECISION.explanation, explanations: { scope: "unrequested" } }]) {
+    const card = normalizeScorecard({ mode: "detailed", screening: MOCK_QUICK_SCAN, explanation: response });
+    assert.equal(card.explanation.status, "unavailable");
+    assert.deepEqual(card.explanation.unavailable, ["contradictions", "completion", "references"]);
+    assert.deepEqual(card.dimensions, normalizeScorecard(MOCK_QUICK_SCAN).dimensions);
+  }
 });
