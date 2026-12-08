@@ -17,7 +17,6 @@ jobs:
       - name: Run frozen cases against protected production endpoint
         env:
           ISSUELINT_PREVIEW_TOKEN: ${{ secrets.ISSUELINT_PREVIEW_TOKEN }}
-          PREVIEW_TOKEN: ${{ secrets.PREVIEW_TOKEN }}
         run: node --experimental-strip-types scripts/eval-production-quick-scan.mjs
       - name: Upload benchmark results, including incomplete or blocked runs
         if: always()
