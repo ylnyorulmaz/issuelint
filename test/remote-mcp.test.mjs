@@ -112,3 +112,41 @@ test("remote quick and detailed use one Gemini call each, preserve decisions and
     assert.equal(geminiCalls,4);
   }finally{globalThis.fetch=original;}
 });
+
+test("remote MCP retains unverified explanations without promoting their priority or changing Gemini decisions",async()=>{
+  const original=globalThis.fetch;let geminiCalls=0,explanationCalls=0;
+  globalThis.fetch=async(url)=>{
+    assert.equal(url,DECISION_ENDPOINT);
+    geminiCalls++;
+    return Response.json(answers());
+  };
+  const env={AI:{async run(){
+    explanationCalls++;
+    return {response:{
+      behavior:{reason:"Activation rule needs clarification.",evidence:"invented source quote",question:"How should activation work?",fix:"Activation: [confirmed rule].",priority:"high",grounding:"supported"},
+      references:{reason:"The task does not establish an external reference requirement.",evidence:"",question:"",fix:"",priority:"none",grounding:"limited"}
+    }};
+  }}};
+  try{
+    const detail=await result(await send(rpc("tools/call",{name:"lint_task",arguments:task}),env));
+    const s=detail.structuredContent;
+    assert.equal(s.checked,11);
+    assert.equal(s.explanation.status,"complete");
+    assert.deepEqual(s.explanation.unavailable,[]);
+    const behavior=s.gates.find(g=>g.dimension==="behavior");
+    assert.equal(behavior.decision,"NOT OK");
+    assert.equal(behavior.status,"NOT OK");
+    assert.match(behavior.explanation.reason,/^⚠ \[Source evidence not verified\]/);
+    assert.equal(behavior.explanation.evidence,"");
+    assert.equal(behavior.explanation.priority,"none");
+    const references=s.gates.find(g=>g.dimension==="references");
+    assert.equal(references.decision,"OK");
+    assert.equal(references.status,"NEEDS REVIEW");
+    assert.equal(references.explanation.priority,"none");
+    const markdown=detail.content[0].text;
+    assert.match(markdown,/Source evidence not verified/);
+    assert.match(markdown,/do not present them as confirmed defects/);
+    assert.doesNotMatch(markdown,/invented source quote/);
+    assert.equal(geminiCalls,1);assert.equal(explanationCalls,1);
+  }finally{globalThis.fetch=original;}
+});
