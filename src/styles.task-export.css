@@ -1,6 +1,7 @@
 /* Build-a-task actions share the existing theme tokens in light and dark mode. */
 .task-field-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
-.app[data-design="minimalist"] .task-field-heading label{margin:0;min-width:0}
+.task-field-heading:not(:has(.task-field-copy)){display:contents}
+.app[data-design="minimalist"] .task-field-heading:has(.task-field-copy) label{margin:0;min-width:0}
 .task-field-heading:has(.task-field-copy){margin:5px 0 6px}
 .app[data-design="minimalist"] .task-field-copy{flex:none;min-height:28px;padding:3px 8px;border:1px solid var(--line);border-radius:5px;background:transparent;color:var(--muted);font-size:11px;font-weight:600;text-transform:none;letter-spacing:0}
 .task-share{margin:16px 0;padding:13px;border:1px solid var(--line);border-radius:8px;background:var(--soft)}
