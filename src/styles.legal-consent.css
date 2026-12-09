@@ -1,0 +1,6 @@
+.app[data-design="minimalist"] .legal-consent{margin:12px 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:7px;background:var(--soft)}
+.legal-consent-row{display:flex;align-items:flex-start;gap:10px}
+.app[data-design="minimalist"] .legal-consent-row input[type="checkbox"]{appearance:auto;accent-color:var(--red-text);flex:none;width:18px;height:18px;min-height:0;margin:3px 0 0;padding:0;cursor:pointer;box-shadow:none}
+.app[data-design="minimalist"] .legal-consent-row label{display:block;margin:0 0 3px;color:var(--ink);font-size:13px;font-weight:550;text-transform:none;letter-spacing:0;line-height:1.5;cursor:pointer}
+.legal-consent a{color:var(--red-text);font-size:12px;text-decoration:underline;text-underline-offset:3px}
+.legal-consent p{margin:7px 0 0 28px;color:var(--muted);font-size:11px;line-height:1.5}
