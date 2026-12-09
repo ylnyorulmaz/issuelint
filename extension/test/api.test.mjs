@@ -76,3 +76,15 @@ test("explanation request forwards the original scan headers", async () => {
   assert.equal(seen.headers["X-Scan-Confidence"], scan.confidences);
   assert.deepEqual(JSON.parse(seen.body), body);
 });
+
+test("response limit is enforced on streamed bytes before buffering the full body", async () => {
+  let cancelled = false;
+  let chunks = 0;
+  globalThis.fetch = async () => new Response(new ReadableStream({
+    pull(controller) { chunks++; controller.enqueue(new Uint8Array(1024 * 1024)); },
+    cancel() { cancelled = true; },
+  }));
+  await assert.rejects(postAnalysis({url:"https://issuelint.com/api/quick-scan", body, apiKey:"", signal:signal()}), /response is too large/);
+  assert.equal(cancelled, true);
+  assert.ok(chunks <= 5);
+});
