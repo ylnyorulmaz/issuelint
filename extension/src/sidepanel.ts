@@ -1,4 +1,8 @@
 import { ApiError, postAnalysis } from "./lib/api.ts";
+import { hasLikelySecret } from "./lib/sensitive.ts";
+import { CONSENT_KEY, consentScope } from "./lib/consent.ts";
+declare const __CLIPPER_DEVELOPER__: boolean;
+const DEVELOPER = __CLIPPER_DEVELOPER__;
 import { charsLabel, gapLabel } from "./lib/format.ts";
 import { buildRequestBody, checkPreviewCode, ISSUELINT_LIMITS, resolveTarget } from "./lib/issuelint.ts";
 import { reviewIssueLint } from "./lib/review.ts";
@@ -7,10 +11,10 @@ import {
   type Mark, type Scorecard, type ScorecardFinding,
 } from "./lib/scorecard.ts";
 import {
-  DEFAULT_SETTINGS, isIssueLintMode, loadSettings, saveSettings, type BackendMode, type Settings,
+  DEFAULT_SETTINGS, isIssueLintMode, loadSettings, restrictSettings, saveSettings, type BackendMode, type Settings,
 } from "./lib/settings.ts";
 import {
-  PICKER_PORT, SOFT_LIMIT_CHARS, type ExtractionResult, type PanelMessage, type PickerCommand, type PickerEvent, type SourceMode,
+  PICKER_PORT, SOFT_LIMIT_CHARS, isExtractionResult, type ExtractionResult, type PanelMessage, type PickerCommand, type PickerEvent, type SourceMode,
 } from "./lib/types.ts";
 
 // ---------- DOM ----------
@@ -20,6 +24,12 @@ const ui = {
   themeToggle: $<HTMLButtonElement>("theme-toggle"),
   settingsToggle: $<HTMLButtonElement>("settings-toggle"),
   settings: $<HTMLElement>("settings"),
+  backendField: $<HTMLElement>("backend-field"),
+  consent: $<HTMLInputElement>("data-consent"),
+  disclosure: $<HTMLElement>("data-disclosure"),
+  consentStatus: $<HTMLElement>("consent-status"),
+  resetConsent: $<HTMLButtonElement>("reset-consent"),
+  forgetCode: $<HTMLButtonElement>("forget-code"),
   settingsForm: $<HTMLFormElement>("settings-form"),
   mode: $<HTMLSelectElement>("mode"),
   serverUrl: $<HTMLInputElement>("server-url"),
@@ -68,6 +78,8 @@ function h<K extends keyof HTMLElementTagNameMap>(
 
 // ---------- State ----------
 let settings: Settings = { ...DEFAULT_SETTINGS };
+let ready = false;
+let acceptedScope: string | null = null;
 /** Origin pattern Chrome has already granted for the current backend, if any. */
 let grantedPattern: string | null = null;
 let extraction: ExtractionResult | null = null;
@@ -113,12 +125,16 @@ function describeInjectionError(err: unknown, tab: chrome.tabs.Tab) {
     showNotice("Chrome does not allow extensions to read this page (browser or Web Store pages). Open the task page and try again.");
     return;
   }
+  if (/CLIP_TOO_LARGE/.test(message)) {
+    showNotice("This page is too large to safely exclude hidden content. Select the task text or use Pick card.");
+    return;
+  }
   if (/permission|cannot access/i.test(message)) {
     let origin = "";
     try {
       origin = tab.url ? new URL(tab.url).origin : "";
     } catch { /* unknown origin */ }
-    const grant = origin && /^https?:/.test(origin)
+    const grant = DEVELOPER && origin && /^https?:/.test(origin)
       ? {
           label: `Always allow on ${new URL(origin).hostname}`,
           run: () => {
@@ -139,7 +155,7 @@ function describeInjectionError(err: unknown, tab: chrome.tabs.Tab) {
 }
 
 async function extract(tabId?: number) {
-  if (extracting) return;
+  if (!ready || extracting || analysis || requestingPermission) return;
   cancelPicker();
   extracting = true;
   ui.reextract.disabled = true;
@@ -157,7 +173,7 @@ async function extract(tabId?: number) {
         func: () => (globalThis as { __issuelintClipperExtract?: () => unknown }).__issuelintClipperExtract?.(),
       });
       const result = injection?.result as ExtractionResult | undefined;
-      if (!result || typeof result.markdown !== "string") throw new Error("Extraction returned no result");
+      if (!isExtractionResult(result)) throw new Error("Extraction returned no result");
       clearNotice();
       setExtraction(result, tab.id);
       if (!result.markdown.trim()) {
@@ -233,7 +249,7 @@ function endPicker() {
 }
 
 chrome.runtime.onConnect.addListener((port) => {
-  if (port.name !== PICKER_PORT) return;
+  if (port.name !== PICKER_PORT || port.sender?.id !== chrome.runtime.id || port.sender.frameId !== 0) return;
   // Every open side panel (one per window) hears this; only the one that started the picker answers.
   if (!picker || port.sender?.tab?.id !== picker.tabId || picker.port) return;
   const session = picker;
@@ -241,7 +257,7 @@ chrome.runtime.onConnect.addListener((port) => {
   port.onMessage.addListener((event: PickerEvent) => {
     if (picker !== session) return;
     endPicker();
-    if (event?.type === "ELEMENT_PICKED" && event.result && typeof event.result.markdown === "string") {
+    if (event?.type === "ELEMENT_PICKED" && isExtractionResult(event.result)) {
       setExtraction(event.result, session.tabId);
       if (!event.result.markdown.trim()) {
         showNotice("That area has no readable text. Try a larger area, or hold Shift for the exact element.", "info");
@@ -307,7 +323,7 @@ function updateCount() {
     ? `IssueLint accepts up to ${limit.toLocaleString()} characters. Trim ${(n - limit).toLocaleString()} more to analyze.`
     : "";
   ui.copy.disabled = n === 0;
-  const disabled = n === 0 || overHard || !!analysis || requestingPermission;
+  const disabled = !ready || !consentGranted() || n === 0 || overHard || !!analysis || requestingPermission;
   ui.analyze.disabled = disabled;
   ui.detailed.disabled = disabled;
   ui.detailed.hidden = !hard;
@@ -350,10 +366,14 @@ function requestOrigin(pattern: string): Promise<boolean> {
 }
 
 async function analyzeTask(requestedMode: "quick_scan" | "analyze_v2") {
-  if (!ui.markdown.value.trim() || analysis || requestingPermission) return;
+  if (!ready || !consentGranted() || !ui.markdown.value.trim() || analysis || requestingPermission) return;
   cancelPicker();
   const mode: BackendMode = settings.mode === "custom" ? "custom" : requestedMode;
   const current = { ...settings, mode };
+  if (hasLikelySecret((extraction?.title ?? "") + "\n" + ui.markdown.value) || (mode === "custom" && hasLikelySecret(extraction?.url ?? ""))) {
+    showNotice("Possible credential or sensitive URL detected. Remove it from the task or select a safer area before analyzing. Nothing was sent.");
+    return;
+  }
 
   // Everything before the permission prompt stays synchronous to keep the click's user gesture.
   const body = buildRequestBody(mode, {
@@ -394,6 +414,7 @@ async function analyzeTask(requestedMode: "quick_scan" | "analyze_v2") {
     }
   }
 
+  if (!consentGranted() || consentScope(current.mode, current.serverUrl, current.apiUrl) !== currentScope()) return;
   clearNotice();
   const controller = new AbortController();
   analysis = controller;
@@ -435,6 +456,10 @@ function setLoading(loading: boolean, current: Settings = settings) {
   ui.results.setAttribute("aria-busy", String(loading));
   ui.markdown.readOnly = loading;
   ui.pick.disabled = loading;
+  ui.reextract.disabled = loading || extracting;
+  ui.consent.disabled = loading || !ready;
+  ui.forgetCode.disabled = loading;
+  ui.resetConsent.disabled = loading;
   updateCount();
   if (loading) {
     ui.results.hidden = false;
@@ -615,14 +640,16 @@ function applyBadges() {
   ui.backendBadgeText.textContent = settings.mode === "custom" ? "Custom" : "IssueLint";
   ui.backendBadge.title = `Backend: ${ui.backendBadgeText.textContent}`;
   updateActionLabels();
+  syncConsent();
   updateCount();
 }
 
 /** Shows the fields that apply to the mode currently selected in the form (not yet saved). */
 function syncModeFields(mode: BackendMode) {
   const issuelint = isIssueLintMode(mode);
-  ui.serverUrlField.hidden = !issuelint;
-  ui.apiUrlField.hidden = issuelint;
+  ui.backendField.hidden = !DEVELOPER;
+  ui.serverUrlField.hidden = !DEVELOPER || !issuelint;
+  ui.apiUrlField.hidden = !DEVELOPER || issuelint;
   ui.apiKeyLabel.textContent = issuelint ? "Preview access code" : "API key (optional)";
   ui.privacyHint.textContent = issuelint
     ? "Quick Scan sends the title and text to IssueLint for Gemini screening. Detailed Analysis adds GPT-OSS explanations when needed. Submit only non-sensitive content."
@@ -641,12 +668,13 @@ function setSettingsStatus(text: string, kind: "ok" | "error") {
 
 function onSaveSettings(event: SubmitEvent) {
   event.preventDefault();
-  const next: Settings = {
+  if (!ready || analysis || requestingPermission) return;
+  const next = restrictSettings({
     mode: ui.mode.value as BackendMode,
     serverUrl: ui.serverUrl.value.trim() || DEFAULT_SETTINGS.serverUrl,
     apiUrl: ui.apiUrl.value.trim(),
     apiKey: ui.apiKey.value.trim(),
-  };
+  }, DEVELOPER);
   const target = resolveTarget(next);
   if (!target.ok) {
     setSettingsStatus(target.error, "error");
@@ -663,13 +691,13 @@ function onSaveSettings(event: SubmitEvent) {
   const permission = requestOrigin(target.value.originPattern);
 
   void (async () => {
-    await saveSettings(next);
+    await saveSettings(next, DEVELOPER);
     settings = next;
     const granted = await permission;
     applySettingsToForm();
     if (!granted) setSettingsStatus("Saved, but access to the server was not granted. You will be asked again on Analyze.", "error");
     else setSettingsStatus("Saved", "ok");
-  })();
+  })().catch(() => setSettingsStatus("Could not save settings securely.", "error"));
 }
 
 async function refreshGrantedPattern() {
@@ -703,6 +731,31 @@ ui.themeToggle.addEventListener("click", () => {
   try { localStorage.setItem(THEME_KEY, next); } catch { /* unavailable storage */ }
 });
 
+function currentScope(): string { return consentScope(settings.mode, settings.serverUrl, settings.apiUrl); }
+function consentGranted(): boolean { return acceptedScope === currentScope() && ui.consent.checked; }
+function syncConsent() {
+  ui.disclosure.textContent = settings.mode === "custom"
+    ? "When you analyze, the page URL, title and edited text are sent to your custom endpoint: " + settings.apiUrl + ". Review that operator’s data policy before sending."
+    : "When you analyze, the title and edited task text are sent to " + settings.serverUrl + " and Google Gemini. Detailed Analysis may also use Cloudflare Workers AI. Remove confidential and personal information before sending.";
+  ui.consent.checked = acceptedScope === currentScope();
+  ui.consent.disabled = !ready || !!analysis;
+  ui.consentStatus.textContent = ui.consent.checked ? "Consent recorded on this device. Reset it in Settings." : "Required before analysis. No task is sent until you choose an analysis action.";
+}
+function storeConsent(scope: string | null) {
+  acceptedScope = scope;
+  try { if (scope) localStorage.setItem(CONSENT_KEY, scope); else localStorage.removeItem(CONSENT_KEY); } catch { /* memory-only consent */ }
+  syncConsent();
+  updateCount();
+}
+ui.consent.addEventListener("change", () => storeConsent(ui.consent.checked ? currentScope() : null));
+ui.resetConsent.addEventListener("click", () => { if (!analysis && !requestingPermission) storeConsent(null); });
+ui.forgetCode.addEventListener("click", () => {
+  if (!ready || analysis || requestingPermission) return;
+  void saveSettings({ ...settings, apiKey: "" }, DEVELOPER).then(() => {
+    settings = { ...settings, apiKey: "" }; ui.apiKey.value = ""; setSettingsStatus("Access code removed.", "ok");
+  }).catch(() => setSettingsStatus("Could not remove access code.", "error"));
+});
+
 // ---------- Wiring ----------
 ui.reextract.addEventListener("click", () => void extract());
 ui.pick.addEventListener("click", () => void togglePicker());
@@ -723,7 +776,7 @@ ui.settingsToggle.addEventListener("click", () => {
   const open = ui.settings.hidden;
   ui.settings.hidden = !open;
   ui.settingsToggle.setAttribute("aria-expanded", String(open));
-  if (open) ui.mode.focus();
+  if (open) (DEVELOPER ? ui.mode : ui.apiKey).focus();
 });
 ui.apiKeyReveal.addEventListener("click", () => {
   const reveal = ui.apiKey.type === "password";
@@ -732,8 +785,9 @@ ui.apiKeyReveal.addEventListener("click", () => {
   ui.apiKeyReveal.setAttribute("aria-pressed", String(reveal));
 });
 
-chrome.runtime.onMessage.addListener((message: PanelMessage) => {
-  if (message?.type === "clipper:extract") void extract(message.tabId);
+chrome.runtime.onMessage.addListener((message: PanelMessage, sender) => {
+  if (sender.id !== chrome.runtime.id || sender.tab || (sender.url && sender.url !== chrome.runtime.getURL("background.js"))) return;
+  if (message?.type === "clipper:extract" && Number.isInteger(message.tabId) && message.tabId >= 0) void extract(message.tabId);
 });
 chrome.tabs.onActivated.addListener(({ tabId }) => {
   if (picker && tabId !== picker.tabId) cancelPicker();
@@ -744,18 +798,21 @@ chrome.tabs.onUpdated.addListener((tabId, info) => {
   if (tabId === extractedTabId && info.status === "complete") markStale("The page reloaded — click Re-extract to refresh.");
 });
 chrome.storage.onChanged.addListener(() => {
-  void loadSettings().then(async (s) => {
+  if (!ready) return;
+  void loadSettings(DEVELOPER).then(async (s) => {
     settings = s;
     await refreshGrantedPattern();
     applyBadges();
-  });
+  }).catch(() => { ready = false; settings = { ...DEFAULT_SETTINGS }; syncConsent(); updateCount(); showNotice("Secure settings are unavailable. Reopen the extension."); });
 });
 
 async function init() {
-  settings = await loadSettings();
+  settings = await loadSettings(DEVELOPER);
   await refreshGrantedPattern();
+  try { acceptedScope = localStorage.getItem(CONSENT_KEY); } catch { /* memory-only consent */ }
+  ready = true;
   applySettingsToForm();
   await extract();
 }
 
-void init();
+void init().catch(() => { ready = false; syncConsent(); updateCount(); showNotice("Secure settings are unavailable. Reopen the extension."); });
