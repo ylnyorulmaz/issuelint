@@ -10,7 +10,7 @@ This folder is a self-contained package. It does not change the IssueLint web ap
 
 ## Build and load
 
-Private preview version **0.2.0**. Requires Node.js >= 22.23.0 and Chrome 116+ for use (modern Chromium for tests).
+Private preview version **0.2.1**. Requires Node.js >= 22.23.0 and Chrome 116+ for use (modern Chromium for tests).
 
 ```bash
 cd extension
@@ -32,7 +32,7 @@ Other scripts:
 | Command | What it does |
 | --- | --- |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm test` | Unit tests: Markdown cleanup, URL validation, IssueLint request mapping and limits, Quick Scan / Detailed Analyze / generic normalization, API client (mocked `fetch`) |
+| `npm test` | Unit tests: Markdown cleanup, URL validation, IssueLint request mapping and limits, Quick Scan / Detailed Analysis / generic normalization, API client (mocked `fetch`) |
 | `npm run test:e2e` | Runs extraction, picker and the unpacked extension panel in headless Chromium against local fixtures and a mocked API |
 | `npm run check` | build + unit + e2e |
 | `npm run zip` | Zips `dist/` for private preview distribution or later Chrome Web Store submission |
@@ -57,7 +57,7 @@ built extension with a local test origin pre-granted; the shipped manifest retai
 Tests use local fixture responses, not real preview credentials or live AI calls.
 
 The path-scoped **Clipper build, test and package** GitHub Actions workflow produces
-`issuelint-clipper-v0.2.0.zip` and its SHA-256 checksum after build, unit and Chromium tests pass.
+`issuelint-clipper-v0.2.1.zip` and its SHA-256 checksum after build, unit and Chromium tests pass.
 Download the workflow artifact, unzip the package into a folder, then Load unpacked in Chrome.
 For an existing unpacked install, rebuild or replace files in its existing directory and click Reload.
 The package is not automatically published to the Chrome Web Store.
@@ -72,7 +72,7 @@ sidepanel.ts
   ├─ Pick card: executeScript(content.js) → tabs.sendMessage START_ELEMENT_PICKER
   │     content.js opens a runtime port "clipper-picker" → ELEMENT_PICKED / ELEMENT_PICKER_CANCELLED
   ├─ editable Markdown + character count (6,500 IssueLint limit / 8,000 custom) + Copy
-  └─ Analyze Task → Mock sample OR POST to IssueLint /api/quick-scan → optional /api/explain-scan | custom URL → result view
+  └─ Quick Scan / Detailed Analysis → POST to IssueLint /api/quick-scan → optional /api/explain-scan | custom URL → result view
 content.ts (injected only on demand, never changes page content, makes no network requests)
   Re-extract / toolbar click, in priority order:
   1. selection  – the selected HTML fragment
@@ -130,25 +130,24 @@ Chrome blocks all extensions on `chrome://` pages and the Web Store.
 
 ## Settings
 
-Open the ⚙ button in the side panel.
+Open the gear button in the side panel. The separate sun/moon button toggles Light/Dark and remembers the choice locally. Quick Scan and Detailed Analysis are visible together in IssueLint mode; custom mode has one Analyze Task button. No mock switch is shipped. Tests use an isolated local mock API.
 
 | Setting | Stored in | Notes |
 | --- | --- | --- |
-| **Backend** | `chrome.storage.sync` (`MODE`) | `IssueLint · Quick Scan` (default), `IssueLint · Detailed Analyze`, or `Custom endpoint` |
+| **Backend** | `chrome.storage.sync` (`MODE`) | `IssueLint` (default) or `Custom endpoint`; the two IssueLint review buttons choose the analysis flow |
 | **IssueLint server** | `sync` (`SERVER_URL`) | Default `https://issuelint.com`. `http://` only for `localhost` (e.g. `http://localhost:8787` for local dev) |
 | **API URL** | `sync` (`API_URL`) | Custom endpoint only |
 | **Preview access code / API key** | `chrome.storage.local` (`API_KEY`) | Sent as `Authorization: Bearer …`. Never synced. For IssueLint this is the same private-preview code you use on the website (the Worker's `PREVIEW_TOKEN`, ≥24 characters) |
-| **Mock mode** | `sync` (`MOCK_MODE`) | On by default. Returns sample data in the selected backend's exact response shape and sends nothing |
 
 On Save (and on the first Analyze), Chrome asks once for access to the server's origin.
 
 ## What Analyze sends
 
 All modes: `POST`, `Content-Type: application/json`, `X-Request-ID: <uuid>`, Bearer key if set,
-`credentials: "omit"`, redirects rejected, 180-second timeout per request, cancellable. Detailed Analyze performs at most two sequential requests.
+`credentials: "omit"`, redirects rejected, 180-second timeout per request, cancellable. Detailed Analysis performs at most two sequential requests.
 
 ### IssueLint · Quick Scan → `POST <server>/api/quick-scan`
-### IssueLint · Detailed Analyze → same Quick Scan, then optional `POST <server>/api/explain-scan`
+### IssueLint · Detailed Analysis → same Quick Scan, then optional `POST <server>/api/explain-scan`
 
 Body matches the Worker's task contract (`worker/schema.ts`), with the web app's paste-flow defaults:
 
@@ -159,8 +158,8 @@ Body matches the Worker's task contract (`worker/schema.ts`), with the web app's
 - Title ≤ 180 characters; description ≤ **6,500** characters; no silent truncation.
 - The page URL is **not** added to the task text.
 - Quick Scan calls Gemini once. It validates all 11 ordered assessments and their selected confidence values, then displays OK, NOT OK, N/A and NEEDS REVIEW (confidence strictly below 70%). Exactly 70% is not NEEDS REVIEW.
-- Detailed Analyze uses the identical submitted task plus the ordered original Gemini assessments and confidence values in `X-Scan-Assessments` and `X-Scan-Confidence`. It requests GPT-OSS explanations only if a gate is NOT OK or NEEDS REVIEW. No second screening, independent audit, reclassification or automatic retry. The saved `analyze_v2` mode value now selects this flow; existing settings remain valid.
-- Privacy: the same task is sent to Gemini via IssueLint, and only when needed to Cloudflare Workers AI (GPT-OSS 120B). Mock mode sends nothing.
+- Detailed Analysis uses the identical submitted task plus the ordered original Gemini assessments and confidence values in `X-Scan-Assessments` and `X-Scan-Confidence`. It requests GPT-OSS explanations only if a gate is NOT OK or NEEDS REVIEW. No second screening, independent audit, reclassification or automatic retry. Legacy `analyze_v2` settings migrate to IssueLint; the explicit Detailed Analysis button selects this flow. Legacy `MOCK_MODE` is ignored.
+- Privacy: the same task is sent to Gemini via IssueLint, and only when needed to Cloudflare Workers AI (GPT-OSS 120B). Mock fixtures remain test-only; release builds never return sample results.
 - Explanation fields: reason, verified source evidence (if available), Clarify, Suggested Fix and priority (optional). A source-evidence warning is preserved when an invalid quote was removed. Missing or partial explanations never erase Gemini decisions; NEEDS REVIEW is uncertainty, not a confirmed defect.
 - The legacy `/api/analyze-v2` route remains an independent admin audit, not a Clipper mode. No backend changes.
 - Screening errors display the Worker's message and request ID. An explanation error retains the screening result. No issues flagged does not prove correctness.
