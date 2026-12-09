@@ -74,7 +74,7 @@ export function QuickScanScorecard(props: {data:ApiQuickScanResult; detailed?: b
     }
     return [...groups.values()].sort((a,b) => Number(b.priority === 'high') - Number(a.priority === 'high'));
   };
-  return <section class="quick-scorecard" aria-label={props.detailed ? 'Analyze v2 result' : 'Quick Scan result'}>
+  return <section class="quick-scorecard" aria-label={props.detailed ? 'Detailed Analysis result' : 'Quick Scan result'}>
     <div class="result-top">
       <div>
         <span class="kicker">{props.detailed ? 'ANALYZE V2 · GEMINI' : 'QUICK SCAN · GEMINI'}</span>
@@ -82,7 +82,7 @@ export function QuickScanScorecard(props: {data:ApiQuickScanResult; detailed?: b
         <p>{flagged()===0 && reviewCount()===0 ? 'No issues flagged in this quick screen.' :
           `${flagged()} ${flagged()===1?'issue':'issues'} · ${reviewCount()} need review`}</p>
       </div>
-      <span class="pill">{props.detailed ? 'Analyze v2' : 'Quick Scan'}</span>
+      <span class="pill">{props.detailed ? 'Detailed Analysis' : 'Quick Scan'}</span>
     </div>
     <ol class="quick-scan-list" aria-label="Gemini screening checklist">
       <For each={props.data.gates}>{(gate,index) => {
@@ -111,7 +111,7 @@ export function QuickScanScorecard(props: {data:ApiQuickScanResult; detailed?: b
           </div>
           {canExpand() && <div class="scan-detail" id={detailId} hidden={!expanded()}>
             {status()==='review' && <p class="scan-review-context">Gemini: {originalGateLabel(gate.assessment)} · {(gate.confidence*100).toFixed(1)}% confidence. A review is recommended, not a confirmed defect.</p>}
-            <p>{note()?.reason ?? 'Explanation unavailable. Select Analyze v2 to retry.'}</p>
+            <p>{note()?.reason ?? 'Explanation unavailable. Select Detailed Analysis to retry.'}</p>
             {note()?.evidence && <p><strong>Source evidence</strong> <q>{note()?.evidence}</q></p>}
             {note()?.question && <p><strong>Clarify</strong> {note()?.question}</p>}
             {note()?.fix && <p><strong>Suggested fix</strong> {note()?.fix}</p>}
@@ -126,6 +126,6 @@ export function QuickScanScorecard(props: {data:ApiQuickScanResult; detailed?: b
           <p><strong>Suggested fix</strong> {issue.fix}</p></div>}
       </For>
     </details>}
-    <p class="quick-scan-note">OK = no material issue. NOT OK = potential issue. N/A = not applicable. Percentages show Gemini's confidence in each decision. NEEDS REVIEW = confidence below 70%; the original decision is preserved. Analyze v2 explains NOT OK and NEEDS REVIEW.</p>
+    <p class="quick-scan-note">OK = no material issue. NOT OK = potential issue. N/A = not applicable. Percentages show Gemini's confidence in each decision. NEEDS REVIEW = confidence below 70%; the original decision is preserved. Detailed Analysis explains NOT OK and NEEDS REVIEW.</p>
   </section>;
 }
