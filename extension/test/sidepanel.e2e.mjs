@@ -17,10 +17,10 @@ const token = "test-preview-code-not-a-real-secret";
 before(async () => {
   temp = await mkdtemp(join(tmpdir(), "clipper-panel-"));
   const extension = join(temp, "extension");
-  await cp(new URL("../dist/", import.meta.url), extension, { recursive: true });
+  await cp(new URL("../dist-dev/", import.meta.url), extension, { recursive: true });
   const manifestPath = join(extension, "manifest.json");
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-  assert.equal(manifest.version, "0.2.1");
+  assert.equal(manifest.version, "0.2.2");
   assert.equal(manifest.host_permissions, undefined);
   manifest.host_permissions = ["http://127.0.0.1/*"];
   await writeFile(manifestPath, JSON.stringify(manifest));
@@ -64,6 +64,7 @@ async function configure(mode, mockMode = false) {
   await panel.waitForFunction(() => document.getElementById("backend-badge-text").textContent.length > 0 &&
     !document.getElementById("reextract").disabled);
   await panel.locator("#markdown").fill("Edited task description for browser test.");
+  await panel.locator("#data-consent").check();
   await panel.locator(mode === "analyze_v2" ? "#analyze-detailed" : "#analyze").click();
   await panel.locator("#results .gates").waitFor({ state: "visible" });
 }
@@ -142,4 +143,58 @@ test("theme and settings are distinct, theme persists across reload", async () =
   await theme.click();
   assert.equal(await html.getAttribute("data-theme"), "dark");
   assert.deepEqual(errors, []);
+});
+
+test("consent reset and secret detection prevent all network requests", async () => {
+  calls.length = 0;
+  await panel.locator("#settings-toggle").click();
+  await panel.locator("#reset-consent").click();
+  await panel.locator("#settings-toggle").click();
+  await panel.locator("#markdown").fill("A normal task description.");
+  assert.equal(await panel.locator("#analyze").isDisabled(), true);
+  assert.equal(await panel.locator("#analyze-detailed").isDisabled(), true);
+  assert.equal(calls.length, 0);
+  await panel.locator("#data-consent").check();
+  await panel.locator("#markdown").fill("password=exampleSecret12345");
+  await panel.locator("#analyze").click();
+  assert.match(await panel.locator("#notice-text").innerText(), /Possible credential/);
+  assert.equal(calls.length, 0);
+  await panel.reload();
+  await panel.waitForFunction(() => !document.getElementById("data-consent").disabled);
+  assert.equal(await panel.locator("#data-consent").isChecked(), true);
+  assert.deepEqual(errors, []);
+});
+test("store build rejects stale custom endpoint and starts without consent", async () => {
+  const store = join(temp, "store");
+  await cp(new URL("../dist/", import.meta.url), store, { recursive: true });
+  const manifest = JSON.parse(await readFile(join(store, "manifest.json"), "utf8"));
+  assert.deepEqual(manifest.optional_host_permissions, ["https://issuelint.com/*"]);
+  assert.match(manifest.content_security_policy.extension_pages, /connect-src https:\/\/issuelint\.com;/);
+  const storeContext = await chromium.launchPersistentContext(join(temp, "store-profile"), {
+    channel: "chromium", headless: true, viewport: { width: 340, height: 800 },
+    args: ["--disable-extensions-except=" + store, "--load-extension=" + store],
+  });
+  try {
+    const sw = storeContext.serviceWorkers()[0] ?? await storeContext.waitForEvent("serviceworker");
+    const page = await storeContext.newPage();
+    await page.goto("chrome-extension://" + new URL(sw.url()).host + "/sidepanel.html");
+    await page.evaluate(async () => {
+      await chrome.storage.sync.set({ MODE: "custom", API_URL: "https://untrusted.invalid/api", SERVER_URL: "https://untrusted.invalid" });
+      await chrome.storage.local.set({ API_KEY: "old-custom-token-xxxxxxxx" });
+    });
+    await page.reload();
+    await page.waitForFunction(() => !document.getElementById("data-consent").disabled);
+    await page.locator("#markdown").fill("Safe task");
+    assert.equal(await page.locator("#analyze").isDisabled(), true);
+    assert.equal(await page.locator("#data-consent").isChecked(), false);
+    await page.locator("#settings-toggle").click();
+    assert.equal(await page.locator("#backend-field").isVisible(), false);
+    assert.equal(await page.locator("#server-url-field").isVisible(), false);
+    assert.equal(await page.locator("#api-url-field").isVisible(), false);
+    assert.equal(await page.locator("#api-key").inputValue(), "");
+    assert.match(await page.locator("#data-disclosure").innerText(), /https:\/\/issuelint\.com/);
+    await page.locator("#data-consent").check();
+    await page.locator("#analyze").click();
+    assert.match(await page.locator("#notice-text").innerText(), /Enter your IssueLint preview access code/);
+  } finally { await storeContext.close(); }
 });
