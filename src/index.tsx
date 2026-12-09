@@ -1,6 +1,7 @@
 import { createSignal, For, Show, onMount, onCleanup } from 'solid-js';
 import { render } from 'solid-js/web';
 import { analyze, blank, examples, type Task, type TaskType, type Domain } from './analyzer';
+import { DOMAINS, taskTypesForArea, taskTypeForArea } from './task-taxonomy';
 import { analyzeLive, explainScanLive, analyzeQuickScanLive, getHealth, ApiError, type ApiAnalysis, type ScanExplanations, type ApiQuickScanResult, type ApiFinding } from './api';
 import './style.css';
 // Archived design preserved in src/styles.neobrutalist.css; inactive during minimalist-only beta.
@@ -29,8 +30,7 @@ import './styles.quick-scan.css';
 import { readRememberedPreviewCode, rememberPreviewCode, forgetPreviewCode } from './preview-access';
 import { logClient, newRequestId, reportClientFailure, failureCategory, type ClientStage } from './diagnostics';
 
-const types: TaskType[] = ['General', 'Bug', 'Feature', 'Improvement', 'Request'];
-const domains: Domain[] = ['Software', 'Marketing', 'Sales', 'Operations', 'Other'];
+
 type Mode = 'live' | 'demo' | 'basic';
 type View = {
   mode: Mode;
@@ -159,7 +159,10 @@ function App() {
   }
   function edit<K extends keyof Task>(key: K, value: Task[K]) {
     cancelRequest();
-    setTask(t => ({ ...t, [key]: value }));
+    setTask(t => {
+      const next = { ...t, [key]: value };
+      return key === 'domain' ? { ...next, type: taskTypeForArea(next.domain, next.type) } : next;
+    });
     setResult(null); setExplanations(null); setQuickResult(null); setError(''); setSelected(null); setCopied(false);
   }
   function reviewInput() {
@@ -364,8 +367,8 @@ function App() {
           <Show when={entryMode() === 'paste'} fallback={<div class="build-input">
             <label for="title">Task, ticket, to-do or brief title <span class="optional-field">(optional)</span></label>
             <input id="title" value={task().title} maxLength={180} disabled={loading()} placeholder="e.g. Add dark mode to web and mobile" onInput={e => edit('title', e.currentTarget.value)}/>
-            <div class="form-grid"><div><label for="type">Task type</label><select id="type" value={task().type} disabled={loading()} onChange={e => edit('type', e.currentTarget.value as TaskType)}><For each={types}>{t => <option>{t}</option>}</For></select></div>
-              <div><label for="domain">Area</label><select id="domain" value={task().domain} disabled={loading()} onChange={e => edit('domain', e.currentTarget.value as Domain)}><For each={domains}>{d => <option>{d}</option>}</For></select></div></div>
+            <div class="form-grid"><div><label for="domain">Area</label><select id="domain" value={task().domain} disabled={loading()} onChange={e => edit('domain', e.currentTarget.value as Domain)}><For each={DOMAINS}>{d => <option value={d}>{d}</option>}</For></select></div>
+              <div><label for="type">Task type</label><select id="type" value={task().type} disabled={loading()} onChange={e => edit('type', e.currentTarget.value as TaskType)}><For each={taskTypesForArea(task().domain)}>{t => <option value={t} selected={task().type===t}>{t}</option>}</For></select></div></div>
             <label for="description">What needs to be done? <span class="req">*</span></label>
             <textarea id="description" required rows={4} maxLength={6500} disabled={loading()} placeholder="Describe the requested work. A few sentences are enough." value={task().description} onInput={e => edit('description', e.currentTarget.value)}/>
             <label for="scope">Scope / target audience <span class="optional-field">(optional)</span></label>
@@ -413,8 +416,8 @@ function App() {
           </button>
           <Show when={details()}><div class="extra">
             <Show when={entryMode() === 'paste'}>
-              <div class="form-grid"><div><label for="type">Task type</label><select id="type" value={task().type} disabled={loading()} onChange={e => edit('type', e.currentTarget.value as TaskType)}><For each={types}>{t => <option>{t}</option>}</For></select></div>
-              <div><label for="domain">Area</label><select id="domain" value={task().domain} disabled={loading()} onChange={e => edit('domain', e.currentTarget.value as Domain)}><For each={domains}>{d => <option>{d}</option>}</For></select></div></div>
+              <div class="form-grid"><div><label for="domain">Area</label><select id="domain" value={task().domain} disabled={loading()} onChange={e => edit('domain', e.currentTarget.value as Domain)}><For each={DOMAINS}>{d => <option value={d}>{d}</option>}</For></select></div>
+              <div><label for="type">Task type</label><select id="type" value={task().type} disabled={loading()} onChange={e => edit('type', e.currentTarget.value as TaskType)}><For each={taskTypesForArea(task().domain)}>{t => <option value={t} selected={task().type===t}>{t}</option>}</For></select></div></div>
               <label for="scope">Scope / target audience <span class="optional-field">(optional)</span></label>
               <textarea id="scope" rows={2} maxLength={1000} disabled={loading()} value={task().scope ?? ''} onInput={e => edit('scope', e.currentTarget.value)}/>
               <label for="outcome">Expected outcome <span class="optional-field">(optional)</span></label>
