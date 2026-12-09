@@ -20,7 +20,7 @@ before(async () => {
   await cp(new URL("../dist/", import.meta.url), extension, { recursive: true });
   const manifestPath = join(extension, "manifest.json");
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-  assert.equal(manifest.version, "0.2.0");
+  assert.equal(manifest.version, "0.2.1");
   assert.equal(manifest.host_permissions, undefined);
   manifest.host_permissions = ["http://127.0.0.1/*"];
   await writeFile(manifestPath, JSON.stringify(manifest));
@@ -64,7 +64,7 @@ async function configure(mode, mockMode = false) {
   await panel.waitForFunction(() => document.getElementById("backend-badge-text").textContent.length > 0 &&
     !document.getElementById("reextract").disabled);
   await panel.locator("#markdown").fill("Edited task description for browser test.");
-  await panel.locator("#analyze").click();
+  await panel.locator(mode === "analyze_v2" ? "#analyze-detailed" : "#analyze").click();
   await panel.locator("#results .gates").waitFor({ state: "visible" });
 }
 test("unpacked Clipper: Quick Scan renders four statuses, one request, strict size limit", async () => {
@@ -80,6 +80,7 @@ test("unpacked Clipper: Quick Scan renders four statuses, one request, strict si
   assert.match(await panel.locator("#results .gate-review").innerText(), /NEEDS REVIEW/);
   await panel.locator("#markdown").fill("x".repeat(6501));
   assert.equal(await panel.locator("#analyze").isDisabled(), true);
+  assert.equal(await panel.locator("#analyze-detailed").isDisabled(), true);
 });
 test("Detailed Analyze keeps fixed gates, warning, Clarify and Suggested Fix", async () => {
   calls.length = 0;
@@ -111,11 +112,34 @@ test("explanation API failure leaves the same 11 original gates without retry", 
     assert.match(await panel.locator("#results .explanation-note").innerText(), /Gemini decisions retained/);
   } finally { failExplanation = false; }
 });
-test("Mock mode stays offline and explicitly labels sample results", async () => {
+test("legacy mock flag is ignored, both live actions appear, no sample controls", async () => {
   calls.length = 0;
   await configure("analyze_v2", true);
-  assert.equal(calls.length, 0);
-  assert.match(await panel.locator("#results .pill-mock").innerText(), /Sample data/i);
-  assert.equal(await panel.locator("#results .gate").count(), 11);
+  assert.deepEqual(calls.map(c => c.path), ["/api/quick-scan", "/api/explain-scan"]);
+  assert.equal(await panel.locator("#mock-mode, #mock-badge, #results .pill-mock").count(), 0);
+  assert.equal(await panel.locator("#analyze").isVisible(), true);
+  assert.equal(await panel.locator("#analyze-detailed").isVisible(), true);
+  calls.length = 0;
+  await panel.locator("#analyze").click();
+  await panel.locator("#results .gates").waitFor({ state: "visible" });
+  assert.deepEqual(calls.map(c => c.path), ["/api/quick-scan"]);
+  assert.deepEqual(errors, []);
+});
+test("theme and settings are distinct, theme persists across reload", async () => {
+  const html = panel.locator("html");
+  const theme = panel.locator("#theme-toggle");
+  const settings = panel.locator("#settings");
+  assert.equal(await settings.isVisible(), false);
+  await theme.click();
+  assert.equal(await html.getAttribute("data-theme"), "light");
+  assert.equal(await settings.isVisible(), false);
+  await panel.reload();
+  await panel.waitForFunction(() => document.documentElement.dataset.theme === "light");
+  await panel.locator("#settings-toggle").click();
+  assert.equal(await settings.isVisible(), true);
+  assert.equal(await html.getAttribute("data-theme"), "light");
+  await panel.locator("#settings-toggle").click();
+  await theme.click();
+  assert.equal(await html.getAttribute("data-theme"), "dark");
   assert.deepEqual(errors, []);
 });

@@ -298,3 +298,29 @@ blockquote {
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes pulse { 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Separate explicit action buttons; custom mode uses only the primary action. */
+.analyze-bar { flex-direction: column; }
+.analyze-bar .btn-block { flex: none; width: 100%; min-height: 40px; }
+.analyze-bar .btn-secondary { border-color: var(--accent-sage); color: var(--accent-sage); background: var(--bg-card); }
+.analyze-bar .btn-secondary:hover:not(:disabled) { background: var(--bg-input); border-color: var(--text-primary); color: var(--text-primary); }
+.theme-moon { display: none; }
+:root[data-theme="light"] .theme-sun { display: none; }
+:root[data-theme="light"] .theme-moon { display: block; }
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg-page: #f6f6f1;
+  --bg-card: #fdfdfa;
+  --bg-input: #f1f3ee;
+  --border-subtle: #dce3d9;
+  --border-strong: #afbdad;
+  --text-primary: #29372e;
+  --text-secondary: #526052;
+  --accent-sage: #47694d;
+  --accent-kicker: #766022;
+  --status-gap: #a83c35;
+  --status-review: #855e13;
+  --status-clear: #376942;
+}
+:root[data-theme="light"] .btn-primary:not(:disabled) { color: #fff; }
+:root[data-theme="light"] .seg.is-active, :root[data-theme="light"] .pick-btn[aria-pressed="true"] { color: #fff; }
