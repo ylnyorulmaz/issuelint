@@ -324,3 +324,9 @@ blockquote {
 }
 :root[data-theme="light"] .btn-primary:not(:disabled) { color: #fff; }
 :root[data-theme="light"] .seg.is-active, :root[data-theme="light"] .pick-btn[aria-pressed="true"] { color: #fff; }
+
+.data-consent { display: grid; gap: 9px; }
+.data-consent p { font-size: 12px; color: var(--text-secondary); }
+.data-consent a { color: var(--accent-sage); text-decoration: underline; }
+.consent-label { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; }
+.consent-label input { flex: none; margin-top: 3px; accent-color: var(--accent-sage); }

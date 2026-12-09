@@ -7,13 +7,18 @@ const src = resolve(root, "src");
 const outDir = resolve(root, "dist");
 
 /** Copies manifest.json into dist/, stamping the version from package.json. */
-function manifest(): Plugin {
+function manifest(developer: boolean): Plugin {
   return {
     name: "issuelint-clipper-manifest",
     generateBundle() {
       const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
       const json = JSON.parse(readFileSync(resolve(root, "manifest.json"), "utf8"));
       json.version = pkg.version;
+      if (developer) {
+        json.name += " (Developer)";
+        json.optional_host_permissions = ["https://*/*", "http://*/*"];
+        json.content_security_policy.extension_pages = "script-src 'self'; object-src 'none'; base-uri 'none'; connect-src https: http://localhost:* http://127.0.0.1:* http://[::1]:*;";
+      }
       this.emitFile({ type: "asset", fileName: "manifest.json", source: JSON.stringify(json, null, 2) });
     },
   };
@@ -22,11 +27,13 @@ function manifest(): Plugin {
 export default defineConfig(({ mode }) => {
   // The content script is injected with chrome.scripting.executeScript({ files }),
   // which requires a single classic script, so it gets its own self-contained IIFE build.
-  if (mode === "content") {
+  const developer = mode === "developer" || mode === "content-developer";
+  const output = developer ? resolve(root, "dist-dev") : outDir;
+  if (mode === "content" || mode === "content-developer") {
     return {
       publicDir: false,
       build: {
-        outDir,
+        outDir: output,
         emptyOutDir: false,
         target: "chrome116",
         minify: true,
@@ -47,9 +54,10 @@ export default defineConfig(({ mode }) => {
     root: src,
     base: "./",
     publicDir: resolve(root, "public"),
-    plugins: [manifest()],
+    plugins: [manifest(developer)],
+    define: { __CLIPPER_DEVELOPER__: JSON.stringify(developer) },
     build: {
-      outDir,
+      outDir: output,
       emptyOutDir: true,
       target: "chrome116",
       sourcemap: false,

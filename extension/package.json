@@ -1,6 +1,6 @@
 {
   "name": "issuelint-clipper",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "type": "module",
   "description": "Chrome side-panel extension that clips clean Markdown from the active page and sends it to IssueLint for a task-readiness scorecard.",
@@ -13,7 +13,8 @@
     "test": "node --experimental-strip-types --test test/*.test.mjs",
     "check": "npm run build && npm test && npm run test:e2e",
     "zip": "cd dist && zip -qr ../issuelint-clipper.zip .",
-    "test:e2e": "node --test test/*.e2e.mjs"
+    "test:e2e": "node --test test/*.e2e.mjs",
+    "build:dev": "npm run typecheck && vite build --mode developer && vite build --mode content-developer"
   },
   "dependencies": {
     "defuddle": "^0.19.13",
