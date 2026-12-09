@@ -21,6 +21,8 @@ interface WorkerEnv extends AdminEnv {
   PREVIEW_TOKEN?: string;
   /** Dedicated benchmark credential, accepted only by Quick Scan. */
   ISSUELINT_PREVIEW_TOKEN?: string;
+  /** Optional independent Chrome Web Store reviewer credential; never admin/MCP access. */
+  STORE_REVIEWER_TOKEN?: string;
   AI_MODEL?: string;
   SAYGM_API_KEY?: string;
   GEMINI_API_KEY?: string;
@@ -319,8 +321,11 @@ async function handleApi(request: Request, env: WorkerEnv, requestId: string): P
           const benchmarkAuthorized = quickScan &&
             previewTokenConfigured(env.ISSUELINT_PREVIEW_TOKEN) &&
             await verifiedToken(request, env.ISSUELINT_PREVIEW_TOKEN!);
+          const reviewerAuthorized = (quickScan || pathname === "/api/explain-scan") &&
+            previewTokenConfigured(env.STORE_REVIEWER_TOKEN) &&
+            await verifiedToken(request, env.STORE_REVIEWER_TOKEN!);
           if (!(await verifiedToken(request, env.PREVIEW_TOKEN!)) &&
-              !benchmarkAuthorized &&
+              !benchmarkAuthorized && !reviewerAuthorized &&
               !(sameOriginPost(request) && await adminSession(request, env)))
             return error("PREVIEW_AUTH_REQUIRED", "A valid preview code or admin session is required.", 401);
         }

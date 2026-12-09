@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "IssueLint Clipper",
-  "version": "0.2.3",
-  "description": "Clip clean Markdown from the current page and check whether the task is ready to work on.",
+  "name": "IssueLint",
+  "version": "0.2.4",
+  "description": "Check task readiness in Jira, Linear and other work tools before tasks enter your sprint.",
   "minimum_chrome_version": "116",
   "permissions": [
     "activeTab",
@@ -21,7 +21,7 @@
     "default_path": "sidepanel.html"
   },
   "action": {
-    "default_title": "Open IssueLint Clipper",
+    "default_title": "Open IssueLint",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
@@ -39,7 +39,7 @@
       "suggested_key": {
         "default": "Alt+Shift+L"
       },
-      "description": "Open IssueLint Clipper and extract the current page"
+      "description": "Open IssueLint and extract the current page"
     }
   },
   "content_security_policy": {

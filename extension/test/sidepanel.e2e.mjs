@@ -21,7 +21,7 @@ before(async () => {
   await cp(new URL("../dist-dev/", import.meta.url), extension, { recursive: true });
   const manifestPath = join(extension, "manifest.json");
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-  assert.equal(manifest.version, "0.2.3");
+  assert.equal(manifest.version, "0.2.4");
   assert.equal(manifest.host_permissions, undefined);
   manifest.host_permissions = ["http://127.0.0.1/*"];
   await writeFile(manifestPath, JSON.stringify(manifest));
