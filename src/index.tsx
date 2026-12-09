@@ -28,6 +28,7 @@ import './styles.decision-compact.css';
 import './styles.review-wait.css';
 import './styles.quick-scan.css';
 import './styles.task-export.css';
+import './styles.legal-consent.css';
 import { CopyTaskText, TaskShareActions } from './components/TaskShareActions';
 import { readRememberedPreviewCode, rememberPreviewCode, forgetPreviewCode } from './preview-access';
 import { logClient, newRequestId, reportClientFailure, failureCategory, type ClientStage } from './diagnostics';
@@ -67,6 +68,7 @@ function App() {
   const [activePipeline, setActivePipeline] = createSignal<'ai'|'decision'|'quick'>('quick');
   const [error, setError] = createSignal('');
   const [loading, setLoading] = createSignal(false);
+  const [legalAccepted, setLegalAccepted] = createSignal(false);
   const [available, setAvailable] = createSignal<'checking' | 'private' | 'demo'>('checking');
   const [accessCode, setAccessCode] = createSignal(readRememberedPreviewCode());
   const [details, setDetails] = createSignal(false);
@@ -193,7 +195,7 @@ function App() {
     revealResults();
   }
   async function runAI() {
-    if (loading() || !reviewInputValid(task())) return;
+    if (!legalAccepted() || loading() || !reviewInputValid(task())) return;
     if (available() !== 'private') {
       reviewDemo();
       return;
@@ -246,7 +248,7 @@ function App() {
   function runQuickScan() { return showScan('quick'); }
 
   async function showScan(view: 'quick' | 'decision') {
-    if(loading()||!reviewInputValid(task()))return;
+    if(!legalAccepted()||loading()||!reviewInputValid(task()))return;
     if(available()!=='private'||!decisionConfigured()) {
       setError('Quick Scan requires Gemini Decision 1 to be enabled.');
       return;
@@ -294,7 +296,7 @@ function App() {
         })) as ScanExplanations;
         setExplanations(merged);
         if (Object.values(merged).some(note=>note.unavailable)) {
-          setError('Some explanations are unavailable. Valid explanations are retained. Retry Analyze v2 for the missing details.');
+          setError('Some explanations are unavailable. Valid explanations are retained. Retry Detailed Analysis for the missing details.');
           reportClientFailure('review_failed','invalid_response',accessCode().trim(),stageId,200,Date.now()-stageStarted,stage);
         }
       }
@@ -328,7 +330,7 @@ function App() {
     }
   }
   const totalLength = () => reviewTextLength(task());
-  const inputValid = () => reviewInputValid(task());
+  const inputValid = () => legalAccepted() && reviewInputValid(task());
 
   return <div class="app" data-theme={dark() ? 'dark' : 'light'} data-design="minimalist">
     <header class="header site-header"><div class="header-inner site-header-inner">
@@ -398,6 +400,15 @@ function App() {
             </div>
           </Show>
           <Show when={error()}><div class="api-error" role="alert">{error()}</div></Show>
+          <div class="legal-consent">
+            <div class="legal-consent-row">
+              <input id="legal-accepted" name="legal-accepted" type="checkbox" required checked={legalAccepted()} disabled={loading()} onChange={e => setLegalAccepted(e.currentTarget.checked)} aria-describedby="legal-consent-help"/>
+              <div><label for="legal-accepted">I agree to the Terms of Service and acknowledge the Privacy Policy. <span class="req">*</span></label>
+                <a href="/legal/#terms" target="_blank" rel="noopener noreferrer">Terms of Service</a><span aria-hidden="true"> · </span><a href="/legal/#privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+              </div>
+            </div>
+            <p id="legal-consent-help">Required before analysis. Task content is sent to external AI providers. Do not submit confidential or personal data. Optional analytics consent is separate.</p>
+          </div>
           <div class="actions primary-actions">
             <button class="primary" type="submit" disabled={!inputValid() || loading() || available()!=='private' || !decisionConfigured()}
               title={decisionConfigured()?'Gemini Decision 1 only · quick 11-check screening':'Gemini Decision 1 is not configured'}>
@@ -406,7 +417,7 @@ function App() {
             <Show when={available() === 'private'}>
               <button class="decision-action" type="button" disabled={!inputValid() || loading() || !decisionConfigured()}
                 title={decisionConfigured() ? 'Gemini Decision 1: 11-Gate classification' : 'Requires GEMINI_API_KEY in Cloudflare Worker secrets'}
-                onClick={() => void runDecision()}>◇ Analyze v2 · Decision</button>
+                onClick={() => void runDecision()}>◇ Detailed Analysis</button>
             </Show>
             <button class="reset" type="button" disabled={loading()} onClick={reset} aria-label="Clear task">↺</button>
           </div>
@@ -434,7 +445,7 @@ function App() {
             </button>
           </div></Show>
           <Show when={entryMode() === 'build'}><TaskShareActions task={task()} disabled={loading()}/></Show>
-          <p class="privacy-note">Gemini Decision 1 screens the task once. Analyze v2 sends the task and those decisions to Cloudflare Workers AI for explanations. The original AI + verifier remains available to internal tests.</p>
+          <p class="privacy-note">Gemini Decision 1 screens the task once. Detailed Analysis sends the task and those decisions to Cloudflare Workers AI for explanations. The original AI + verifier remains available to internal tests.</p>
         </form>
       </div>
 
@@ -450,7 +461,7 @@ function App() {
           <Show when={result()} fallback={
             <Show when={error()} fallback={<div class="empty">
               <div class="empty-icon">↗</div><h2>AWAITING INPUT.</h2>
-              <p>{available() === 'private' ? 'Run Quick Scan on an example or enter your access code for a custom task. Select Analyze v2 to explain the same results.' : 'The AI preview is currently unavailable.'}</p>
+              <p>{available() === 'private' ? 'Run Quick Scan on an example or enter your access code for a custom task. Select Detailed Analysis to explain the same results.' : 'The AI preview is currently unavailable.'}</p>
               <button class="result-start" type="button" disabled={!inputValid() || loading() || available()!=='private' || !decisionConfigured()} onClick={() => void runQuickScan()}>
                 Quick Scan →
               </button>
@@ -550,6 +561,8 @@ function App() {
             <a href="/guides/how-to-write-a-clear-task/">Task writing guide</a>
             <a href="/blog/">Blog</a>
             <a href="/about/">About IssueLint</a>
+            <a href="/legal/#terms">Terms of Service</a>
+            <a href="/legal/#privacy">Privacy Policy</a>
           </div>
           <div class="site-footer-col">
             <span class="site-footer-heading">Get in touch</span>
