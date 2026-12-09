@@ -1,7 +1,15 @@
 /** Input schemas and the mapping onto the Worker task contract (worker/schema.ts `parseTask`). */
 import { z } from "zod";
 
-export const TASK_TYPES = ["General", "Bug", "Feature", "Improvement", "Request"] as const;
+// Mirror src/task-taxonomy.ts; the standalone MCP package cannot import outside src.
+export const TASK_TYPES = [
+  "General", "Bug", "Feature", "Improvement", "Request",
+  "Research", "Planning", "Documentation",
+  "Technical Debt", "Testing",
+  "Campaign", "Content Creation", "Social Media", "SEO",
+  "Outreach", "Lead Qualification", "Follow-up", "Proposal",
+  "Procurement", "Maintenance", "Process", "Audit", "Administration",
+] as const;
 /** The Worker accepts all five; Software is the default for coding agents. */
 export const DOMAINS = ["Software", "Marketing", "Sales", "Operations", "Other"] as const;
 
@@ -26,7 +34,7 @@ export const lintTaskShape = {
   title: z.string().trim().min(1).max(LIMITS.title).describe("Short task or ticket title (1–180 characters)."),
   description: z.string().trim().min(1).max(LIMITS.description)
     .describe("The task description exactly as written by the user (1–6,500 characters). Do not rewrite or embellish it."),
-  type: z.enum(TASK_TYPES).default("General").describe("Task type. Default: General."),
+  type: z.enum(TASK_TYPES).default("General").describe("Task type appropriate to the domain, e.g. Bug for Software, Campaign or Content Creation for Marketing, Outreach for Sales, Procurement for Operations. Default: General."),
   domain: z.enum(DOMAINS).default("Software").describe("Business domain. Default: Software."),
   criteria: optionalText(LIMITS.criteria, "Acceptance criteria / definition of done"),
   context: optionalText(LIMITS.context, "Background context"),
