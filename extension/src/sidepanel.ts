@@ -1,14 +1,13 @@
 import { ApiError, postAnalysis } from "./lib/api.ts";
-import { backendLabel, charsLabel, gapLabel } from "./lib/format.ts";
+import { charsLabel, gapLabel } from "./lib/format.ts";
 import { buildRequestBody, checkPreviewCode, ISSUELINT_LIMITS, resolveTarget } from "./lib/issuelint.ts";
-import { mockAnalyze } from "./lib/mock.ts";
 import { reviewIssueLint } from "./lib/review.ts";
 import {
   dimensionLabel, groupByDimension, normalizeScorecard, ScorecardError, STATUS_LABELS,
   type Mark, type Scorecard, type ScorecardFinding,
 } from "./lib/scorecard.ts";
 import {
-  DEFAULT_SETTINGS, isIssueLintMode, loadSettings, MODE_LABELS, saveSettings, type BackendMode, type Settings,
+  DEFAULT_SETTINGS, isIssueLintMode, loadSettings, saveSettings, type BackendMode, type Settings,
 } from "./lib/settings.ts";
 import {
   PICKER_PORT, SOFT_LIMIT_CHARS, type ExtractionResult, type PanelMessage, type PickerCommand, type PickerEvent, type SourceMode,
@@ -18,6 +17,7 @@ import {
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const ui = {
   reextract: $<HTMLButtonElement>("reextract"),
+  themeToggle: $<HTMLButtonElement>("theme-toggle"),
   settingsToggle: $<HTMLButtonElement>("settings-toggle"),
   settings: $<HTMLElement>("settings"),
   settingsForm: $<HTMLFormElement>("settings-form"),
@@ -33,10 +33,8 @@ const ui = {
   limitHint: $<HTMLElement>("limit-hint"),
   apiKey: $<HTMLInputElement>("api-key"),
   apiKeyReveal: $<HTMLButtonElement>("api-key-reveal"),
-  mockMode: $<HTMLInputElement>("mock-mode"),
   settingsStatus: $<HTMLElement>("settings-status"),
   urlBadge: $<HTMLElement>("url-badge"),
-  mockBadge: $<HTMLElement>("mock-badge"),
   notice: $<HTMLElement>("notice"),
   noticeText: $<HTMLElement>("notice-text"),
   noticeAction: $<HTMLButtonElement>("notice-action"),
@@ -49,6 +47,7 @@ const ui = {
   copy: $<HTMLButtonElement>("copy"),
   copyStatus: $<HTMLElement>("copy-status"),
   analyze: $<HTMLButtonElement>("analyze"),
+  detailed: $<HTMLButtonElement>("analyze-detailed"),
   cancel: $<HTMLButtonElement>("cancel"),
   results: $<HTMLElement>("results"),
 };
@@ -75,6 +74,8 @@ let extraction: ExtractionResult | null = null;
 let extractedTabId: number | null = null;
 let extracting = false;
 let analysis: AbortController | null = null;
+let requestingPermission = false;
+let activeMode: BackendMode | null = null;
 
 const SOURCE_LABELS: Record<SourceMode, string> = { selection: "Selection", modal: "Modal", card: "Card", page: "Full Page" };
 
@@ -306,7 +307,10 @@ function updateCount() {
     ? `IssueLint accepts up to ${limit.toLocaleString()} characters. Trim ${(n - limit).toLocaleString()} more to analyze.`
     : "";
   ui.copy.disabled = n === 0;
-  ui.analyze.disabled = n === 0 || overHard || !!analysis;
+  const disabled = n === 0 || overHard || !!analysis || requestingPermission;
+  ui.analyze.disabled = disabled;
+  ui.detailed.disabled = disabled;
+  ui.detailed.hidden = !hard;
 }
 
 function markStale(reason: string) {
@@ -345,11 +349,11 @@ function requestOrigin(pattern: string): Promise<boolean> {
   );
 }
 
-async function analyzeTask() {
-  if (!ui.markdown.value.trim() || analysis) return;
+async function analyzeTask(requestedMode: "quick_scan" | "analyze_v2") {
+  if (!ui.markdown.value.trim() || analysis || requestingPermission) return;
   cancelPicker();
-  const current = { ...settings };
-  const mode = current.mode;
+  const mode: BackendMode = settings.mode === "custom" ? "custom" : requestedMode;
+  const current = { ...settings, mode };
 
   // Everything before the permission prompt stays synchronous to keep the click's user gesture.
   const body = buildRequestBody(mode, {
@@ -361,45 +365,50 @@ async function analyzeTask() {
     showNotice(body.error);
     return;
   }
-  let target: { url: string; originPattern: string } | null = null;
-  if (!current.mockMode) {
-    const resolved = resolveTarget(current);
-    if (!resolved.ok) {
+  const resolved = resolveTarget(current);
+  if (!resolved.ok) {
+    openSettings();
+    showNotice(resolved.error);
+    return;
+  }
+  if (isIssueLintMode(mode)) {
+    const codeError = checkPreviewCode(current.apiKey);
+    if (codeError) {
       openSettings();
-      showNotice(`${resolved.error} Or turn on Mock mode in Settings to try the UI.`);
+      showNotice(codeError);
       return;
     }
-    if (isIssueLintMode(mode)) {
-      const codeError = checkPreviewCode(current.apiKey);
-      if (codeError) {
-        openSettings();
-        showNotice(codeError);
+  }
+  const target = resolved.value;
+  if (grantedPattern !== target.originPattern) {
+    requestingPermission = true;
+    updateCount();
+    try {
+      if (!(await requestOrigin(target.originPattern))) {
+        showNotice(`Access to ${new URL(target.url).hostname} was not granted, so nothing was sent.`);
         return;
       }
-    }
-    target = resolved.value;
-    if (grantedPattern !== target.originPattern && !(await requestOrigin(target.originPattern))) {
-      showNotice(`Access to ${new URL(target.url).hostname} was not granted, so nothing was sent.`);
-      return;
+    } finally {
+      requestingPermission = false;
+      updateCount();
     }
   }
 
   clearNotice();
   const controller = new AbortController();
   analysis = controller;
+  activeMode = mode;
   setLoading(true, current);
   try {
-    const request = target ? { url: target.url, body: body.value, apiKey: current.apiKey, signal: controller.signal } : null;
-    const raw = request
-      ? isIssueLintMode(mode)
-        ? await reviewIssueLint({ ...request, detailed: mode === "analyze_v2", onExplaining: () => {
+    const request = { url: target.url, body: body.value, apiKey: current.apiKey, signal: controller.signal };
+    const raw = isIssueLintMode(mode)
+      ? await reviewIssueLint({ ...request, detailed: mode === "analyze_v2", onExplaining: () => {
           const progress = ui.results.querySelector(".loading span:last-child");
           if (progress) progress.textContent = "Explaining NOT OK and NEEDS REVIEW gates…";
         } })
-        : await postAnalysis(request)
-      : await mockAnalyze(mode, controller.signal);
+      : await postAnalysis(request);
     controller.signal.throwIfAborted();
-    renderScorecard(normalizeScorecard(raw), raw, current.mockMode);
+    renderScorecard(normalizeScorecard(raw), raw);
   } catch (err) {
     if (controller.signal.aborted) {
       ui.results.hidden = true;
@@ -413,14 +422,16 @@ async function analyzeTask() {
     }
   } finally {
     analysis = null;
+    activeMode = null;
     setLoading(false);
   }
 }
 
 function setLoading(loading: boolean, current: Settings = settings) {
   ui.cancel.hidden = !loading;
-  ui.analyze.textContent = loading ? "Analyzing…" : "Analyze Task";
-  ui.analyze.classList.toggle("is-busy", loading);
+  updateActionLabels();
+  ui.analyze.classList.toggle("is-busy", loading && activeMode !== "analyze_v2");
+  ui.detailed.classList.toggle("is-busy", loading && activeMode === "analyze_v2");
   ui.results.setAttribute("aria-busy", String(loading));
   ui.markdown.readOnly = loading;
   ui.pick.disabled = loading;
@@ -431,7 +442,7 @@ function setLoading(loading: boolean, current: Settings = settings) {
       resultsHead(),
       h("div", { class: "loading" },
         h("span", { class: "spinner", attrs: { "aria-hidden": "true" } }),
-        h("span", { text: current.mockMode ? "Generating sample review…" : loadingText(current.mode) })),
+        h("span", { text: loadingText(current.mode) })),
       h("div", { class: "skeleton" }), h("div", { class: "skeleton short" }), h("div", { class: "skeleton" }),
     );
   }
@@ -466,11 +477,10 @@ const ENGINE_KICKER: Record<Scorecard["kind"], string> = {
   generic: "Custom backend",
 };
 
-function renderScorecard(card: Scorecard, raw: unknown, mockMode: boolean) {
+function renderScorecard(card: Scorecard, raw: unknown) {
   const issueLint = card.kind !== "generic";
   const modePill = h("span", { class: "pill" }, h("i", { class: "dot" }),
-    document.createTextNode(card.kind === "quick_scan" ? "Quick Scan" : card.kind === "detailed" ? "Detailed Analyze" : "Custom"));
-  const sample = mockMode ? h("span", { class: "pill pill-mock" }, h("i", { class: "dot" }), document.createTextNode("Sample data")) : null;
+    document.createTextNode(card.kind === "quick_scan" ? "Quick Scan" : card.kind === "detailed" ? "Detailed Analysis" : "Custom"));
   const needsAttention = card.counts.gaps > 0 || card.counts.needsReview > 0;
   const headlineText = issueLint
     ? card.counts.gaps ? card.counts.gaps + " NOT OK" + (card.counts.needsReview ? " · " + card.counts.needsReview + " NEEDS REVIEW" : "")
@@ -481,7 +491,7 @@ function renderScorecard(card: Scorecard, raw: unknown, mockMode: boolean) {
     : h("p", { class: "headline " + (card.counts.gaps ? "status-needs_clarification" : needsAttention ? "status-review" : "status-quiet"), text: headlineText });
   const parts: (Node | null)[] = [
     resultsHead(),
-    h("div", { class: "engine-row" }, h("span", { class: "kicker kicker-khaki", text: ENGINE_KICKER[card.kind] }), modePill, sample),
+    h("div", { class: "engine-row" }, h("span", { class: "kicker kicker-khaki", text: ENGINE_KICKER[card.kind] }), modePill),
     headline,
     stats(card),
     issueLint && card.counts.needsReview
@@ -492,7 +502,7 @@ function renderScorecard(card: Scorecard, raw: unknown, mockMode: boolean) {
   ];
   if (issueLint) {
     parts.push(h("p", { class: "note", text: card.kind === "quick_scan"
-      ? "Gemini confidence is not a task quality score. No issue flagged does not prove correctness. Detailed Analyze adds explanations."
+      ? "Gemini confidence is not a task quality score. No issue flagged does not prove correctness. Detailed Analysis adds explanations."
       : "Gemini alone decides the gates. GPT-OSS only explains; it cannot change a decision. No issue flagged does not prove correctness." }));
   }
   parts.push(h("details", { class: "raw" },
@@ -593,19 +603,18 @@ function findingItem(f: ScorecardFinding) {
 
 // ---------- Settings ----------
 function applySettingsToForm() {
-  ui.mode.value = settings.mode;
+  ui.mode.value = settings.mode === "custom" ? "custom" : "quick_scan";
   ui.serverUrl.value = settings.serverUrl;
   ui.apiUrl.value = settings.apiUrl;
   ui.apiKey.value = settings.apiKey;
-  ui.mockMode.checked = settings.mockMode;
   syncModeFields(settings.mode);
   applyBadges();
 }
 
 function applyBadges() {
-  ui.mockBadge.hidden = !settings.mockMode;
-  ui.backendBadgeText.textContent = backendLabel(settings.mode);
-  ui.backendBadge.title = `Backend: ${MODE_LABELS[settings.mode]}`;
+  ui.backendBadgeText.textContent = settings.mode === "custom" ? "Custom" : "IssueLint";
+  ui.backendBadge.title = `Backend: ${ui.backendBadgeText.textContent}`;
+  updateActionLabels();
   updateCount();
 }
 
@@ -615,11 +624,9 @@ function syncModeFields(mode: BackendMode) {
   ui.serverUrlField.hidden = !issuelint;
   ui.apiUrlField.hidden = issuelint;
   ui.apiKeyLabel.textContent = issuelint ? "Preview access code" : "API key (optional)";
-  ui.privacyHint.textContent = mode === "quick_scan"
-    ? "Quick Scan sends the title and text to IssueLint, which asks Google Gemini to screen it. Nothing is sent in Mock mode."
-    : mode === "analyze_v2"
-      ? "Detailed Analyze sends the title and text to IssueLint for Gemini screening and, only if needed, GPT-OSS explanations. Nothing is sent in Mock mode."
-      : "Sends the page URL, title and Markdown to your endpoint. Nothing is sent in Mock mode.";
+  ui.privacyHint.textContent = issuelint
+    ? "Quick Scan sends the title and text to IssueLint for Gemini screening. Detailed Analysis adds GPT-OSS explanations when needed. Submit only non-sensitive content."
+    : "Sends the page URL, title and Markdown to your endpoint.";
 }
 
 function openSettings() {
@@ -639,23 +646,21 @@ function onSaveSettings(event: SubmitEvent) {
     serverUrl: ui.serverUrl.value.trim() || DEFAULT_SETTINGS.serverUrl,
     apiUrl: ui.apiUrl.value.trim(),
     apiKey: ui.apiKey.value.trim(),
-    mockMode: ui.mockMode.checked,
   };
   const target = resolveTarget(next);
-  const needsTarget = !next.mockMode || (isIssueLintMode(next.mode) ? true : !!next.apiUrl);
-  if (!target.ok && needsTarget) {
-    setSettingsStatus(next.mode === "custom" && !next.apiUrl ? "Enter an API URL, or keep Mock mode on." : target.error, "error");
+  if (!target.ok) {
+    setSettingsStatus(target.error, "error");
     return;
   }
-  if (!next.mockMode && isIssueLintMode(next.mode)) {
+  if (isIssueLintMode(next.mode)) {
     const codeError = checkPreviewCode(next.apiKey);
     if (codeError) {
       setSettingsStatus(codeError, "error");
       return;
     }
   }
-  // Ask for the backend origin while we still hold the click's user gesture (skipped in Mock mode).
-  const permission = target.ok && !next.mockMode ? requestOrigin(target.value.originPattern) : Promise.resolve(true);
+  // Ask for the backend origin while we still hold the click’s user gesture.
+  const permission = requestOrigin(target.value.originPattern);
 
   void (async () => {
     await saveSettings(next);
@@ -674,6 +679,30 @@ async function refreshGrantedPattern() {
     : null;
 }
 
+function updateActionLabels() {
+  ui.analyze.textContent = activeMode === "quick_scan" ? "Scanning…" : activeMode === "custom" ? "Analyzing…" : settings.mode === "custom" ? "Analyze Task" : "✦ Quick Scan";
+  ui.detailed.textContent = activeMode === "analyze_v2" ? "Analyzing…" : "◇ Detailed Analysis";
+}
+const THEME_KEY = "issuelint.clipper.theme.v1";
+function applyTheme(theme: "light" | "dark") {
+  document.documentElement.dataset.theme = theme;
+  const light = theme === "light";
+  const label = light ? "Switch to dark theme" : "Switch to light theme";
+  ui.themeToggle.title = label;
+  ui.themeToggle.setAttribute("aria-label", label);
+  ui.themeToggle.setAttribute("aria-pressed", String(light));
+}
+function initTheme() {
+  try { applyTheme(localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark"); }
+  catch { applyTheme("dark"); }
+}
+initTheme();
+ui.themeToggle.addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+  applyTheme(next);
+  try { localStorage.setItem(THEME_KEY, next); } catch { /* unavailable storage */ }
+});
+
 // ---------- Wiring ----------
 ui.reextract.addEventListener("click", () => void extract());
 ui.pick.addEventListener("click", () => void togglePicker());
@@ -684,7 +713,8 @@ document.addEventListener("keydown", (e) => {
   }
 });
 ui.copy.addEventListener("click", () => void copyMarkdown());
-ui.analyze.addEventListener("click", () => void analyzeTask());
+ui.analyze.addEventListener("click", () => void analyzeTask("quick_scan"));
+ui.detailed.addEventListener("click", () => void analyzeTask("analyze_v2"));
 ui.cancel.addEventListener("click", () => analysis?.abort());
 ui.markdown.addEventListener("input", updateCount);
 ui.settingsForm.addEventListener("submit", onSaveSettings);
@@ -693,7 +723,7 @@ ui.settingsToggle.addEventListener("click", () => {
   const open = ui.settings.hidden;
   ui.settings.hidden = !open;
   ui.settingsToggle.setAttribute("aria-expanded", String(open));
-  if (open) ui.apiUrl.focus();
+  if (open) ui.mode.focus();
 });
 ui.apiKeyReveal.addEventListener("click", () => {
   const reveal = ui.apiKey.type === "password";
