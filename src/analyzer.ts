@@ -1,5 +1,5 @@
-export type TaskType='General'|'Bug'|'Feature'|'Improvement'|'Request';
-export type Domain='Software'|'Marketing'|'Sales'|'Operations'|'Other';
+import type { TaskType, Domain } from './task-taxonomy.ts';
+export type { TaskType, Domain } from './task-taxonomy.ts';
 export type Kind='missing'|'ambiguity'|'contradiction'|'suggestion';
 export type Task={title:string;description:string;type:TaskType;domain:Domain;criteria:string;context:string;scope?:string;outcome?:string;references?:string};
 export type Finding={kind:Kind;title:string;detail:string;question?:string};
