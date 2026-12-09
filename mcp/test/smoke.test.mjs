@@ -102,7 +102,12 @@ test("boots over stdio and lists tools and the prompt", async () => {
     assert.deepEqual(tools.map((t) => t.name).sort(), ["lint_markdown", "lint_task"]);
     const lintTask = tools.find((t) => t.name === "lint_task");
     assert.deepEqual(lintTask.inputSchema.required?.sort(), ["description", "title"]);
-    assert.deepEqual(lintTask.inputSchema.properties.type.enum, ["General", "Bug", "Feature", "Improvement", "Request"]);
+    assert.deepEqual(lintTask.inputSchema.properties.type.enum, [
+      "General", "Bug", "Feature", "Improvement", "Request", "Research", "Planning", "Documentation",
+      "Technical Debt", "Testing", "Campaign", "Content Creation", "Social Media", "SEO",
+      "Outreach", "Lead Qualification", "Follow-up", "Proposal", "Procurement", "Maintenance",
+      "Process", "Audit", "Administration",
+    ]);
     assert.equal(lintTask.inputSchema.properties.title.maxLength, 180);
     assert.equal(lintTask.inputSchema.properties.description.maxLength, 6500);
     assert.equal(lintTask.annotations.readOnlyHint, true);
