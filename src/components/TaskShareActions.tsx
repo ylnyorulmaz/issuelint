@@ -43,9 +43,10 @@ export function TaskShareActions(props:{task:Task;disabled?:boolean}) {
       <For each={['md','json','txt'] as const}>{format=>
         <button type="button" disabled={!enabled()} aria-label={'Download '+format.toUpperCase()} onClick={()=>save(format)}>{format.toUpperCase()} ↓</button>
       }</For>
-      <Show when={enabled()} fallback={<button type="button" disabled>WhatsApp</button>}>
-        <a class="task-whatsapp" href={whatsappTaskUrl(props.task)} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">WhatsApp ↗</a>
-      </Show>
+      {/* Do not expose task text in DOM hrefs: session analytics may capture clicked URLs. */}
+      <button type="button" class="task-whatsapp" disabled={!enabled()} onClick={()=>{
+        if(enabled()) window.open(whatsappTaskUrl(props.task),'_blank','noopener,noreferrer');
+      }}>WhatsApp ↗</button>
     </div>
     <Show when={downloadError()}><p role="alert" class="task-share-error">Download could not be started. Try copying the task instead.</p></Show>
     <p>Copies and downloads are local. WhatsApp opens a message draft with your task; choose the recipient and send it there. Share confidential work only with authorized recipients.</p>
