@@ -1,0 +1,17 @@
+/* Build-a-task actions share the existing theme tokens in light and dark mode. */
+.task-field-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.app[data-design="minimalist"] .task-field-heading label{margin:0;min-width:0}
+.task-field-heading:has(.task-field-copy){margin:5px 0 6px}
+.app[data-design="minimalist"] .task-field-copy{flex:none;min-height:28px;padding:3px 8px;border:1px solid var(--line);border-radius:5px;background:transparent;color:var(--muted);font-size:11px;font-weight:600;text-transform:none;letter-spacing:0}
+.task-share{margin:16px 0;padding:13px;border:1px solid var(--line);border-radius:8px;background:var(--soft)}
+.task-share-heading{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;color:var(--ink);font-size:13px}
+.task-share-heading span{color:var(--muted);font-size:11px}
+.task-share-actions{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
+.app[data-design="minimalist"] .task-share-actions button,.app[data-design="minimalist"] .task-share-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font-size:12px;font-weight:650;text-transform:none;letter-spacing:0}
+.app[data-design="minimalist"] .task-share-actions .task-copy-all{background:var(--red-text);color:var(--paper);border-color:var(--red-text)}
+.app[data-design="minimalist"] .task-share-actions .task-whatsapp{color:var(--red-text)}
+.app[data-design="minimalist"] .task-share-actions button:disabled,.app[data-design="minimalist"] .task-field-copy:disabled{opacity:.45;cursor:default}
+.task-share-actions a:hover,.task-share-actions button:not(:disabled):hover,.task-field-copy:not(:disabled):hover{border-color:var(--red-text)}
+.task-share p{font-size:11px;color:var(--muted);line-height:1.5;margin:0}
+.task-share .task-share-error{color:var(--ink);margin:4px 0 8px;font-weight:650}
+@media(max-width:440px){.task-share-actions button,.task-share-actions a{flex:1 0 auto}.task-field-heading{gap:5px}.task-field-heading label{overflow-wrap:anywhere}}
