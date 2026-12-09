@@ -108,3 +108,14 @@ test("extraction does not modify the live page", async () => {
   assert.equal(await page.evaluate(() => document.body.innerHTML.length), before);
   assert.equal(await page.evaluate(() => document.querySelectorAll("nav, footer, aside").length), 3);
 });
+
+test("oversized page fails closed rather than cloning unpruned hidden content", async () => {
+  await run(ARTICLE);
+  await page.evaluate(() => {
+    const container = document.createElement("div");
+    container.style.display = "none";
+    container.innerHTML = "<span>private</span>".repeat(25001);
+    document.body.append(container);
+  });
+  await assert.rejects(page.evaluate(() => globalThis.__issuelintClipperExtract()), /CLIP_TOO_LARGE/);
+});
