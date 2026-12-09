@@ -27,6 +27,8 @@ import './styles.readability.css';
 import './styles.decision-compact.css';
 import './styles.review-wait.css';
 import './styles.quick-scan.css';
+import './styles.task-export.css';
+import { CopyTaskText, TaskShareActions } from './components/TaskShareActions';
 import { readRememberedPreviewCode, rememberPreviewCode, forgetPreviewCode } from './preview-access';
 import { logClient, newRequestId, reportClientFailure, failureCategory, type ClientStage } from './diagnostics';
 
@@ -365,17 +367,17 @@ function App() {
             <button type="button" aria-pressed={entryMode() === 'build'} class={entryMode() === 'build' ? 'active' : ''} disabled={loading()} onClick={() => chooseEntryMode('build')}>Build a task</button>
           </div>
           <Show when={entryMode() === 'paste'} fallback={<div class="build-input">
-            <label for="title">Task, ticket, to-do or brief title <span class="optional-field">(optional)</span></label>
+            <div class="task-field-heading"><label for="title">Task, ticket, to-do or brief title <span class="optional-field">(optional)</span></label><CopyTaskText label="title" value={task().title ?? ''} disabled={loading()}/></div>
             <input id="title" value={task().title} maxLength={180} disabled={loading()} placeholder="e.g. Add dark mode to web and mobile" onInput={e => edit('title', e.currentTarget.value)}/>
-            <div class="form-grid"><div><label for="domain">Area</label><select id="domain" value={task().domain} disabled={loading()} onChange={e => edit('domain', e.currentTarget.value as Domain)}><For each={DOMAINS}>{d => <option value={d}>{d}</option>}</For></select></div>
-              <div><label for="type">Task type</label><select id="type" value={task().type} disabled={loading()} onChange={e => edit('type', e.currentTarget.value as TaskType)}><For each={taskTypesForArea(task().domain)}>{t => <option value={t} selected={task().type===t}>{t}</option>}</For></select></div></div>
-            <label for="description">What needs to be done? <span class="req">*</span></label>
+            <div class="form-grid"><div><div class="task-field-heading"><label for="domain">Area</label><CopyTaskText label="area" value={task().domain ?? ''} disabled={loading()}/></div><select id="domain" value={task().domain} disabled={loading()} onChange={e => edit('domain', e.currentTarget.value as Domain)}><For each={DOMAINS}>{d => <option value={d}>{d}</option>}</For></select></div>
+              <div><div class="task-field-heading"><label for="type">Task type</label><CopyTaskText label="task type" value={task().type ?? ''} disabled={loading()}/></div><select id="type" value={task().type} disabled={loading()} onChange={e => edit('type', e.currentTarget.value as TaskType)}><For each={taskTypesForArea(task().domain)}>{t => <option value={t} selected={task().type===t}>{t}</option>}</For></select></div></div>
+            <div class="task-field-heading"><label for="description">What needs to be done? <span class="req">*</span></label><CopyTaskText label="description" value={task().description ?? ''} disabled={loading()}/></div>
             <textarea id="description" required rows={4} maxLength={6500} disabled={loading()} placeholder="Describe the requested work. A few sentences are enough." value={task().description} onInput={e => edit('description', e.currentTarget.value)}/>
-            <label for="scope">Scope / target audience <span class="optional-field">(optional)</span></label>
+            <div class="task-field-heading"><label for="scope">Scope / target audience <span class="optional-field">(optional)</span></label><CopyTaskText label="scope" value={task().scope ?? ''} disabled={loading()}/></div>
             <textarea id="scope" rows={2} maxLength={1000} disabled={loading()} placeholder="Which screens, users, work areas or deliverables are included?" value={task().scope ?? ''} onInput={e => edit('scope', e.currentTarget.value)}/>
-            <label for="outcome">Expected outcome <span class="optional-field">(optional)</span></label>
+            <div class="task-field-heading"><label for="outcome">Expected outcome <span class="optional-field">(optional)</span></label><CopyTaskText label="expected outcome" value={task().outcome ?? ''} disabled={loading()}/></div>
             <textarea id="outcome" rows={2} maxLength={1000} disabled={loading()} placeholder="What should be different when the task is complete?" value={task().outcome ?? ''} onInput={e => edit('outcome', e.currentTarget.value)}/>
-            <label for="references">References <span class="optional-field">(optional)</span></label>
+            <div class="task-field-heading"><label for="references">References <span class="optional-field">(optional)</span></label><CopyTaskText label="references" value={task().references ?? ''} disabled={loading()}/></div>
             <input id="references" maxLength={1000} disabled={loading()} placeholder="Figma, docs, ticket links or names" value={task().references ?? ''} onInput={e => edit('references', e.currentTarget.value)}/>
             <p class="build-hint">Only describe what you know. IssueLint will ask about missing decisions instead of inventing them.</p>
           </div>}>
@@ -425,12 +427,13 @@ function App() {
               <label for="references">References <span class="optional-field">(optional)</span></label>
               <input id="references" maxLength={1000} disabled={loading()} placeholder="Related documents or links" value={task().references ?? ''} onInput={e => edit('references', e.currentTarget.value)}/>
             </Show>
-            <label for="criteria">Completion / acceptance criteria</label><textarea id="criteria" rows={3} maxLength={1200} disabled={loading()} value={task().criteria} onInput={e => edit('criteria', e.currentTarget.value)}/>
-            <label for="context">Constraints and context</label><textarea id="context" rows={3} maxLength={1200} disabled={loading()} value={task().context} onInput={e => edit('context', e.currentTarget.value)}/>
+            <div class="task-field-heading"><label for="criteria">Completion / acceptance criteria</label><Show when={entryMode() === 'build'}><CopyTaskText label="acceptance criteria" value={task().criteria} disabled={loading()}/></Show></div><textarea id="criteria" rows={3} maxLength={1200} disabled={loading()} value={task().criteria} onInput={e => edit('criteria', e.currentTarget.value)}/>
+            <div class="task-field-heading"><label for="context">Constraints and context</label><Show when={entryMode() === 'build'}><CopyTaskText label="constraints and context" value={task().context} disabled={loading()}/></Show></div><textarea id="context" rows={3} maxLength={1200} disabled={loading()} value={task().context} onInput={e => edit('context', e.currentTarget.value)}/>
             <button class="optional-analyze" type="submit" disabled={!inputValid() || loading() || available()!=='private' || !decisionConfigured()}>
               {loading() ? 'Scanning…' : 'Quick Scan →'}
             </button>
           </div></Show>
+          <Show when={entryMode() === 'build'}><TaskShareActions task={task()} disabled={loading()}/></Show>
           <p class="privacy-note">Gemini Decision 1 screens the task once. Analyze v2 sends the task and those decisions to Cloudflare Workers AI for explanations. The original AI + verifier remains available to internal tests.</p>
         </form>
       </div>
