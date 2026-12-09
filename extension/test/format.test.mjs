@@ -16,5 +16,5 @@ test("character and gate labels", () => {
 });
 
 test("backend pill names", () => {
-  assert.deepEqual(["quick_scan", "analyze_v2", "custom"].map(backendLabel), ["Quick Scan", "Detailed Analyze", "Custom"]);
+  assert.deepEqual(["quick_scan", "analyze_v2", "custom"].map(backendLabel), ["Quick Scan", "Detailed Analysis", "Custom"]);
 });
