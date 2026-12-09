@@ -27,7 +27,10 @@ body {
   font: 13px/1.5 var(--sans);
   -webkit-font-smoothing: antialiased;
   min-width: 300px;
-  padding-bottom: 16px;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 [hidden] { display: none !important; }
 h2, h3, h4, p { margin: 0; }
@@ -177,7 +180,7 @@ textarea[readonly] { opacity: .7; }
 .btn-primary:disabled { background: var(--border-strong); border-color: var(--border-strong); color: var(--text-secondary); opacity: 1; }
 .btn-block { flex: 1; height: 40px; font-size: 13px; letter-spacing: .01em; }
 .btn.is-busy { cursor: progress; }
-.analyze-bar { display: flex; gap: 8px; position: sticky; bottom: 10px; z-index: 1; }
+.analyze-bar { display: flex; gap: 8px; flex: none; padding: 10px 14px 12px; background: var(--bg-page); border-top: 1px solid var(--border-subtle); }
 .analyze-bar .btn-ghost { background: var(--bg-page); }
 
 /* Notice */
@@ -330,3 +333,20 @@ blockquote {
 .data-consent a { color: var(--accent-sage); text-decoration: underline; }
 .consent-label { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; }
 .consent-label input { flex: none; margin-top: 3px; accent-color: var(--accent-sage); }
+
+/* Actions occupy their own viewport space; no sticky overlay over consent or findings. */
+.topbar { flex: none; position: static; }
+.panel-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-bottom: 16px; scroll-padding-block: 12px; }
+.consent-details { display: grid; gap: 9px; }
+.consent-toggle { display: flex; align-items: center; gap: 9px; width: 100%; padding: 0; text-align: left; border: 0; background: transparent; color: var(--text-primary); font: 600 12px/1.4 var(--sans); cursor: pointer; }
+.consent-check { color: var(--status-clear); font-size: 15px; }
+.consent-subtitle { display: block; color: var(--text-secondary); font-size: 11px; font-weight: 400; }
+.consent-chevron { margin-left: auto; color: var(--text-secondary); font-size: 17px; }
+.consent-toggle[aria-expanded="true"] .consent-chevron { transform: rotate(180deg); }
+.data-consent:has(.consent-toggle:not([hidden])) { padding: 10px 14px; }
+.raw-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.raw-row .raw { flex: 1 1 100%; min-width: 0; }
+.raw-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.raw-copy { font-size: 10px; padding: 5px 8px; }
+.raw pre { white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+@media (max-height: 320px) { .analyze-bar { flex-direction: row; flex-wrap: wrap; padding-block: 6px; gap: 4px; } .analyze-bar .btn-block { flex: 1; min-width: 120px; width: auto; } }

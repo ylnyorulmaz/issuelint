@@ -26,6 +26,9 @@ const ui = {
   settings: $<HTMLElement>("settings"),
   backendField: $<HTMLElement>("backend-field"),
   consent: $<HTMLInputElement>("data-consent"),
+  consentToggle: $<HTMLButtonElement>("consent-toggle"),
+  consentDetails: $<HTMLElement>("consent-details"),
+  consentHeading: $<HTMLElement>("data-heading"),
   disclosure: $<HTMLElement>("data-disclosure"),
   consentStatus: $<HTMLElement>("consent-status"),
   resetConsent: $<HTMLButtonElement>("reset-consent"),
@@ -80,6 +83,8 @@ function h<K extends keyof HTMLElementTagNameMap>(
 let settings: Settings = { ...DEFAULT_SETTINGS };
 let ready = false;
 let acceptedScope: string | null = null;
+let consentExpanded = true;
+let lastConsentGranted = false;
 /** Origin pattern Chrome has already granted for the current backend, if any. */
 let grantedPattern: string | null = null;
 let extraction: ExtractionResult | null = null;
@@ -530,9 +535,29 @@ function renderScorecard(card: Scorecard, raw: unknown) {
       ? "Gemini confidence is not a task quality score. No issue flagged does not prove correctness. Detailed Analysis adds explanations."
       : "Gemini alone decides the gates. GPT-OSS only explains; it cannot change a decision. No issue flagged does not prove correctness." }));
   }
-  parts.push(h("details", { class: "raw" },
-    h("summary", { text: "Raw response" }),
-    h("pre", { class: "mono", text: JSON.stringify(raw, null, 2).slice(0, 50_000) })));
+  const rawText = JSON.stringify(raw, null, 2);
+  const rawPre = h("pre", { class: "mono", text: rawText });
+  const rawDetails = h("details", { class: "raw" }, h("summary", { text: "Raw response" }), rawPre);
+  const copyStatus = h("span", { class: "status-text", attrs: { role: "status" } });
+  const copyRaw = h("button", { class: "btn btn-small raw-copy", text: "Copy raw response", attrs: { type: "button" } });
+  copyRaw.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(rawText);
+      flash(copyStatus, "Copied");
+    } catch {
+      // No additional clipboard permission: reveal and select the full JSON for manual copying.
+      rawDetails.open = true;
+      const selection = window.getSelection();
+      if (selection) {
+        const range = document.createRange();
+        range.selectNodeContents(rawPre);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        flash(copyStatus, "Press Ctrl/Cmd+C");
+      } else flash(copyStatus, "Select the JSON to copy");
+    }
+  });
+  parts.push(h("div", { class: "raw-row" }, h("div", { class: "raw-actions" }, copyRaw, copyStatus), rawDetails));
   ui.results.hidden = false;
   ui.results.replaceChildren(...parts.filter((p): p is Node => !!p));
 }
@@ -738,16 +763,35 @@ function syncConsent() {
     ? "When you analyze, the page URL, title and edited text are sent to your custom endpoint: " + settings.apiUrl + ". Review that operator’s data policy before sending."
     : "When you analyze, the title and edited task text are sent to " + settings.serverUrl + " and Google Gemini. Detailed Analysis may also use Cloudflare Workers AI. Remove confidential and personal information before sending.";
   ui.consent.checked = acceptedScope === currentScope();
+  if (!ui.consent.checked) consentExpanded = true;
+  else if (!lastConsentGranted) consentExpanded = false;
+  lastConsentGranted = ui.consent.checked;
+  syncConsentLayout();
   ui.consent.disabled = !ready || !!analysis;
   ui.consentStatus.textContent = ui.consent.checked ? "Consent recorded on this device. Reset it in Settings." : "Required before analysis. No task is sent until you choose an analysis action.";
 }
+function syncConsentLayout() {
+  const granted = consentGranted();
+  ui.consentToggle.hidden = !granted;
+  ui.consentHeading.hidden = granted;
+  ui.consentDetails.hidden = granted && !consentExpanded;
+  ui.consentToggle.setAttribute("aria-expanded", String(granted && consentExpanded));
+}
+ui.consentToggle.addEventListener("click", () => {
+  if (!consentGranted()) return;
+  consentExpanded = !consentExpanded;
+  syncConsentLayout();
+});
 function storeConsent(scope: string | null) {
   acceptedScope = scope;
   try { if (scope) localStorage.setItem(CONSENT_KEY, scope); else localStorage.removeItem(CONSENT_KEY); } catch { /* memory-only consent */ }
   syncConsent();
   updateCount();
 }
-ui.consent.addEventListener("change", () => storeConsent(ui.consent.checked ? currentScope() : null));
+ui.consent.addEventListener("change", () => {
+  storeConsent(ui.consent.checked ? currentScope() : null);
+  if (consentGranted()) ui.consentToggle.focus();
+});
 ui.resetConsent.addEventListener("click", () => { if (!analysis && !requestingPermission) storeConsent(null); });
 ui.forgetCode.addEventListener("click", () => {
   if (!ready || analysis || requestingPermission) return;

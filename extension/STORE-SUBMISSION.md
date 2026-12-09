@@ -1,4 +1,4 @@
-# Chrome Web Store submission gate — IssueLint Clipper v0.2.2
+# Chrome Web Store submission gate — IssueLint Clipper v0.2.3
 
 Use the tested ZIP from the Clipper CI workflow, not dist-dev. Store single purpose: extract task text on user request and evaluate task readiness. No monitoring, browsing-history collection, remote code, or automatic submission.
 
