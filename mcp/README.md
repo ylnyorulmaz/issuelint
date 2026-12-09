@@ -1,5 +1,7 @@
 # issuelint-mcp
 
+Before using the private preview, review the [Terms of Service](https://issuelint.com/legal/#terms) and [Privacy Policy](https://issuelint.com/legal/#privacy). Submit only synthetic or non-sensitive work descriptions; live reviews send content to external AI services. The homepage acknowledgment checkbox does not change this client's authentication contract.
+
 ## Remote MCP (recommended after deployment)
 
 Connect directly to `https://issuelint.com/mcp` using Streamable HTTP. No local clone, Node.js or npm installation is needed for HTTP-capable clients. Send `Authorization: Bearer <your private preview code>` on every request; do not put the code in the URL. This is private preview authentication, not OAuth. Clients that require OAuth-only discovery are not supported yet. The endpoint is stateless and does not support legacy SSE sessions, server-initiated messages or background jobs.
