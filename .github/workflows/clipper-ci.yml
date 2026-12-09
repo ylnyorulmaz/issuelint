@@ -27,7 +27,10 @@ jobs:
           cache-dependency-path: extension/package-lock.json
       - run: npm ci
       - run: npm run build
+      - run: npm run build:dev
       - run: npm test
+      - name: Runtime dependency security audit
+        run: npm audit --omit=dev --audit-level=high
       - name: Install isolated test-only browser tooling
         run: npm install --no-save --package-lock=false playwright@1.56.1
       - name: Install Chromium
@@ -36,17 +39,17 @@ jobs:
         run: npm run test:e2e
       - name: Validate package and create ZIP
         run: |
-          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const m=JSON.parse(fs.readFileSync("dist/manifest.json"));const p=JSON.parse(fs.readFileSync("package.json"));assert.equal(m.version,p.version);assert.equal(m.manifest_version,3);assert.equal(m.host_permissions,undefined);assert.deepEqual(m.permissions,["activeTab","scripting","sidePanel","storage"]);for(const f of ["content.js",m.background.service_worker,m.side_panel.default_path,...Object.values(m.icons)])assert.ok(fs.existsSync("dist/"+f),f);'
+          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const m=JSON.parse(fs.readFileSync("dist/manifest.json"));const p=JSON.parse(fs.readFileSync("package.json"));assert.equal(m.version,p.version);assert.equal(m.manifest_version,3);assert.equal(m.host_permissions,undefined);assert.deepEqual(m.optional_host_permissions,["https://issuelint.com/*"]);assert.match(m.content_security_policy.extension_pages,/connect-src https:\/\/issuelint\.com;/);assert.deepEqual(m.permissions,["activeTab","scripting","sidePanel","storage"]);for(const f of ["content.js",m.background.service_worker,m.side_panel.default_path,...Object.values(m.icons)])assert.ok(fs.existsSync("dist/"+f),f);'
           npm run zip
-          mv issuelint-clipper.zip issuelint-clipper-v0.2.1.zip
-          unzip -t issuelint-clipper-v0.2.1.zip
-          sha256sum issuelint-clipper-v0.2.1.zip > issuelint-clipper-v0.2.1.zip.sha256
+          mv issuelint-clipper.zip issuelint-clipper-v0.2.2.zip
+          unzip -t issuelint-clipper-v0.2.2.zip
+          sha256sum issuelint-clipper-v0.2.2.zip > issuelint-clipper-v0.2.2.zip.sha256
       - name: Upload tested private-preview package
         uses: actions/upload-artifact@v4
         with:
-          name: issuelint-clipper-v0.2.1
+          name: issuelint-clipper-v0.2.2
           path: |
-            extension/issuelint-clipper-v0.2.1.zip
-            extension/issuelint-clipper-v0.2.1.zip.sha256
+            extension/issuelint-clipper-v0.2.2.zip
+            extension/issuelint-clipper-v0.2.2.zip.sha256
           if-no-files-found: error
           retention-days: 30
