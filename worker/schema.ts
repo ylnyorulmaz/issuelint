@@ -1,6 +1,6 @@
 /** Validated public API contract. No dependencies and no platform-specific logic. */
-export const TASK_TYPES = ["General", "Bug", "Feature", "Improvement", "Request"] as const;
-export const DOMAINS = ["Software", "Marketing", "Sales", "Operations", "Other"] as const;
+import { TASK_TYPES, DOMAINS } from "../src/task-taxonomy.ts";
+export { TASK_TYPES, DOMAINS };
 export const KINDS = ["missing", "ambiguity", "contradiction", "suggestion"] as const;
 export const SEVERITIES = ["critical", "important", "suggestion"] as const;
 export const STATUSES = ["ready", "needs_clarification", "blocked"] as const;
