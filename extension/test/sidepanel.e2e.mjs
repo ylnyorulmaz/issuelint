@@ -12,6 +12,7 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 let temp, context, server, panel, base;
 const calls = [];
 let failExplanation = false;
+let largeRaw = false;
 const errors = [];
 const token = "test-preview-code-not-a-real-secret";
 before(async () => {
@@ -20,7 +21,7 @@ before(async () => {
   await cp(new URL("../dist-dev/", import.meta.url), extension, { recursive: true });
   const manifestPath = join(extension, "manifest.json");
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-  assert.equal(manifest.version, "0.2.2");
+  assert.equal(manifest.version, "0.2.3");
   assert.equal(manifest.host_permissions, undefined);
   manifest.host_permissions = ["http://127.0.0.1/*"];
   await writeFile(manifestPath, JSON.stringify(manifest));
@@ -35,7 +36,7 @@ before(async () => {
     const scan = req.url === "/api/quick-scan";
     const explain = req.url === "/api/explain-scan";
     res.writeHead(scan || (explain && !failExplanation) ? 200 : 502, cors);
-    res.end(JSON.stringify(scan ? MOCK_QUICK_SCAN : explain && !failExplanation
+    res.end(JSON.stringify(scan ? (largeRaw ? { ...MOCK_QUICK_SCAN, diagnostic_fixture: "x".repeat(51000) } : MOCK_QUICK_SCAN) : explain && !failExplanation
       ? MOCK_DECISION.explanation : { error: "TEST_UNAVAILABLE", message: "Test failure" }));
   });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
@@ -64,7 +65,7 @@ async function configure(mode, mockMode = false) {
   await panel.waitForFunction(() => document.getElementById("backend-badge-text").textContent.length > 0 &&
     !document.getElementById("reextract").disabled);
   await panel.locator("#markdown").fill("Edited task description for browser test.");
-  await panel.locator("#data-consent").check();
+  if (!(await panel.locator("#data-consent").isChecked())) await panel.locator("#data-consent").check();
   await panel.locator(mode === "analyze_v2" ? "#analyze-detailed" : "#analyze").click();
   await panel.locator("#results .gates").waitFor({ state: "visible" });
 }
@@ -197,4 +198,76 @@ test("store build rejects stale custom endpoint and starts without consent", asy
     await page.locator("#analyze").click();
     assert.match(await page.locator("#notice-text").innerText(), /Enter your IssueLint preview access code/);
   } finally { await storeContext.close(); }
+});
+
+test("consent compacts after acceptance, expands on demand, and reopens on revocation", async () => {
+  calls.length = 0;
+  await panel.locator("#settings-toggle").click();
+  await panel.locator("#reset-consent").click();
+  await panel.locator("#settings-toggle").click();
+  await panel.locator("#markdown").fill("A normal task description.");
+  assert.equal(await panel.locator("#consent-details").isVisible(), true);
+  assert.equal(await panel.locator("#consent-toggle").isVisible(), false);
+  await panel.locator("#data-consent").check();
+  assert.equal(await panel.locator("#consent-details").isVisible(), false);
+  assert.equal(await panel.locator("#consent-toggle").getAttribute("aria-expanded"), "false");
+  await panel.locator("#consent-toggle").click();
+  assert.equal(await panel.locator("#consent-details").isVisible(), true);
+  assert.equal(await panel.locator("#consent-toggle").getAttribute("aria-expanded"), "true");
+  // Ensure the footer cannot cover the disclosure at narrow or short viewport sizes.
+  for (const viewport of [{width:340,height:800},{width:300,height:520},{width:320,height:300}]) {
+    await panel.setViewportSize(viewport);
+    await panel.locator("#consent-status").scrollIntoViewIfNeeded();
+    const bounds = await panel.evaluate(() => {
+      const rect = id => document.querySelector(id).getBoundingClientRect();
+      return { scrollBottom: rect("#panel-scroll").bottom, footerTop: rect(".analyze-bar").top,
+        footerBottom: rect(".analyze-bar").bottom, consentBottom: rect("#consent-status").bottom, height: innerHeight };
+    });
+    assert.ok(bounds.scrollBottom <= bounds.footerTop + 1);
+    assert.ok(bounds.footerBottom <= bounds.height + 1);
+    assert.ok(bounds.consentBottom <= bounds.footerTop + 1);
+  }
+  await panel.setViewportSize({width:340,height:800});
+  await panel.locator("#data-consent").uncheck();
+  assert.equal(await panel.locator("#consent-details").isVisible(), true);
+  assert.equal(await panel.locator("#analyze").isDisabled(), true);
+  assert.equal(await panel.locator("#analyze-detailed").isDisabled(), true);
+  assert.equal(calls.length, 0);
+  await panel.locator("#data-consent").check();
+  await panel.reload();
+  await panel.waitForFunction(() => !document.getElementById("data-consent").disabled);
+  assert.equal(await panel.locator("#consent-toggle").isVisible(), true);
+  assert.equal(await panel.locator("#consent-details").isVisible(), false);
+});
+test("copy raw response copies complete JSON without a new request, even over 50000 characters", async () => {
+  calls.length = 0;
+  largeRaw = true;
+  try {
+    await configure("quick_scan");
+    assert.equal(calls.length, 1);
+    await panel.evaluate(() => {
+      Object.defineProperty(navigator, "clipboard", { configurable:true, value:{
+        writeText: async text => { window.__copiedRaw = text; }
+      }});
+    });
+    assert.equal(await panel.locator("#results .raw").getAttribute("open"), null);
+    await panel.getByRole("button", {name:"Copy raw response", exact:true}).click();
+    await panel.waitForFunction(() => typeof window.__copiedRaw === "string");
+    const copied = await panel.evaluate(() => window.__copiedRaw);
+    assert.equal(JSON.parse(copied).diagnostic_fixture.length, 51000);
+    assert.equal(JSON.parse(copied).scan.checked, 11);
+    assert.match(await panel.locator(".raw-actions").innerText(), /Copied/);
+    assert.equal(calls.length, 1);
+    assert.equal(await panel.locator("#results .raw").getAttribute("open"), null);
+    await panel.evaluate(() => {
+      Object.defineProperty(navigator, "clipboard", { configurable:true, value:{
+        writeText: async () => { throw new Error("Clipboard denied"); }
+      }});
+    });
+    await panel.getByRole("button", {name:"Copy raw response", exact:true}).click();
+    await panel.waitForFunction(() => document.querySelector("#results .raw").open);
+    assert.equal(await panel.evaluate(() => window.getSelection().toString()), copied);
+    assert.equal(calls.length, 1);
+    assert.deepEqual(errors, []);
+  } finally { largeRaw = false; }
 });
