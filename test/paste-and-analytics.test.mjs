@@ -135,3 +135,27 @@ test('new types reach Worker and MCP without changing legacy or Clipper defaults
   assert.equal(parseTask(clip.value).type,'General');
   assert.equal(parseTask(clip.value).domain,'Other');
 });
+
+test('homepage legal acknowledgment is unchecked, required and gates all review entry points',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const source=await readFile(new URL('../src/index.tsx',import.meta.url),'utf8');
+  assert.match(source,/\[legalAccepted, setLegalAccepted\] = createSignal\(false\)/);
+  assert.match(source,/<input id="legal-accepted"[^>]*type="checkbox" required checked=\{legalAccepted\(\)\}/);
+  assert.match(source,/const inputValid = \(\) => legalAccepted\(\) && reviewInputValid\(task\(\)\)/);
+  assert.match(source,/async function showScan[^\n]*\n\s*if\(!legalAccepted\(\)\|\|loading\(\)/);
+  assert.match(source,/async function runAI\(\) \{\n\s*if \(!legalAccepted\(\) \|\| loading\(\)/);
+  assert.match(source,/href="\/legal\/#terms"/);
+  assert.match(source,/href="\/legal\/#privacy"/);
+  assert.match(source,/onClick=\{\(\) => void runDecision\(\)\}>◇ Detailed Analysis/);
+  assert.doesNotMatch(source,/onClick=\{\(\) => void runDecision\(\)\}>◇ Analyze v2/);
+  assert.match(source,/Optional analytics consent is separate/);
+});
+test('legal disclosure is a public static page with distinct terms and privacy sections',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const page=await readFile(new URL('../public/legal/index.html',import.meta.url),'utf8');
+  const sitemap=await readFile(new URL('../public/sitemap.xml',import.meta.url),'utf8');
+  for(const id of ['terms','privacy','providers','rights','contact'])assert.ok(page.includes('id="'+id+'"'));
+  for(const name of ['Cloudflare','Google Gemini','SayGM','Microsoft Clarity','WhatsApp'])assert.ok(page.includes(name));
+  assert.ok(page.includes('yorulmazyln@gmail.com'));
+  assert.ok(sitemap.includes('https://issuelint.com/legal/'));
+});

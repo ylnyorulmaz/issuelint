@@ -1,5 +1,7 @@
 # IssueLint Clipper (Chrome extension, Manifest V3)
 
+Before using the private preview, review the [Terms of Service](https://issuelint.com/legal/#terms) and [Privacy Policy](https://issuelint.com/legal/#privacy). Submit only synthetic or non-sensitive work descriptions; live reviews send content to external AI services. The homepage acknowledgment checkbox does not change this client's authentication contract.
+
 Clip clean Markdown from the active tab (including Jira, Linear, Trello, Rally, Monday, Asana and GitHub
 pages you are already logged into), edit it, send it to a task-readiness API, and read the scorecard in
 Chrome's side panel.

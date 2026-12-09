@@ -173,7 +173,7 @@ A single root problem can surface across dimensions. Future quality work should 
 - Public request rate limits, user quotas/credits, billing or payments.
 - Automated model quality grading against human adjudicated ground truth.
 - Guaranteed one-second response, uptime or accuracy SLA.
-- A finished public privacy policy, provider terms review, enterprise security assurances or public beta authorization.
+- A legally reviewed privacy policy, verified provider contract/retention/transfer settings, enterprise security assurances or public beta authorization. A private-preview terms and privacy disclosure is provided at /legal/; review it before wider distribution.
 
 The list above reflects the repository; it is **not** a promise to build all items.
 
