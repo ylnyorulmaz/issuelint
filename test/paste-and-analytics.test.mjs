@@ -89,3 +89,49 @@ test('visible optional title overrides first pasted line; description alone rema
   assert.equal(prepareReviewTask(task).title,'Add dark mode to web and mobile.');
   assert.ok(reviewInputValid(task));
 });
+
+import { DOMAINS, TASK_TYPES, taskTypesForArea, taskTypeForArea } from '../src/task-taxonomy.ts';
+import { parseTask, ValidationError, TASK_TYPES as WORKER_TYPES } from '../worker/schema.ts';
+import { TASK_TYPES as MCP_TYPES, DOMAINS as MCP_DOMAINS, lintTaskShape, taskFromInput } from '../mcp/src/task.ts';
+import { buildIssueLintTask } from '../extension/src/lib/issuelint.ts';
+
+test('area filters task types while shared types remain available',()=>{
+  const expected={
+    Software:['Bug','Feature','Technical Debt','Testing'],
+    Marketing:['Campaign','Content Creation','Social Media','SEO'],
+    Sales:['Outreach','Lead Qualification','Follow-up','Proposal'],
+    Operations:['Procurement','Maintenance','Process','Audit'],
+    Other:['Administration']
+  };
+  const common=['General','Request','Improvement','Research','Planning','Documentation'];
+  for(const area of DOMAINS){
+    assert.deepEqual(taskTypesForArea(area),[...common,...expected[area]]);
+    assert.equal(new Set(taskTypesForArea(area)).size,taskTypesForArea(area).length);
+    assert.ok(taskTypesForArea(area).every(t=>TASK_TYPES.includes(t)));
+    assert.equal(taskTypeForArea(area,'Research'),'Research');
+    assert.equal(taskTypeForArea(area,expected[area][0]),expected[area][0]);
+    if(area!=='Software') assert.equal(taskTypeForArea(area,'Bug'),'General');
+  }
+  assert.equal(taskTypeForArea('Sales','Campaign'),'General');
+  assert.equal(taskTypeForArea('Marketing','Content Creation'),'Content Creation');
+  assert.deepEqual(new Set(DOMAINS.flatMap(taskTypesForArea)),new Set(TASK_TYPES));
+});
+test('new types reach Worker and MCP without changing legacy or Clipper defaults',()=>{
+  assert.deepEqual(WORKER_TYPES,TASK_TYPES);
+  assert.deepEqual(MCP_TYPES,TASK_TYPES);
+  assert.deepEqual(MCP_DOMAINS,DOMAINS);
+  const base={title:'Prepare campaign',description:'Draft three posts.',criteria:'',context:''};
+  for(const area of DOMAINS) for(const type of taskTypesForArea(area)){
+    const input={...base,type,domain:area};
+    assert.equal(parseTask(input).type,type);
+    assert.equal(lintTaskShape.type.parse(type),type);
+    assert.equal(parseTask(taskFromInput(input)).domain,area);
+    assert.equal(prepareReviewTask(input).type,type);
+  }
+  assert.equal(parseTask({...base,type:'Bug',domain:'Marketing'}).type,'Bug');
+  assert.throws(()=>parseTask({...base,type:'Unknown type',domain:'Marketing'}),ValidationError);
+  const clip=buildIssueLintTask('Prepare campaign','Draft three posts.');
+  assert.equal(clip.ok,true);
+  assert.equal(parseTask(clip.value).type,'General');
+  assert.equal(parseTask(clip.value).domain,'Other');
+});
