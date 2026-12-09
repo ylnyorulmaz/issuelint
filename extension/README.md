@@ -10,7 +10,7 @@ This folder is a self-contained package. It does not change the IssueLint web ap
 
 ## Build and load
 
-Private preview version **0.2.2**. Requires Node.js >= 22.23.0 and Chrome 116+ for use (modern Chromium for tests).
+Private preview version **0.2.3**. Requires Node.js >= 22.23.0 and Chrome 116+ for use (modern Chromium for tests).
 
 ```bash
 cd extension
@@ -58,7 +58,7 @@ built extension with a local test origin pre-granted; the shipped manifest retai
 Tests use local fixture responses, not real preview credentials or live AI calls.
 
 The path-scoped **Clipper build, test and package** GitHub Actions workflow produces
-`issuelint-clipper-v0.2.2.zip` and its SHA-256 checksum after build, unit and Chromium tests pass.
+`issuelint-clipper-v0.2.3.zip` and its SHA-256 checksum after build, unit and Chromium tests pass.
 Download the workflow artifact, unzip the package into a folder, then Load unpacked in Chrome.
 For an existing unpacked install, rebuild or replace files in its existing directory and click Reload.
 The package is not automatically published to the Chrome Web Store.
@@ -216,3 +216,5 @@ extension/
     lib/                 IssueLint request mapping, api client, URL checks, settings, scorecard normalizer, fixed-decision review orchestration, mock data, Markdown cleanup
   test/                  node:test unit tests + Playwright extraction and picker tests
 ```
+
+Consent details expand before agreement and collapse to an accessible summary after agreement. Expand the summary to review or revoke consent; Settings still offers Reset data consent. The action footer occupies reserved viewport space. Copy raw response copies the entire formatted JSON locally without another request or additional Chrome permission.

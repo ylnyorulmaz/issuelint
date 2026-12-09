@@ -35,6 +35,7 @@
       </div>
     </header>
 
+    <div id="panel-scroll" class="panel-scroll">
     <div class="subbar">
       <span class="kicker">Clip → Review</span>
       <span id="backend-badge" class="pill"><i class="dot"></i><span id="backend-badge-text"></span></span>
@@ -119,19 +120,22 @@
 
       <section class="card data-consent" aria-labelledby="data-heading">
         <h2 id="data-heading" class="kicker">Data &amp; privacy</h2>
+        <button id="consent-toggle" class="consent-toggle" type="button" hidden aria-expanded="false" aria-controls="consent-details"><span aria-hidden="true" class="consent-check">✓</span><span>Data consent recorded<span class="consent-subtitle">Terms &amp; Privacy</span></span><span class="consent-chevron" aria-hidden="true">⌄</span></button>
+        <div id="consent-details" class="consent-details">
         <p id="data-disclosure">When you analyze, the extracted title and edited task text are sent to IssueLint and Google Gemini. Detailed Analysis may also use Cloudflare Workers AI. Remove confidential and personal information before sending.</p>
         <p><a href="https://issuelint.com/legal/#terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> · <a href="https://issuelint.com/legal/#privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a></p>
         <label class="consent-label"><input id="data-consent" type="checkbox" required disabled/> <span>I agree to the Terms of Service, acknowledge the Privacy Policy, and consent to the described data transfer when I choose to analyze.</span></label>
         <p id="consent-status" class="hint" role="status"></p>
+        </div>
       </section>
-      <div class="analyze-bar">
+      <section id="results" class="card results" hidden aria-live="polite" aria-busy="false" aria-label="Review and findings"></section>
+    </main>
+    </div>
+          <div class="analyze-bar" role="group" aria-label="Analysis actions">
         <button id="analyze" class="btn btn-primary btn-block" type="button" disabled>✦ Quick Scan</button>
         <button id="analyze-detailed" class="btn btn-secondary btn-block" type="button" disabled>◇ Detailed Analysis</button>
         <button id="cancel" class="btn btn-ghost" type="button" hidden>Cancel</button>
       </div>
-
-      <section id="results" class="card results" hidden aria-live="polite" aria-busy="false" aria-label="Review and findings"></section>
-    </main>
 
     <script type="module" src="./sidepanel.ts"></script>
   </body>
