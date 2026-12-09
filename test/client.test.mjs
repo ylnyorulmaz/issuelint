@@ -517,7 +517,7 @@ test('public About page is static, crawlable and has canonical metadata and real
   assert.match(about,/<h1 id="about-heading">/);
   assert.match(about,/What does IssueLint check\?/);
   assert.match(about,/Quick Scan/);
-  assert.match(about,/Analyze v2/);
+  assert.match(about,/Detailed Analysis/);
   assert.match(about,/not a substitute|not that the task is guaranteed correct/i);
   assert.match(about,/mailto:yorulmazyln@gmail\.com/);
   assert.match(about,/https:\/\/ylnyorulmaz\.com/);
@@ -577,7 +577,8 @@ test('static SEO guide and public page metadata are crawlable, unique and linked
     assert.equal(JSON.parse(ld)['@context'],'https://schema.org');
   }
   assert.equal(new Set(titles).size,5,'unique public titles');
-  assert.equal((sitemap.match(/<loc>/g)||[]).length,5);
+  assert.match(sitemap,/<loc>https:\/\/issuelint\.com\/legal\/<\/loc>/);
+  assert.equal((sitemap.match(/<loc>/g)||[]).length,pages.length+1);
   assert.match(robots,/Disallow: \/admin/);
   assert.doesNotMatch(sitemap,/\/admin|\/api\//);
   assert.match(guide,/<article class="guide-article">/);
