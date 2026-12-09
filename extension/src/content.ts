@@ -21,15 +21,15 @@ const MAX_PRUNE_ELEMENTS = 25_000;
 /** Elements that never carry task content. */
 const NOISE_SELECTOR = [
   "script", "style", "noscript", "template", "iframe", "object", "embed", "canvas", "svg",
-  "link", "meta", "button", "select", "[hidden]", '[role="toolbar"]', '[role="menu"]',
+  "link", "meta", "button", "select", "[hidden]", "[aria-hidden=\"true\"]", '[role="toolbar"]', '[role="menu"]',
   '[role="menubar"]', '[role="tooltip"]', '[role="tablist"]', '[role="progressbar"]',
   'input:not([type="checkbox"])',
 ].join(",");
 
 function isHidden(el: Element): boolean {
-  if (!(el instanceof HTMLElement) || el instanceof HTMLDetailsElement) return false;
+  if (!(el instanceof HTMLElement)) return false;
   const style = getComputedStyle(el);
-  return style.display === "none" || (style.visibility === "hidden" && style.display !== "contents");
+  return el.hidden || el.getAttribute("aria-hidden") === "true" || style.opacity === "0" || style.display === "none" || (style.visibility === "hidden" && style.display !== "contents");
 }
 
 /** Clones `root`, dropping subtrees that are not rendered on the live page (closed menus, templates, etc.). */
@@ -38,13 +38,13 @@ function cloneRendered<T extends Node>(root: T, liveRoot: Element): T {
   const cloneRoot = clone instanceof Document ? clone.documentElement : (clone as unknown as Element);
   const live = liveRoot.querySelectorAll("*");
   const copy = cloneRoot.querySelectorAll("*");
-  if (live.length !== copy.length || live.length > MAX_PRUNE_ELEMENTS) return clone;
+  if (live.length !== copy.length || live.length > MAX_PRUNE_ELEMENTS) throw new Error("CLIP_TOO_LARGE");
   const remove: Element[] = [];
   let skip: Element | null = null;
   for (let i = 0; i < live.length; i++) {
     const el = live[i];
     if (skip && skip.contains(el)) continue;
-    if (isHidden(el)) {
+    if (isHidden(el) || (el.parentElement instanceof HTMLDetailsElement && !el.parentElement.open && el.tagName !== "SUMMARY")) {
       remove.push(copy[i]);
       skip = el;
     }
@@ -329,7 +329,8 @@ g.__issuelintClipperPicker = {
 const runtime = typeof chrome !== "undefined" ? chrome.runtime : undefined;
 if (runtime?.onMessage && !g.__issuelintClipperListening) {
   g.__issuelintClipperListening = true;
-  runtime.onMessage.addListener((message: PickerCommand, _sender, sendResponse) => {
+  runtime.onMessage.addListener((message: PickerCommand, sender, sendResponse) => {
+    if (sender.id !== runtime.id || sender.tab || (sender.url && sender.url !== runtime.getURL("sidepanel.html"))) return false;
     if (message?.type === "START_ELEMENT_PICKER") {
       (g as { __issuelintClipperStartForPanel?: () => void }).__issuelintClipperStartForPanel?.();
       sendResponse({ ok: true });
