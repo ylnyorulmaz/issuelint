@@ -165,7 +165,7 @@ A minimal compatible API request is:
 }
 ```
 
-Optionally include `scope`, `outcome` and `references`; the UI can also populate criteria and context. Types: `General`, `Bug`, `Feature`, `Improvement`, `Request`. Domains: `Software`, `Marketing`, `Sales`, `Operations`, `Other`. The API requires a nonempty `title`; the **browser** derives one when a user leaves it blank. Total task text is limited to **8,000 characters**; description is capped at **6,500**, title at **180**; see `worker/schema.ts` for per-field caps.
+Optionally include `scope`, `outcome` and `references`; the UI can also populate criteria and context. Task types are defined in `src/task-taxonomy.ts`: common General, Request, Improvement, Research, Planning, Documentation; Software Bug, Feature, Technical Debt, Testing; Marketing Campaign, Content Creation, Social Media, SEO; Sales Outreach, Lead Qualification, Follow-up, Proposal; Operations Procurement, Maintenance, Process, Audit; Other Administration. In the Web form, select Area first and choose a relevant Task Type; incompatible types reset to General. Existing API clients may still send any known type with any valid domain. Domains: `Software`, `Marketing`, `Sales`, `Operations`, `Other`. The API requires a nonempty `title`; the **browser** derives one when a user leaves it blank. Total task text is limited to **8,000 characters**; description is capped at **6,500**, title at **180**; see `worker/schema.ts` for per-field caps.
 
 ### Quick Scan response shape
 
