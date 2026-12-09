@@ -38,6 +38,7 @@ A local **demo review** is also available when requested. Demo output is illustr
 
 - **Paste existing task:** Paste one paragraph or a complete ticket into the description field. The title is visible and **optional**; if blank, the client derives a title from the first nonempty description line (up to 120 characters) before submitting to the API. All further details are optional.
 - **Build a task:** Compose a title, description, type/domain, and optionally scope, intended outcome, references, completion criteria and context. Do not demand unnecessary ceremony for small tasks.
+  - Copy any populated field, copy the current draft as Markdown, download `.md`, `.json`, or `.txt`, or open WhatsApp (`wa.me`) with the full plain-text task prefilled. Choose the recipient and send manually. Exports use only the nine task fields; access codes, review results and other application state are excluded. Copy and download require neither AI nor a preview code. WhatsApp is an external sharing action; share confidential tasks only with authorized recipients.
 - **Example tasks:** Predefined examples help users explore behavior; loading one does not automatically call an AI provider.
 - **Private preview code:** A visitor must supply the valid `PREVIEW_TOKEN` to use live AI. A manually entered code can be remembered in that browser (see Security). No self-service public signup exists.
 
