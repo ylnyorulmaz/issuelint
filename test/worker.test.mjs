@@ -1084,3 +1084,28 @@ test("dedicated benchmark Bearer authorizes only Quick Scan and preserves existi
     assert.equal(calls.length,0);
   } finally {globalThis.fetch=original;}
 });
+
+ test("store reviewer credential is optional, revocable and limited to the two extension analysis routes", async () => {
+  const reviewer = "test-only-store-reviewer-secret-123";
+  const {env}=makeEnv({STORE_REVIEWER_TOKEN:reviewer,GEMINI_API_KEY:"server-only-test-key"});
+  const original=globalThis.fetch;
+  let modelCalls=0;
+  globalThis.fetch=async()=>{
+    modelCalls++;
+    return Response.json({answers:Object.fromEntries(REVIEW_DIMENSIONS.map(d=>[d,
+      {choice:"ok",confidence:1,probabilities:{ok:1,not_ok:0,not_applicable:0}}]))});
+  };
+  const req=(path,token=reviewer,headers={})=>new Request(url+path,{method:"POST",
+    headers:{"content-type":"application/json",authorization:"Bearer "+token,...headers},body:JSON.stringify(originalTask)});
+  try {
+    assert.equal((await worker.fetch(req("/api/quick-scan"),env)).status,200);
+    // Missing assessments is validation, not authorization failure.
+    assert.equal((await worker.fetch(req("/api/explain-scan"),env)).status,422);
+    for(const path of ["/api/analyze","/api/analyze-v2","/api/client-events","/mcp"])
+      assert.equal((await worker.fetch(req(path),env)).status,401,path);
+    for(const token of [undefined,"short","rotated-store-reviewer-secret-456"])
+      assert.equal((await worker.fetch(req("/api/quick-scan"),{...env,STORE_REVIEWER_TOKEN:token})).status,401);
+    assert.equal((await worker.fetch(req("/api/quick-scan",env.PREVIEW_TOKEN),env)).status,200);
+    assert.equal(modelCalls,2);
+  } finally {globalThis.fetch=original;}
+});

@@ -16,7 +16,7 @@ IssueLint works with text copied from Jira, GitHub Issues, Linear, email, docume
 
 Two **companion clients** live in this repository as separate packages and call the same protected Worker routes (see [section 5](#5-companion-clients-extension-and-mcp)):
 
-- [`extension/`](extension/README.md): **IssueLint Clipper**, a Chrome (Manifest V3) side-panel extension that clips clean Markdown from the open page and runs Quick Scan or Detailed Analyze on it.
+- [`extension/`](extension/README.md): **IssueLint**, a Chrome (Manifest V3) side-panel extension that clips clean Markdown from the open page and runs Quick Scan or Detailed Analyze on it.
 - [`mcp/`](mcp/README.md): **issuelint-mcp**, a remote Streamable HTTP MCP server at `/mcp` plus an optional local stdio client for AI coding agents.
 
 ## 1. The experience today
@@ -40,7 +40,7 @@ A local **demo review** is also available when requested. Demo output is illustr
 - **Build a task:** Compose a title, description, type/domain, and optionally scope, intended outcome, references, completion criteria and context. Do not demand unnecessary ceremony for small tasks.
   - Copy any populated field, copy the current draft as Markdown, download `.md`, `.json`, or `.txt`, or open WhatsApp (`wa.me`) with the full plain-text task prefilled. Choose the recipient and send manually. Exports use only the nine task fields; access codes, review results and other application state are excluded. Copy and download require neither AI nor a preview code. WhatsApp is an external sharing action; share confidential tasks only with authorized recipients.
 - **Example tasks:** Predefined examples help users explore behavior; loading one does not automatically call an AI provider.
-- **Required legal acknowledgment:** Before running either homepage analysis, users must explicitly agree to the [Terms of Service](https://issuelint.com/legal/#terms) and acknowledge the [Privacy Policy](https://issuelint.com/legal/#privacy). Unchecked by default, in-memory only (new page load requires acceptance again); separate from optional analytics. This is a homepage UI guard, not server-side clickwrap or a persisted consent ledger. Authorized MCP/API/Clipper clients must review the terms independently; their authentication contract is unchanged.
+- **Required legal acknowledgment:** Before running either homepage analysis, users must explicitly agree to the [Terms of Service](https://issuelint.com/legal/#terms) and acknowledge the [Privacy Policy](https://issuelint.com/legal/#privacy). Unchecked by default, in-memory only (new page load requires acceptance again); separate from optional analytics. This is a homepage UI guard, not server-side clickwrap or a persisted consent ledger. Authorized MCP/API/extension clients must review the terms independently; their authentication contract is unchanged.
 - **Private preview code:** A visitor must supply the valid `PREVIEW_TOKEN` to use live AI. A manually entered code can be remembered in that browser (see Security). No self-service public signup exists.
 
 A submitted task is evaluated across **11 dimensions**:
@@ -135,7 +135,7 @@ The paste-only controls contain three deliberately obvious problems and one clea
 
 For every case, testers can inspect the exact task, optionally reveal **author expectations**, and independently send **only the task object** to **Original AI** or **Decision Model**. The oracle, quality label and dataset source must **never** be passed to the model. Results appear side by side; requests are initiated manually. Labels are *evaluation hypotheses*, not automatically graded ground truth, and no server-side run history is stored.
 
-**Admin security:** `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH` and `ADMIN_SESSION_SECRET` are separate Cloudflare secrets. `ADMIN_LOGIN_RATE_LIMIT` uses a five-attempts-per-minute Cloudflare binding per location (global and IP keys, approximate). Missing credentials or rate-limit binding fail closed. Authenticated admin sessions may invoke the unchanged Original AI and Decision endpoints; public and extension/MCP callers still use `PREVIEW_TOKEN`. Requests with admin cookies require a same-origin POST, preventing cross-origin form calls. No credentials are committed to source.
+**Admin security:** `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH` and `ADMIN_SESSION_SECRET` are separate Cloudflare secrets. `ADMIN_LOGIN_RATE_LIMIT` uses a five-attempts-per-minute Cloudflare binding per location (global and IP keys, approximate). Missing credentials or rate-limit binding fail closed. Authenticated admin sessions may invoke the unchanged Original AI and Decision endpoints; public and extension/MCP callers still use `PREVIEW_TOKEN`; the optional store-reviewer code is limited to the two extension review routes. Requests with admin cookies require a same-origin POST, preventing cross-origin form calls. No credentials are committed to source.
 
 ## 4. HTTP API and safety contract
 
@@ -196,20 +196,20 @@ The full Decision result instead has `mode:"decision"` and `decision:{model,gate
 
 Both are **separate npm packages** with their own `package.json`, lockfile, tests and README. They do **not** add Worker routes, are **not** deployed by Cloudflare, and are **not** run by the root CI (`npm run check`). They use the existing private-preview Bearer gate; neither ships or embeds a token.
 
-| | IssueLint Clipper (`extension/`) | issuelint-mcp (`mcp/`) |
+| | IssueLint (`extension/`) | issuelint-mcp (`mcp/`) |
 | --- | --- | --- |
 | Form | Chrome MV3 side panel, loaded unpacked from `extension/dist/` | Remote Streamable HTTP `/mcp` or optional local stdio |
 | Users | People reviewing a ticket in a browser (Jira, Linear, GitHub, …) | AI coding agents (Claude Code, Cursor, Windsurf, Claude Desktop) |
 | Routes | `POST /api/quick-scan` (default) or `POST /api/analyze-v2`; optional custom endpoint | `POST /api/quick-scan` then optional `POST /api/explain-scan` |
-| Request body | `{title, description, type:"General", domain:"Other"}` from the page title (or first Markdown line) + edited Markdown | `lint_task`: structured fields; `lint_markdown`: same mapping as the Clipper, `domain` default `Software` |
+| Request body | `{title, description, type:"General", domain:"Other"}` from the page title (or first Markdown line) + edited Markdown | `lint_task`: structured fields; `lint_markdown`: same mapping as the extension, `domain` default `Software` |
 | Auth | Preview code entered by the user, stored in `chrome.storage.local` (not synced) | `ISSUELINT_API_KEY` env var |
 | Output | Quick Scan ✓/✕ list or Decision gate list with quotes/questions | Agent-readable Markdown + `structuredContent` (`readiness`, counts, gaps, gates, audit) |
 | Mock mode | Built-in sample data per backend shape (default on) | Tests use a local mock Worker |
 | Published | No (unpacked developer install) | No (not on npm; run by path or `npm link`) |
 
-Shared rules: the source page URL is **not** injected into task text; text over the Worker's 6,500-character description cap is rejected client-side, not truncated; Clipper and MCP mirror homepage `gate-status.ts` and never replace Gemini decisions. Detailed mode reuses the original screening and adds only explanations. **If `worker/schema.ts` limits/enums or the Quick Scan/Decision response shapes change, update `extension/src/lib/issuelint.ts`, `extension/src/lib/scorecard.ts`, `mcp/src/task.ts`, `mcp/src/formatter.ts` and their tests in the same PR.**
+Shared rules: the source page URL is **not** injected into task text; text over the Worker's 6,500-character description cap is rejected client-side, not truncated; the extension and MCP mirror homepage `gate-status.ts` and never replace Gemini decisions. Detailed mode reuses the original screening and adds only explanations. **If `worker/schema.ts` limits/enums or the Quick Scan/Decision response shapes change, update `extension/src/lib/issuelint.ts`, `extension/src/lib/scorecard.ts`, `mcp/src/task.ts`, `mcp/src/formatter.ts` and their tests in the same PR.**
 
-**Clipper details** (`extension/README.md`): extraction priority is selection → largest visible open dialog → Defuddle full-page cleanup. A fourth, explicit **Pick card** mode (`sourceMode: "card"`) lets the user hover and click one card, drawer or container; the page never receives that click. Everything is converted with Turndown + GFM. Permissions are `activeTab`, `scripting`, `sidePanel`, `storage`; host access is optional and requested per origin at runtime. The content script is injected on demand, makes no network requests and does not change page content; while picking it adds only a temporary overlay (closed shadow root) and capture listeners, removed on pick, cancel, tab switch or navigation.
+**Chrome extension details** (`extension/README.md`): extraction priority is selection → largest visible open dialog → Defuddle full-page cleanup. A fourth, explicit **Pick card** mode (`sourceMode: "card"`) lets the user hover and click one card, drawer or container; the page never receives that click. Everything is converted with Turndown + GFM. Permissions are `activeTab`, `scripting`, `sidePanel`, `storage`; host access is optional and requested per origin at runtime. The content script is injected on demand, makes no network requests and does not change page content; while picking it adds only a temporary overlay (closed shadow root) and capture listeners, removed on pick, cancel, tab switch or navigation.
 
 **MCP details** (`mcp/README.md`): remote `/mcp` uses the existing private preview Bearer code on every request, with no OAuth or session state. tools `lint_task` and `lint_markdown`, prompt `preflight_check`. stdout carries JSON-RPC only; logs go to stderr without task text or the key. Default detailed mode uses one Quick Scan plus at most one explanation request; optional `mode: quick` uses one Gemini-only request. Timeout 120 s per request (`ISSUELINT_TIMEOUT_MS`). Screening errors state the task was not checked; explanation errors retain the screening. MCP smoke tests run in a path-scoped separate workflow.
 
@@ -265,6 +265,7 @@ Mocked tests prove contracts—not actual model correctness or deployed behavior
 | `ANALYZE_ENABLED` | Explicit private inference switch |
 | `PREVIEW_TOKEN` | Server-side secret for protected endpoints |
 | `ISSUELINT_PREVIEW_TOKEN` | Dedicated benchmark Bearer secret for `/api/quick-scan` only; regular preview and admin credentials are unchanged |
+| `STORE_REVIEWER_TOKEN` | Optional, independent and revocable Chrome Web Store reviewer Bearer secret, accepted only by `/api/quick-scan` and `/api/explain-scan` |
 | `GEMINI_API_KEY` | Server-side secret for Google Decisions; required for Quick Scan and full v2 |
 | `SAYGM_API_KEY` | Server-side secret for optional Original AI verifier |
 | `FEEDBACK_VERIFIER_MODE` | `off` / `shadow` / `on` for Original AI only |
@@ -289,7 +290,7 @@ Server-side fixed event names include `issuelint.decision_started`, `issuelint.d
 
 ## 8. What is not built yet
 
-IssueLint currently does **not** include user accounts, workspace/team management, native ticket integrations or write-back, server-side task/report history, job resumption after refresh, per-user credits, billing, or public rate/abuse protection. The Clipper extension is an unpublished developer install; remote MCP and optional local stdio reuse the shared preview code. Neither is a public distribution channel. Provider processing and retention must be assessed before opening external access. Accuracy, false-positive rates, latency distributions, cost per review, and user demand require representative evaluation; no performance guarantee is made by this README.
+IssueLint currently does **not** include user accounts, workspace/team management, native ticket integrations or write-back, server-side task/report history, job resumption after refresh, per-user credits, billing, or public rate/abuse protection. The Chrome extension is an unpublished developer install; remote MCP and optional local stdio reuse the shared preview code. Neither is a public distribution channel. Provider processing and retention must be assessed before opening external access. Accuracy, false-positive rates, latency distributions, cost per review, and user demand require representative evaluation; no performance guarantee is made by this README.
 
 Product decisions, intended audiences, differentiators and explicitly undecided commercial sections live in [PRODUCT.md](PRODUCT.md). Implementation rules are in [AGENTS.md](AGENTS.md); Claude-specific working instructions are in [CLAUDE.md](CLAUDE.md).
 

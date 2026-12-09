@@ -1,4 +1,4 @@
-# IssueLint Clipper (Chrome extension, Manifest V3)
+# IssueLint (Chrome extension, Manifest V3)
 
 Before using the private preview, review the [Terms of Service](https://issuelint.com/legal/#terms) and [Privacy Policy](https://issuelint.com/legal/#privacy). Submit only synthetic or non-sensitive work descriptions; live reviews send content to external AI services. The homepage acknowledgment checkbox does not change this client's authentication contract.
 
@@ -10,7 +10,7 @@ This folder is a self-contained package. It does not change the IssueLint web ap
 
 ## Build and load
 
-Private preview version **0.2.3**. Requires Node.js >= 22.23.0 and Chrome 116+ for use (modern Chromium for tests).
+Private preview version **0.2.4**. Requires Node.js >= 22.23.0 and Chrome 116+ for use (modern Chromium for tests).
 
 ```bash
 cd extension
@@ -23,7 +23,7 @@ Then load it in Chrome:
 1. Open `chrome://extensions`.
 2. Turn on **Developer mode** (top right).
 3. Click **Load unpacked** and pick `extension/dist/`.
-4. Pin **IssueLint Clipper**, open a task page, and click the toolbar icon (or press **Alt+Shift+L**).
+4. Pin **IssueLint**, open a task page, and click the toolbar icon (or press **Alt+Shift+L**).
 
 After code changes, run `npm run build` again and click the reload icon on the extension card.
 
@@ -58,7 +58,7 @@ built extension with a local test origin pre-granted; the shipped manifest retai
 Tests use local fixture responses, not real preview credentials or live AI calls.
 
 The path-scoped **Clipper build, test and package** GitHub Actions workflow produces
-`issuelint-clipper-v0.2.3.zip` and its SHA-256 checksum after build, unit and Chromium tests pass.
+`issuelint-extension-v0.2.4.zip` and its SHA-256 checksum after build, unit and Chromium tests pass.
 Download the workflow artifact, unzip the package into a folder, then Load unpacked in Chrome.
 For an existing unpacked install, rebuild or replace files in its existing directory and click Reload.
 The package is not automatically published to the Chrome Web Store.
@@ -138,7 +138,7 @@ Open the gear button in the side panel. The store build has a fixed IssueLint ba
 | **Backend** | `chrome.storage.sync` (`MODE`) | `IssueLint` (default) or `Custom endpoint`; the two IssueLint review buttons choose the analysis flow |
 | **IssueLint server** | `sync` (`SERVER_URL`) | Default `https://issuelint.com`. `http://` only for `localhost` (e.g. `http://localhost:8787` for local dev) |
 | **API URL** | `sync` (`API_URL`) | Custom endpoint only |
-| **Preview access code / API key** | `chrome.storage.local` (`API_KEY`) | Sent as `Authorization: Bearer …`. Never synced. For IssueLint this is the same private-preview code you use on the website (the Worker's `PREVIEW_TOKEN`, ≥24 characters) |
+| **Preview access code / API key** | `chrome.storage.local` (`API_KEY`) | Sent as `Authorization: Bearer …`. Never synced. For IssueLint this is the private-preview code you use on the website, or the separately provisioned store-reviewer code (analysis routes only) (the Worker's `PREVIEW_TOKEN`, ≥24 characters) |
 
 On Save (and on the first Analyze), Chrome asks for access to the server's origin. For store builds this is only issuelint.com.
 

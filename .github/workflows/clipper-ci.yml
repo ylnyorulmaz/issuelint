@@ -1,4 +1,4 @@
-name: Clipper build, test and package
+name: IssueLint extension build, test and package
 on:
   pull_request:
     paths:
@@ -39,17 +39,17 @@ jobs:
         run: npm run test:e2e
       - name: Validate package and create ZIP
         run: |
-          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const m=JSON.parse(fs.readFileSync("dist/manifest.json"));const p=JSON.parse(fs.readFileSync("package.json"));assert.equal(m.version,p.version);assert.equal(m.manifest_version,3);assert.equal(m.host_permissions,undefined);assert.deepEqual(m.optional_host_permissions,["https://issuelint.com/*"]);assert.match(m.content_security_policy.extension_pages,/connect-src https:\/\/issuelint\.com;/);assert.deepEqual(m.permissions,["activeTab","scripting","sidePanel","storage"]);for(const f of ["content.js",m.background.service_worker,m.side_panel.default_path,...Object.values(m.icons)])assert.ok(fs.existsSync("dist/"+f),f);'
+          node --input-type=module -e 'import fs from "node:fs";import assert from "node:assert/strict";const m=JSON.parse(fs.readFileSync("dist/manifest.json"));const p=JSON.parse(fs.readFileSync("package.json"));assert.equal(m.version,p.version);assert.equal(m.name,"IssueLint");assert.equal(m.manifest_version,3);assert.equal(m.host_permissions,undefined);assert.deepEqual(m.optional_host_permissions,["https://issuelint.com/*"]);assert.match(m.content_security_policy.extension_pages,/connect-src https:\/\/issuelint\.com;/);assert.deepEqual(m.permissions,["activeTab","scripting","sidePanel","storage"]);for(const f of ["content.js",m.background.service_worker,m.side_panel.default_path,...Object.values(m.icons)])assert.ok(fs.existsSync("dist/"+f),f);'
           npm run zip
-          mv issuelint-clipper.zip issuelint-clipper-v0.2.3.zip
-          unzip -t issuelint-clipper-v0.2.3.zip
-          sha256sum issuelint-clipper-v0.2.3.zip > issuelint-clipper-v0.2.3.zip.sha256
+          mv issuelint-extension.zip issuelint-extension-v0.2.4.zip
+          unzip -t issuelint-extension-v0.2.4.zip
+          sha256sum issuelint-extension-v0.2.4.zip > issuelint-extension-v0.2.4.zip.sha256
       - name: Upload tested private-preview package
         uses: actions/upload-artifact@v4
         with:
-          name: issuelint-clipper-v0.2.3
+          name: issuelint-extension-v0.2.4
           path: |
-            extension/issuelint-clipper-v0.2.3.zip
-            extension/issuelint-clipper-v0.2.3.zip.sha256
+            extension/issuelint-extension-v0.2.4.zip
+            extension/issuelint-extension-v0.2.4.zip.sha256
           if-no-files-found: error
           retention-days: 30
