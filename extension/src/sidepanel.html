@@ -46,14 +46,14 @@
     <section id="settings" class="card settings" hidden aria-labelledby="settings-heading">
       <div class="card-kicker"><span class="kicker" id="settings-heading">Settings</span></div>
       <form id="settings-form" novalidate>
-        <label class="field">
-          <span class="field-label">Backend</span>
+        <label class="field" id="backend-field" hidden>
+          <span class="field-label">Backend (developer build)</span>
           <select id="mode">
             <option value="quick_scan">IssueLint</option>
             <option value="custom">Custom endpoint</option>
           </select>
         </label>
-        <label class="field" id="server-url-field">
+        <label class="field" id="server-url-field" hidden>
           <span class="field-label">IssueLint server</span>
           <input id="server-url" type="url" placeholder="https://issuelint.com" autocomplete="off" spellcheck="false" />
         </label>
@@ -70,6 +70,8 @@
           <small class="hint">Sent as a Bearer token. Stored only on this device (not synced).</small>
         </label>
         <p id="privacy-hint" class="hint privacy"></p>
+        <button id="forget-code" class="btn btn-ghost btn-small" type="button">Forget access code</button>
+        <button id="reset-consent" class="btn btn-ghost btn-small" type="button">Reset data consent</button>
         <div class="row">
           <button class="btn btn-primary btn-small" type="submit">Save</button>
           <span id="settings-status" class="status-text" role="status"></span>
@@ -115,6 +117,13 @@
         </div>
       </section>
 
+      <section class="card data-consent" aria-labelledby="data-heading">
+        <h2 id="data-heading" class="kicker">Data &amp; privacy</h2>
+        <p id="data-disclosure">When you analyze, the extracted title and edited task text are sent to IssueLint and Google Gemini. Detailed Analysis may also use Cloudflare Workers AI. Remove confidential and personal information before sending.</p>
+        <p><a href="https://issuelint.com/legal/#terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> · <a href="https://issuelint.com/legal/#privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a></p>
+        <label class="consent-label"><input id="data-consent" type="checkbox" required disabled/> <span>I agree to the Terms of Service, acknowledge the Privacy Policy, and consent to the described data transfer when I choose to analyze.</span></label>
+        <p id="consent-status" class="hint" role="status"></p>
+      </section>
       <div class="analyze-bar">
         <button id="analyze" class="btn btn-primary btn-block" type="button" disabled>✦ Quick Scan</button>
         <button id="analyze-detailed" class="btn btn-secondary btn-block" type="button" disabled>◇ Detailed Analysis</button>

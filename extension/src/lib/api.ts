@@ -75,8 +75,31 @@ export async function postAnalysis(opts: {
     throw new ApiError("Could not reach the API. Check the URL, your connection, and that access was granted.", requestId);
   }
 
-  const raw = await res.text();
-  if (raw.length > MAX_RESPONSE_BYTES) throw new ApiError("The API response is too large.", requestId, res.status);
+  let raw = "";
+  const reader = res.body?.getReader();
+  if (reader) {
+    const decoder = new TextDecoder();
+    let size = 0;
+    try {
+      while (true) {
+        signal.throwIfAborted();
+        const { value, done } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > MAX_RESPONSE_BYTES) {
+          void reader.cancel().catch(() => undefined);
+          throw new ApiError("The API response is too large.", requestId, res.status);
+        }
+        raw += decoder.decode(value, { stream: true });
+      }
+      raw += decoder.decode();
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      if (opts.signal.aborted) throw new ApiError("Analysis cancelled.", requestId);
+      if (timeout.aborted) throw new ApiError("The analysis timed out after 3 minutes.", requestId);
+      throw new ApiError("Could not read the API response.", requestId);
+    } finally { reader.releaseLock(); }
+  }
   let json: unknown;
   try {
     json = raw ? JSON.parse(raw) : undefined;

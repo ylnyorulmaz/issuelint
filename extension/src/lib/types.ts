@@ -30,3 +30,14 @@ export interface AnalyzeRequest {
   page_title: string;
   markdown: string;
 }
+
+/** Treat every message and injected-script result as untrusted. */
+export function isExtractionResult(value: unknown): value is ExtractionResult {
+  if (!value || typeof value !== "object") return false;
+  const r = value as Partial<ExtractionResult>;
+  return typeof r.title === "string" && r.title.length <= 300 &&
+    typeof r.url === "string" && r.url.length <= 16384 &&
+    typeof r.markdown === "string" && r.markdown.length <= MAX_EXTRACT_CHARS &&
+    (r.sourceMode === "selection" || r.sourceMode === "modal" || r.sourceMode === "card" || r.sourceMode === "page") &&
+    typeof r.truncated === "boolean";
+}
