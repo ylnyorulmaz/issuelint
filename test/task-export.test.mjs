@@ -71,3 +71,10 @@ test('download creates a local UTF-8 Blob with selected filename and triggers br
     globalThis.document=originalDocument;URL.createObjectURL=originalCreate;URL.revokeObjectURL=originalRevoke;globalThis.setTimeout=originalTimer;
   }
 });
+
+test('WhatsApp draft URL is generated only by the click handler, not stored in DOM href',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const source=await readFile(new URL('../src/components/TaskShareActions.tsx',import.meta.url),'utf8');
+  assert.doesNotMatch(source,/href=\{whatsappTaskUrl/);
+  assert.match(source,/onClick=\{\(\)=>\{\s*if\(enabled\(\)\) window\.open\(whatsappTaskUrl\(props\.task\),'_blank','noopener,noreferrer'\)/);
+});
