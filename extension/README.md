@@ -10,7 +10,7 @@ This folder is a self-contained package. It does not change the IssueLint web ap
 
 ## Build and load
 
-Private preview version **0.2.1**. Requires Node.js >= 22.23.0 and Chrome 116+ for use (modern Chromium for tests).
+Private preview version **0.2.2**. Requires Node.js >= 22.23.0 and Chrome 116+ for use (modern Chromium for tests).
 
 ```bash
 cd extension
@@ -34,8 +34,8 @@ Other scripts:
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | Unit tests: Markdown cleanup, URL validation, IssueLint request mapping and limits, Quick Scan / Detailed Analysis / generic normalization, API client (mocked `fetch`) |
 | `npm run test:e2e` | Runs extraction, picker and the unpacked extension panel in headless Chromium against local fixtures and a mocked API |
-| `npm run check` | build + unit + e2e |
-| `npm run zip` | Zips `dist/` for private preview distribution or later Chrome Web Store submission |
+| `npm run check` | store and developer build + unit + e2e |
+| `npm run zip` | Zips store `dist/` for private preview distribution or later Chrome Web Store submission |
 | `node scripts/make-icons.mjs` | Regenerates `public/icons/*.png` |
 
 ### Test and package
@@ -44,6 +44,7 @@ Other scripts:
 cd extension
 npm ci
 npm run build
+npm run build:dev
 npm test
 npm install --no-save --package-lock=false playwright@1.56.1
 npx playwright install chromium
@@ -57,7 +58,7 @@ built extension with a local test origin pre-granted; the shipped manifest retai
 Tests use local fixture responses, not real preview credentials or live AI calls.
 
 The path-scoped **Clipper build, test and package** GitHub Actions workflow produces
-`issuelint-clipper-v0.2.1.zip` and its SHA-256 checksum after build, unit and Chromium tests pass.
+`issuelint-clipper-v0.2.2.zip` and its SHA-256 checksum after build, unit and Chromium tests pass.
 Download the workflow artifact, unzip the package into a folder, then Load unpacked in Chrome.
 For an existing unpacked install, rebuild or replace files in its existing directory and click Reload.
 The package is not automatically published to the Chrome Web Store.
@@ -121,16 +122,16 @@ on `window` in the capture phase before the picker starts can still see events.
 | `scripting` | Inject `content.js` on demand. |
 | `sidePanel` | The UI. |
 | `storage` | Settings. |
-| `optional_host_permissions` (`https://*/*`, `http://*/*`) | **Nothing is granted at install.** Chrome asks for one origin at a time: the IssueLint server (or custom API host) when you save Settings, and optionally "Always allow on <site>" if you want Re-extract to work on a site without clicking the toolbar icon first. |
+| `optional_host_permissions` (`https://issuelint.com/*`) | Store build: only the API origin, requested on demand. Developer build supports configurable origins. |
 
-No `<all_urls>` host permission, no `tabs` permission, no persistent content scripts, no remote code.
+No install-time `<all_urls>` host permission, no `tabs` permission, no persistent content scripts, no remote code. The store build requests only `https://issuelint.com/*` at runtime; it never requests persistent access to the source page. Click the toolbar icon to grant temporary `activeTab` access. `npm run build:dev` creates a separate `dist-dev/` developer-only package with configurable endpoints and optional per-site access. Never upload `dist-dev/` to the store.
 
 If Re-extract says the page needs access, click the toolbar icon (or Alt+Shift+L) once on that tab.
 Chrome blocks all extensions on `chrome://` pages and the Web Store.
 
 ## Settings
 
-Open the gear button in the side panel. The separate sun/moon button toggles Light/Dark and remembers the choice locally. Quick Scan and Detailed Analysis are visible together in IssueLint mode; custom mode has one Analyze Task button. No mock switch is shipped. Tests use an isolated local mock API.
+Open the gear button in the side panel. The store build has a fixed IssueLint backend. The configurable backend fields described below are developer-build only. A legacy key for another endpoint is never sent to the store endpoint. Local storage is restricted to trusted extension contexts. Forget access code removes the key; Reset data consent clears versioned, local-only consent. Before either analysis, the panel discloses data transfer and requires affirmative consent. The local secret guard blocks likely credentials; it cannot detect every sensitive item. Oversized DOMs fail closed; select a smaller area. The separate sun/moon button toggles Light/Dark and remembers the choice locally. Quick Scan and Detailed Analysis are visible together in IssueLint mode; custom mode has one Analyze Task button. No mock switch is shipped. Tests use an isolated local mock API.
 
 | Setting | Stored in | Notes |
 | --- | --- | --- |
@@ -139,7 +140,7 @@ Open the gear button in the side panel. The separate sun/moon button toggles Lig
 | **API URL** | `sync` (`API_URL`) | Custom endpoint only |
 | **Preview access code / API key** | `chrome.storage.local` (`API_KEY`) | Sent as `Authorization: Bearer …`. Never synced. For IssueLint this is the same private-preview code you use on the website (the Worker's `PREVIEW_TOKEN`, ≥24 characters) |
 
-On Save (and on the first Analyze), Chrome asks once for access to the server's origin.
+On Save (and on the first Analyze), Chrome asks for access to the server's origin. For store builds this is only issuelint.com.
 
 ## What Analyze sends
 
@@ -211,7 +212,7 @@ extension/
     picker.ts            Pick card overlay, container resolution, event blocking
     sidepanel.html
     sidepanel.ts         UI, settings, analyze flow, scorecard rendering (textContent only)
-    styles.css           dark theme
+    styles.css           light and dark themes
     lib/                 IssueLint request mapping, api client, URL checks, settings, scorecard normalizer, fixed-decision review orchestration, mock data, Markdown cleanup
   test/                  node:test unit tests + Playwright extraction and picker tests
 ```
