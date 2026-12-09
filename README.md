@@ -26,7 +26,7 @@ Two **companion clients** live in this repository as separate packages and call 
 | UI action | Backend | Models | What the user receives | Intended use |
 | --- | --- | --- | --- | --- |
 | **Quick Scan** (primary) | `POST /api/quick-scan` | Google `gemini-decision-1` | Eleven non-expandable rows with a green ✓ or red ✕. No scores, percentages, evidence, model explanations, or rewritten ticket. | Fast initial screening. |
-| **Analyze v2 · Decision** | Reuse the current Quick Scan, then POST /api/explain-scan | Cloudflare Workers AI explains the eleven existing Gemini decisions | The same checklist with one explanation per dimension. | Understand each screening result. |
+| **Detailed Analysis** | Reuse the current Quick Scan, then POST /api/explain-scan | Cloudflare Workers AI explains the eleven existing Gemini decisions | The same checklist with one explanation per dimension. | Understand each screening result. |
 
 Both homepage buttons share one Gemini result for the current task in page memory. Either button can run first. Editing the task clears its results. If explanation generation fails, the checklist remains available and Analyze v2 retries only the explanations.
 
@@ -40,6 +40,7 @@ A local **demo review** is also available when requested. Demo output is illustr
 - **Build a task:** Compose a title, description, type/domain, and optionally scope, intended outcome, references, completion criteria and context. Do not demand unnecessary ceremony for small tasks.
   - Copy any populated field, copy the current draft as Markdown, download `.md`, `.json`, or `.txt`, or open WhatsApp (`wa.me`) with the full plain-text task prefilled. Choose the recipient and send manually. Exports use only the nine task fields; access codes, review results and other application state are excluded. Copy and download require neither AI nor a preview code. WhatsApp is an external sharing action; share confidential tasks only with authorized recipients.
 - **Example tasks:** Predefined examples help users explore behavior; loading one does not automatically call an AI provider.
+- **Required legal acknowledgment:** Before running either homepage analysis, users must explicitly agree to the [Terms of Service](https://issuelint.com/legal/#terms) and acknowledge the [Privacy Policy](https://issuelint.com/legal/#privacy). Unchecked by default, in-memory only (new page load requires acceptance again); separate from optional analytics. This is a homepage UI guard, not server-side clickwrap or a persisted consent ledger. Authorized MCP/API/Clipper clients must review the terms independently; their authentication contract is unchanged.
 - **Private preview code:** A visitor must supply the valid `PREVIEW_TOKEN` to use live AI. A manually entered code can be remembered in that browser (see Security). No self-service public signup exists.
 
 A submitted task is evaluated across **11 dimensions**:
